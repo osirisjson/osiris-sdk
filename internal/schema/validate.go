@@ -1,0 +1,307 @@
+// OSIRIS JSON SDK - schema evaluation.
+//
+// Validate walks an instance against a compiled Schema and collects
+// every failing assertion (all-errors mode). Applicator keywords
+// (properties, items, allOf, $ref, ...) report the errors of their
+// subschemas rather than a wrapper error, so each Error points at the
+// assertion that actually failed.
+//
+// Evaluation honors context cancellation and a step budget, and
+// detects $ref cycles that make no progress through the instance;
+// these return an error instead of a result.
+
+package schema
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"strconv"
+	"strings"
+	"unicode/utf8"
+)
+
+// An Error is one failed schema assertion. Fields never contain
+// instance values; Detail holds schema-defined text only.
+type Error struct {
+	// InstanceLocation is the JSON Pointer of the failing value.
+	InstanceLocation string
+	// KeywordLocation is the JSON Pointer of the failing keyword
+	// within the schema document (after following $ref).
+	KeywordLocation string
+	// Keyword is the failing keyword, or "false" for a false schema.
+	Keyword string
+	// Detail is keyword-specific schema text: the missing property
+	// for required, the format name for format, the pattern source
+	// for pattern, the expected types for type.
+	Detail string
+}
+
+// Limits bounds the work of one evaluation. Zero fields use defaults.
+type Limits struct {
+	// MaxSteps caps the number of subschema evaluations.
+	MaxSteps int
+}
+
+// DefaultMaxSteps is the step budget used when Limits.MaxSteps is 0.
+const DefaultMaxSteps = 50_000_000
+
+// ErrBudgetExceeded is returned when evaluation exceeds MaxSteps.
+var ErrBudgetExceeded = errors.New("schema evaluation budget exceeded")
+
+// ErrRefCycle is returned when $ref recursion makes no progress
+// through the instance.
+var ErrRefCycle = errors.New("schema $ref cycle without progress")
+
+// Validate evaluates instance against s and returns the failed
+// assertions; an empty result means the instance is valid. The
+// returned error is non-nil only when evaluation could not complete.
+func (s *Schema) Validate(ctx context.Context, instance any, lim Limits) ([]Error, error) {
+	if lim.MaxSteps <= 0 {
+		lim.MaxSteps = DefaultMaxSteps
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	e := &evaluator{ctx: ctx, maxSteps: lim.MaxSteps,
+		active: make(map[activeKey]bool)}
+	e.eval(s.root, instance, true)
+	if e.err != nil {
+		return nil, e.err
+	}
+	return e.errs, nil
+}
+
+// evaluator holds the state of one Validate call.
+type evaluator struct {
+	ctx      context.Context
+	maxSteps int
+	steps    int
+	path     []string // instance location tokens
+	errs     []Error
+	err      error // fatal evaluation error
+	active   map[activeKey]bool
+}
+
+// activeKey identifies a node being evaluated at an instance depth.
+// Along one evaluation stack the instance path only grows, so equal
+// depth means the same instance value.
+type activeKey struct {
+	n     *node
+	depth int
+}
+
+// eval evaluates n against v and reports whether v is valid. When
+// record is false, failures are not collected (used by if and
+// propertyNames).
+func (e *evaluator) eval(n *node, v any, record bool) bool {
+	if e.err != nil {
+		return false
+	}
+	e.steps++
+	if e.steps > e.maxSteps {
+		e.err = ErrBudgetExceeded
+		return false
+	}
+	if e.steps%4096 == 0 {
+		if err := e.ctx.Err(); err != nil {
+			e.err = err
+			return false
+		}
+	}
+	key := activeKey{n, len(e.path)}
+	if e.active[key] {
+		e.err = fmt.Errorf("%w at %s", ErrRefCycle, displayLoc(n.loc))
+		return false
+	}
+	e.active[key] = true
+	defer delete(e.active, key)
+
+	if n.boolean != nil {
+		if !*n.boolean {
+			e.fail(record, n.loc, "false", "")
+			return false
+		}
+		return true
+	}
+
+	ok := true
+	if n.target != nil {
+		ok = e.eval(n.target, v, record) && ok
+	}
+	ok = e.evalAssertions(n, v, record) && ok
+	ok = e.evalApplicators(n, v, record) && ok
+	return ok
+}
+
+func (e *evaluator) evalAssertions(n *node, v any, record bool) bool {
+	ok := true
+	if len(n.types) > 0 && !matchesType(n.types, v) {
+		ok = false
+		e.fail(record, loc(n.loc, "type"), "type",
+			strings.Join(n.types, ","))
+	}
+	if n.enum != nil && !inEnum(n.enum, v) {
+		ok = false
+		e.fail(record, loc(n.loc, "enum"), "enum", "")
+	}
+	if n.hasConst && !equal(n.constVal, v) {
+		ok = false
+		e.fail(record, loc(n.loc, "const"), "const", "")
+	}
+	switch x := v.(type) {
+	case string:
+		if n.hasMinLength && utf8.RuneCountInString(x) < n.minLength {
+			ok = false
+			e.fail(record, loc(n.loc, "minLength"), "minLength",
+				strconv.Itoa(n.minLength))
+		}
+		if n.pattern != nil && !n.pattern.MatchString(x) {
+			ok = false
+			e.fail(record, loc(n.loc, "pattern"), "pattern", n.patternSrc)
+		}
+		if n.format != "" && !checkFormat(n.format, x) {
+			ok = false
+			e.fail(record, loc(n.loc, "format"), "format", n.format)
+		}
+	case []any:
+		if n.hasMinItems && len(x) < n.minItems {
+			ok = false
+			e.fail(record, loc(n.loc, "minItems"), "minItems",
+				strconv.Itoa(n.minItems))
+		}
+		if n.uniqueItems && !unique(x) {
+			ok = false
+			e.fail(record, loc(n.loc, "uniqueItems"), "uniqueItems", "")
+		}
+	case map[string]any:
+		for _, name := range n.required {
+			if _, has := x[name]; !has {
+				ok = false
+				e.fail(record, loc(n.loc, "required"), "required", name)
+			}
+		}
+	}
+	return ok
+}
+
+func (e *evaluator) evalApplicators(n *node, v any, record bool) bool {
+	ok := true
+	for _, sub := range n.allOf {
+		ok = e.eval(sub, v, record) && ok
+	}
+	if n.ifN != nil {
+		if e.eval(n.ifN, v, false) {
+			if n.thenN != nil {
+				ok = e.eval(n.thenN, v, record) && ok
+			}
+		} else if n.elseN != nil {
+			ok = e.eval(n.elseN, v, record) && ok
+		}
+	}
+	switch x := v.(type) {
+	case map[string]any:
+		ok = e.evalObject(n, x, record) && ok
+	case []any:
+		if n.items != nil {
+			for i, item := range x {
+				e.path = append(e.path, strconv.Itoa(i))
+				ok = e.eval(n.items, item, record) && ok
+				e.path = e.path[:len(e.path)-1]
+			}
+		}
+	}
+	return ok
+}
+
+func (e *evaluator) evalObject(n *node, obj map[string]any, record bool) bool {
+	if n.properties == nil && n.additional == nil && n.propertyNames == nil {
+		return true
+	}
+	ok := true
+	for _, name := range sortedKeys(obj) {
+		e.path = append(e.path, name)
+		if n.propertyNames != nil && !e.eval(n.propertyNames, name, false) {
+			ok = false
+			e.fail(record, loc(n.loc, "propertyNames"), "propertyNames", "")
+		}
+		sub, declared := n.properties[name]
+		if !declared {
+			sub = n.additional
+		}
+		if sub != nil {
+			ok = e.eval(sub, obj[name], record) && ok
+		}
+		e.path = e.path[:len(e.path)-1]
+	}
+	return ok
+}
+
+func (e *evaluator) fail(record bool, kloc, keyword, detail string) {
+	if !record {
+		return
+	}
+	e.errs = append(e.errs, Error{
+		InstanceLocation: pointerOf(e.path),
+		KeywordLocation:  kloc,
+		Keyword:          keyword,
+		Detail:           detail,
+	})
+}
+
+func matchesType(types []string, v any) bool {
+	actual := typeOf(v)
+	for _, t := range types {
+		if t == actual {
+			return true
+		}
+		if t == "integer" && actual == "number" && isInteger(v.(json.Number)) {
+			return true
+		}
+	}
+	return false
+}
+
+func inEnum(enum []any, v any) bool {
+	for _, e := range enum {
+		if equal(e, v) {
+			return true
+		}
+	}
+	return false
+}
+
+// unique reports whether all array items are distinct JSON values.
+// Scalars are hashed by a canonical key; composites fall back to
+// pairwise comparison among themselves.
+func unique(items []any) bool {
+	seen := make(map[string]bool, len(items))
+	var composite []any
+	for _, it := range items {
+		var key string
+		switch x := it.(type) {
+		case nil:
+			key = "n"
+		case bool:
+			key = "b" + strconv.FormatBool(x)
+		case string:
+			key = "s" + x
+		case json.Number:
+			key = "d" + canonicalNumber(string(x))
+		default:
+			for _, c := range composite {
+				if equal(c, it) {
+					return false
+				}
+			}
+			composite = append(composite, it)
+			continue
+		}
+		if seen[key] {
+			return false
+		}
+		seen[key] = true
+	}
+	return true
+}
