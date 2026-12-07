@@ -1,0 +1,14 @@
+{
+  "manifestVersion": 1,
+  "artifacts": [
+    {
+      "kind": "schema",
+      "version": "1.0",
+      "path": "schema/v1.0/osiris.schema.json",
+      "sha256": "cc227b581c0d0379e91b67630151de31aa1b00bf831cfcf3044c936f0e4f2301",
+      "source": {
+        "url": "https://osirisjson.org/schema/v1.0/osiris.schema.json"
+      }
+    }
+  ]
+}
