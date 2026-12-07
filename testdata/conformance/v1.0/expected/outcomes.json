@@ -1,0 +1,186 @@
+{
+  "invalid-graph/dangling-connection.json": {
+    "basic": {
+      "conforms": true,
+      "diagnostics": []
+    },
+    "default": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "code": "V-REF-002",
+          "pointer": "/topology/connections/0/target"
+        }
+      ]
+    }
+  },
+  "invalid-graph/duplicate-resource-id.json": {
+    "basic": {
+      "conforms": true,
+      "diagnostics": []
+    },
+    "default": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "code": "V-ID-001",
+          "pointer": "/topology/resources/1/id"
+        }
+      ]
+    }
+  },
+  "invalid-schema/bad-semver.json": {
+    "basic": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "code": "V-DOC-003",
+          "pointer": "/version"
+        }
+      ]
+    },
+    "default": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "code": "V-DOC-003",
+          "pointer": "/version"
+        }
+      ]
+    }
+  },
+  "invalid-schema/bad-timestamp.json": {
+    "basic": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "code": "V-META-002",
+          "pointer": "/metadata/timestamp"
+        },
+        {
+          "code": "V-META-002",
+          "pointer": "/metadata/timestamp"
+        }
+      ]
+    },
+    "default": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "code": "V-META-002",
+          "pointer": "/metadata/timestamp"
+        },
+        {
+          "code": "V-META-002",
+          "pointer": "/metadata/timestamp"
+        }
+      ]
+    }
+  },
+  "invalid-schema/missing-version.json": {
+    "basic": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "code": "V-DOC-002",
+          "pointer": ""
+        }
+      ]
+    },
+    "default": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "code": "V-DOC-002",
+          "pointer": ""
+        }
+      ]
+    }
+  },
+  "invalid-schema/provider-namespace-misuse.json": {
+    "basic": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "code": "V-RES-001",
+          "pointer": "/topology/resources/0/provider/namespace"
+        }
+      ]
+    },
+    "default": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "code": "V-RES-001",
+          "pointer": "/topology/resources/0/provider/namespace"
+        }
+      ]
+    }
+  },
+  "invalid-schema/wrong-major-semver.json": {
+    "basic": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "code": "V-DOC-004",
+          "pointer": "/version"
+        }
+      ]
+    },
+    "default": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "code": "V-DOC-004",
+          "pointer": "/version"
+        }
+      ]
+    }
+  },
+  "malformed/malformed-json.json": {
+    "syntaxError": true
+  },
+  "malformed/trailing-json.json": {
+    "syntaxError": true
+  },
+  "valid/injection-strings.json": {
+    "basic": {
+      "conforms": true,
+      "diagnostics": []
+    },
+    "default": {
+      "conforms": true,
+      "diagnostics": []
+    }
+  },
+  "valid/mixed-provider.json": {
+    "basic": {
+      "conforms": true,
+      "diagnostics": []
+    },
+    "default": {
+      "conforms": true,
+      "diagnostics": []
+    }
+  },
+  "valid/no-provider.json": {
+    "basic": {
+      "conforms": true,
+      "diagnostics": []
+    },
+    "default": {
+      "conforms": true,
+      "diagnostics": []
+    }
+  },
+  "valid/unknown-fields.json": {
+    "basic": {
+      "conforms": true,
+      "diagnostics": []
+    },
+    "default": {
+      "conforms": true,
+      "diagnostics": []
+    }
+  }
+}

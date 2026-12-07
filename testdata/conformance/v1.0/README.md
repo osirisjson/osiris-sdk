@@ -1,0 +1,61 @@
+# OSIRIS JSON SDK - Conformance corpus v1.0
+
+Small, reviewed, synthetic OSIRIS JSON v1.0 documents with the outcome
+the validation engine MUST report for each. The Go API tests
+(`validation/conformance_test.go`) and the `osirisjson` command tests
+(`cmd/osirisjson`) read the same files, so both entry points MUST agree
+on every verdict, code and pointer.
+
+Every document carries neutral synthetic data only.
+Several documents deliberately carry hostile or unusual string content
+that a correct validator MUST accept unchanged.
+
+## Directories
+
+| Directory | Contract |
+|---|---|
+| `valid/` | Conforms under the `basic` and `default` profiles. |
+| `invalid-schema/` | Fails Level 1 (document guards, version routing or the JSON Schema) under every profile. |
+| `invalid-graph/` | Passes Level 1 but fails Level 2 (ids and references), so it conforms under `basic` only. |
+| `malformed/` | Not exactly one well-formed JSON value; refused before validation runs. |
+| `expected/` | `outcomes.json`: the verdict and the ordered diagnostic codes and JSON Pointers per document and profile. |
+
+### valid/
+
+| File | Covers |
+|---|---|
+| `mixed-provider.json` | Several providers, plus resource and connection types no taxonomy defines. |
+| `no-provider.json` | A document whose provider is not a well-known one. |
+| `unknown-fields.json` | Declares version `1.4.0` and adds unknown members at every level. Its `$schema` names v1.0, which takes precedence in version routing, so no fallback warning is reported. |
+| `injection-strings.json` | Markup, control characters and quoting in string values. |
+
+### invalid-schema/
+
+| File | Expected code |
+|---|---|
+| `bad-semver.json` | V-DOC-003 |
+| `bad-timestamp.json` | V-META-002 |
+| `missing-version.json` | V-DOC-002 |
+| `provider-namespace-misuse.json` | V-RES-001 |
+| `wrong-major-semver.json` | V-DOC-004 |
+
+### invalid-graph/
+
+| File | Expected code |
+|---|---|
+| `dangling-connection.json` | V-REF-002 |
+| `duplicate-resource-id.json` | V-ID-001 |
+
+### malformed/
+
+| File | Problem |
+|---|---|
+| `malformed-json.json` | Not well-formed JSON. |
+| `trailing-json.json` | Data after the top-level value. |
+
+## Changing the corpus
+
+Add a document to the bucket that states its contract, add its entry
+to `expected/outcomes.json`, and run `go test ./...`. Review a changed
+outcome as a change in validation behavior: it belongs in the
+CHANGELOG.
