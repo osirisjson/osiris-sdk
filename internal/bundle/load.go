@@ -1,13 +1,16 @@
 // Package bundle loads the governed OSIRIS JSON artifacts the SDK
-// validates against: the topology schema and, in later releases, the
-// diagnostic registry and the taxonomy catalog.
+// validates against: the topology schema, the diagnostic registry and,
+// in later releases, the taxonomy catalog once OSIRIS JSON v1.1
+// specification will be released.
 //
 // Artifacts are embedded at build time and described by a manifest
-// that records each artifact's version, SHA-256 digest and the public
-// URL it was imported from. [LoadEmbedded] verifies every digest, and
-// that each schema's "$id" names its source URL, before any
-// artifact is handed out, so a corrupted or hand-edited asset fails
-// closed instead of producing validation results.
+// that records each artifact's version and SHA-256 digest. A schema
+// also records the public URL it was imported from; the diagnostic
+// registry is maintained in this repository and has no source.
+// [LoadEmbedded] verifies every digest, and that each schema's "$id"
+// names its source URL, before any artifact is handed out, so a
+// corrupted or hand-edited asset fails closed instead of producing
+// validation results.
 //
 // The package never performs network or arbitrary file access.
 package bundle
@@ -27,13 +30,16 @@ type ArtifactIdentity struct {
 	Kind    string // "schema", "diagnostics" or "taxonomy"
 	Version string // artifact version, e.g. "1.0"
 	SHA256  string // lowercase hex digest of the artifact bytes
-	Source  string // public URL the artifact was imported from
+	// Source is the public URL the artifact was imported from, or
+	// empty for an artifact maintained in this repository.
+	Source string
 }
 
 // A Bundle is a set of verified artifacts. It is immutable and safe
 // for concurrent use.
 type Bundle struct {
-	schemas map[string]artifact
+	schemas     map[string]artifact
+	diagnostics map[string]artifact
 }
 
 type artifact struct {
@@ -62,7 +68,10 @@ func load(fsys fs.FS) (*Bundle, error) {
 	if err != nil {
 		return nil, err
 	}
-	b := &Bundle{schemas: make(map[string]artifact)}
+	b := &Bundle{
+		schemas:     make(map[string]artifact),
+		diagnostics: make(map[string]artifact),
+	}
 	for _, e := range m.Artifacts {
 		data, err := fs.ReadFile(fsys, path.Clean(e.Path))
 		if err != nil {
@@ -76,27 +85,31 @@ func load(fsys fs.FS) (*Bundle, error) {
 				"manifest %s, content %s",
 				e.Kind, e.Version, e.SHA256, got)
 		}
-		id := ArtifactIdentity{
-			Kind:    e.Kind,
-			Version: e.Version,
-			SHA256:  got,
-			Source:  e.Source.URL,
-		}
+		id := ArtifactIdentity{Kind: e.Kind, Version: e.Version, SHA256: got}
+		var set map[string]artifact
 		switch e.Kind {
 		case "schema":
+			if e.Source == nil {
+				return nil, fmt.Errorf("bundle: schema %s has no "+
+					"source URL", e.Version)
+			}
+			id.Source = e.Source.URL
 			if err := checkSchemaID(data, e.Source.URL); err != nil {
 				return nil, fmt.Errorf("bundle: schema %s: %w",
 					e.Version, err)
 			}
-			if _, dup := b.schemas[e.Version]; dup {
-				return nil, fmt.Errorf("bundle: duplicate schema "+
-					"version %s", e.Version)
-			}
-			b.schemas[e.Version] = artifact{id: id, data: data}
+			set = b.schemas
+		case "diagnostics":
+			set = b.diagnostics
 		default:
 			return nil, fmt.Errorf("bundle: unsupported artifact "+
 				"kind %q", e.Kind)
 		}
+		if _, dup := set[e.Version]; dup {
+			return nil, fmt.Errorf("bundle: duplicate %s version %s",
+				e.Kind, e.Version)
+		}
+		set[e.Version] = artifact{id: id, data: data}
 	}
 	return b, nil
 }
@@ -108,6 +121,18 @@ func (b *Bundle) Schema(version string) ([]byte, ArtifactIdentity, error) {
 	if !ok {
 		return nil, ArtifactIdentity{},
 			fmt.Errorf("bundle: no schema version %q", version)
+	}
+	return a.data, a.id, nil
+}
+
+// Diagnostics returns the bytes and identity of the diagnostic
+// registry with the given version. The returned slice must not be
+// modified.
+func (b *Bundle) Diagnostics(version string) ([]byte, ArtifactIdentity, error) {
+	a, ok := b.diagnostics[version]
+	if !ok {
+		return nil, ArtifactIdentity{},
+			fmt.Errorf("bundle: no diagnostics version %q", version)
 	}
 	return a.data, a.id, nil
 }
@@ -127,13 +152,26 @@ func parseManifest(raw []byte) (*manifest, error) {
 	}
 	for i, e := range m.Artifacts {
 		if e.Kind == "" || e.Version == "" || e.Path == "" ||
-			len(e.SHA256) != sha256.Size*2 ||
-			!strings.HasPrefix(e.Source.URL, "https://") {
+			!isHex(e.SHA256, sha256.Size*2) ||
+			(e.Source != nil && !strings.HasPrefix(e.Source.URL, "https://")) {
 			return nil, fmt.Errorf("bundle: manifest artifact %d is "+
 				"incomplete", i)
 		}
 	}
 	return &m, nil
+}
+
+// isHex reports whether s is n lowercase hexadecimal digits.
+func isHex(s string, n int) bool {
+	if len(s) != n {
+		return false
+	}
+	for _, c := range s {
+		if (c < '0' || c > '9') && (c < 'a' || c > 'f') {
+			return false
+		}
+	}
+	return true
 }
 
 // checkSchemaID reports an error unless the schema's "$id" equals

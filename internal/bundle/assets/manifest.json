@@ -9,6 +9,12 @@
       "source": {
         "url": "https://osirisjson.org/schema/v1.0/osiris.schema.json"
       }
+    },
+    {
+      "kind": "diagnostics",
+      "version": "1.0",
+      "path": "diagnostics/v1.0/codes.json",
+      "sha256": "0de0061f8175cef25f16b9dda1157c62b41e00b5932cd799b67e2357f856d090"
     }
   ]
 }

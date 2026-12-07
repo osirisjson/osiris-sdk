@@ -43,6 +43,77 @@ func testManifest(url, content string) string {
 		`"source":{"url":%q}}]}`, hex.EncodeToString(sum[:]), url)
 }
 
+func TestLoadEmbeddedDiagnostics(t *testing.T) {
+	b, err := LoadEmbedded()
+	if err != nil {
+		t.Fatalf("LoadEmbedded: %v", err)
+	}
+	data, id, err := b.Diagnostics("1.0")
+	if err != nil {
+		t.Fatalf("Diagnostics(1.0): %v", err)
+	}
+	if len(data) == 0 || id.Kind != "diagnostics" || id.Version != "1.0" ||
+		id.Source != "" {
+		t.Fatalf("unexpected identity %+v (%d bytes)", id, len(data))
+	}
+	if _, _, err := b.Diagnostics("9.9"); err == nil {
+		t.Fatal("Diagnostics(9.9): expected error")
+	}
+}
+
+// emptyDigest is the SHA-256 digest of "{}".
+var emptyDigest = func() string {
+	sum := sha256.Sum256([]byte("{}"))
+	return hex.EncodeToString(sum[:])
+}()
+
+// entryJSON returns a manifest entry for s.json, containing "{}", of
+// the given kind, followed by the given extra members.
+func entryJSON(kind, extra string) string {
+	return fmt.Sprintf(`{"kind":%q,"version":"1.0","path":"s.json",`+
+		`"sha256":"%s"%s}`, kind, emptyDigest, extra)
+}
+
+func manifestJSON(entries ...string) string {
+	return `{"manifestVersion":1,"artifacts":[` +
+		strings.Join(entries, ",") + `]}`
+}
+
+func TestLoadMaintainedArtifact(t *testing.T) {
+	tests := []struct {
+		name, manifest, want string
+	}{
+		{"diagnostics without source",
+			manifestJSON(entryJSON("diagnostics", "")), ""},
+		{"schema without source",
+			manifestJSON(entryJSON("schema", "")), "no source URL"},
+		{"non-https source", manifestJSON(entryJSON("diagnostics",
+			`,"source":{"url":"http://example.org/c.json"}`)), "incomplete"},
+		{"unknown member", manifestJSON(entryJSON("diagnostics",
+			`,"origin":{}`)), "unknown field"},
+		{"duplicate version", manifestJSON(entryJSON("diagnostics", ""),
+			entryJSON("diagnostics", "")), "duplicate diagnostics"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			fsys := fstest.MapFS{
+				"manifest.json": {Data: []byte(tt.manifest)},
+				"s.json":        {Data: []byte("{}")},
+			}
+			_, err := load(fsys)
+			if tt.want == "" {
+				if err != nil {
+					t.Fatalf("load: %v", err)
+				}
+				return
+			}
+			if err == nil || !strings.Contains(err.Error(), tt.want) {
+				t.Fatalf("got %v, want error containing %q", err, tt.want)
+			}
+		})
+	}
+}
+
 func TestLoadRejects(t *testing.T) {
 	tests := []struct {
 		name     string
