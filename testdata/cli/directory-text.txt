@@ -1,0 +1,41 @@
+exit 2
+-- stdout --
+testdata/conformance/v1.0/invalid-schema/bad-semver.json: invalid, 1 error
+  error V-DOC-003 Invalid document version format
+    /version: "version" must follow SemVer MAJOR.MINOR.PATCH
+testdata/conformance/v1.0/invalid-schema/bad-timestamp.json: invalid, 2 errors
+  error V-META-002 Invalid metadata.timestamp format
+    /metadata/timestamp: value is not a valid date-time
+  error V-META-002 Invalid metadata.timestamp format
+    /metadata/timestamp: value does not match pattern "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+testdata/conformance/v1.0/invalid-schema/missing-version.json: invalid, 1 error
+  error V-DOC-002 Missing required top-level fields
+    (root): missing required top-level property "version"
+testdata/conformance/v1.0/invalid-schema/provider-namespace-misuse.json: invalid, 1 error
+  error V-RES-001 Missing required resource fields
+    /topology/resources/0/provider/namespace: value does not match pattern "^osiris\\.[a-z0-9]+(?:\\.[a-z0-9]+)*$"
+testdata/conformance/v1.0/invalid-schema/wrong-major-semver.json: invalid, 1 error
+  error V-DOC-004 Unsupported OSIRIS version
+    /version: unsupported OSIRIS JSON major version; this validator supports major version 1
+
+Rules
+  V-DOC-002 Missing required top-level fields
+    Document MUST contain 'version', 'metadata', and 'topology' fields.
+    OSIRIS-1.0.0 chapter 9.2.1, https://osirisjson.org/en/specification#9-validation
+  V-DOC-003 Invalid document version format
+    'version' MUST be a string matching SemVer (MAJOR.MINOR.PATCH).
+    OSIRIS-1.0.0 chapter 9.2.1, https://osirisjson.org/en/specification#9-validation
+  V-DOC-004 Unsupported OSIRIS version
+    For OSIRIS documents, 'version' MUST be 1.0.0 or later v1.x.y versions supported by the consumer.
+    OSIRIS-1.0.0 chapter 9.2.1, https://osirisjson.org/en/specification#9-validation
+  V-META-002 Invalid metadata.timestamp format
+    metadata.timestamp MUST be a valid ISO 8601 timestamp with timezone designator.
+    OSIRIS-1.0.0 chapter 9.2.2, https://osirisjson.org/en/specification#9-validation
+  V-RES-001 Missing required resource fields
+    Resource MUST contain 'id', 'type', and 'provider'.
+    OSIRIS-1.0.0 chapter 9.2.4, https://osirisjson.org/en/specification#9-validation
+
+7 inputs: 0 valid, 5 invalid, 0 no verdict, 2 not validated
+-- stderr --
+testdata/conformance/v1.0/malformed/malformed-json.json: not validated: json syntax error at byte 2: malformed JSON (line 1, column 3)
+testdata/conformance/v1.0/malformed/trailing-json.json: not validated: json syntax error at byte 97: unexpected data after top-level value (line 2, column 2)

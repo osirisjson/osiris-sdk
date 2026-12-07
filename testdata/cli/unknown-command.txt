@@ -1,0 +1,4 @@
+exit 2
+-- stdout --
+-- stderr --
+osirisjson: unknown command "lint"; run "osirisjson --help" for usage

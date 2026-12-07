@@ -1,0 +1,66 @@
+exit 1
+-- stdout --
+{
+  "envelopeVersion": "1.0",
+  "file": "testdata/conformance/v1.0/invalid-schema/bad-timestamp.json",
+  "status": "validation_error",
+  "valid": false,
+  "profile": "default",
+  "complete": true,
+  "levelsRun": [
+    1
+  ],
+  "counts": {
+    "error": 2,
+    "warning": 0,
+    "info": 0
+  },
+  "truncated": false,
+  "diagnostics": [
+    {
+      "code": "V-META-002",
+      "title": "Invalid metadata.timestamp format",
+      "severity": "error",
+      "level": 1,
+      "pointer": "/metadata/timestamp",
+      "message": "value is not a valid date-time",
+      "keyword": "format",
+      "schemaPointer": "/$defs/metadata/properties/timestamp/format"
+    },
+    {
+      "code": "V-META-002",
+      "title": "Invalid metadata.timestamp format",
+      "severity": "error",
+      "level": 1,
+      "pointer": "/metadata/timestamp",
+      "message": "value does not match pattern \"^\\\\d{4}-\\\\d{2}-\\\\d{2}T\\\\d{2}:\\\\d{2}:\\\\d{2}(?:\\\\.\\\\d+)?(?:Z|[+-]\\\\d{2}:\\\\d{2})$\"",
+      "keyword": "pattern",
+      "schemaPointer": "/$defs/metadata/properties/timestamp/pattern"
+    }
+  ],
+  "codes": {
+    "V-META-002": {
+      "description": "metadata.timestamp MUST be a valid ISO 8601 timestamp with timezone designator.",
+      "specRef": "OSIRIS-1.0.0 chapter 9.2.2",
+      "specUrl": "https://osirisjson.org/en/specification#9-validation"
+    }
+  },
+  "report": {
+    "contractVersion": "0.1",
+    "engineVersion": "0.1.0-dev",
+    "inputSha256": "c22ee06e02d038d2b2a4b7894696ff0608946ceb3f825dc2a7a43e33debfb873",
+    "declaredVersion": "1.0.0",
+    "schema": {
+      "kind": "schema",
+      "version": "1.0",
+      "sha256": "cc227b581c0d0379e91b67630151de31aa1b00bf831cfcf3044c936f0e4f2301",
+      "source": "https://osirisjson.org/schema/v1.0/osiris.schema.json"
+    },
+    "registry": {
+      "kind": "diagnostics",
+      "version": "1.0",
+      "sha256": "3770abc47cc7887a63d64257b8358c3838d95cdff433d565f2f33d6d699d3c3e"
+    }
+  }
+}
+-- stderr --

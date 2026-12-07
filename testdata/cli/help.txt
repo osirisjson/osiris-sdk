@@ -1,0 +1,27 @@
+exit 0
+-- stdout --
+Usage: osirisjson validate [flags] [input ...]
+
+Validate OSIRIS JSON documents.
+
+Inputs:
+  <file>    validate a file
+  <dir>     validate the *.json files directly inside a directory
+  -         read one document from standard input (the default when
+            no input is given and standard input is not a terminal)
+
+Flags:
+  --profile basic|default|strict    validation profile (default "default")
+  --format text|json                output format (default "text")
+  --schema-version X.Y.Z            select the schema by this version
+  --help                            show this help
+  --version                         show the version
+
+Exit status:
+  0 conforms, 1 error diagnostics, 2 not validated or usage error.
+
+Examples:
+  osirisjson validate snapshot.json
+  osirisjson validate --profile basic --format json ./exports/
+  cat snapshot.json | osirisjson validate -
+-- stderr --

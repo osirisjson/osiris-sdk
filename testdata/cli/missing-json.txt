@@ -1,0 +1,22 @@
+exit 2
+-- stdout --
+{
+  "envelopeVersion": "1.0",
+  "file": "testdata/conformance/v1.0/missing.json",
+  "status": "operational_error",
+  "valid": false,
+  "profile": "default",
+  "complete": false,
+  "levelsRun": [],
+  "counts": {
+    "error": 0,
+    "warning": 0,
+    "info": 0
+  },
+  "truncated": false,
+  "operationalError": {
+    "kind": "file_not_found",
+    "message": "file not found"
+  }
+}
+-- stderr --

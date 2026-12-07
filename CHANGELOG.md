@@ -38,6 +38,11 @@ documents (excluding links, code examples and tables), we adhere to:
   a conforming report.
 - Conformance tests against a vendored subset of the official JSON
   Schema Test Suite (MIT).
+- Shared conformance corpus in `testdata/conformance/v1.0`: synthetic
+  valid, Level 1 invalid, Level 2 invalid and malformed documents with
+  their expected verdict, codes and JSON Pointers per profile. The Go
+  API and the `osirisjson` command are tested against the same
+  expectations.
 - Diagnostic code registry v1.0, embedded and digest-verified. This
   SDK is its authoritative home. It defines 73 V-* codes, including
   V-DOC-005 (newer minor version validated with a fallback schema).
@@ -78,6 +83,29 @@ documents (excluding links, code examples and tables), we adhere to:
   a cycle in path order. Level 2 messages never quote ids or types.
 - The `default` profile now yields a complete verdict. `strict` stays
   incomplete until Level 3 is available.
+- `osirisjson` command, installed with
+  `go install go.osirisjson.org/sdk/cmd/osirisjson@latest`.
+  `osirisjson validate` checks files, the `*.json` files directly
+  inside a directory, or standard input (`-` and the default when
+  standard input is not a terminal). Flags: `--profile`,
+  `--format text|json` and `--schema-version`, which pins the schema
+  version in place of the document's `$schema` and `version`.
+  Validation runs offline with the embedded artifacts.
+- `osirisjson validate --format json` prints one result envelope per
+  input (`envelopeVersion` 1.0): an indented object for one input and
+  newline-delimited JSON for several. An envelope carries the status,
+  verdict, completeness, levels run, counts, diagnostics with their
+  code titles, a `codes` object with each present code's description
+  and specification reference, and the engine, input digest, schema
+  and registry identities. Inputs that could not be validated carry an
+  `operationalError` with a `kind` and message instead.
+- Text output lists each input's outcome and diagnostics, then a
+  `Rules` section that explains every code shown once.
+- Exit status: 0 when every input conforms (warnings allowed), 1 when
+  any input has an error diagnostic, 2 when an input could not be
+  validated or reached no verdict, or the command line is invalid. An
+  empty directory and `--profile strict` without errors give 2, never
+  a silent pass.
 
 ### Changed
 

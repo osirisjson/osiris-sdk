@@ -1,0 +1,39 @@
+exit 0
+-- stdout --
+{
+  "envelopeVersion": "1.0",
+  "file": "-",
+  "status": "success",
+  "valid": true,
+  "profile": "default",
+  "complete": true,
+  "levelsRun": [
+    1,
+    2
+  ],
+  "counts": {
+    "error": 0,
+    "warning": 0,
+    "info": 0
+  },
+  "truncated": false,
+  "diagnostics": [],
+  "report": {
+    "contractVersion": "0.1",
+    "engineVersion": "0.1.0-dev",
+    "inputSha256": "3ef7b08ba4032405d9344ef7d60d4eaea4af8f52cba3d05e8f0aebca04092c52",
+    "declaredVersion": "1.0.0",
+    "schema": {
+      "kind": "schema",
+      "version": "1.0",
+      "sha256": "cc227b581c0d0379e91b67630151de31aa1b00bf831cfcf3044c936f0e4f2301",
+      "source": "https://osirisjson.org/schema/v1.0/osiris.schema.json"
+    },
+    "registry": {
+      "kind": "diagnostics",
+      "version": "1.0",
+      "sha256": "3770abc47cc7887a63d64257b8358c3838d95cdff433d565f2f33d6d699d3c3e"
+    }
+  }
+}
+-- stderr --

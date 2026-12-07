@@ -1,0 +1,4 @@
+exit 0
+-- stdout --
+testdata/conformance/v1.0/invalid-graph/dangling-connection.json: valid
+-- stderr --

@@ -1,0 +1,4 @@
+exit 2
+-- stdout --
+-- stderr --
+testdata/conformance/v1.0/malformed/trailing-json.json: not validated: json syntax error at byte 97: unexpected data after top-level value (line 2, column 2)

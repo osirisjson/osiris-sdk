@@ -1,0 +1,4 @@
+exit 2
+-- stdout --
+<stdin>: no verdict, profile strict needs a validation level this release does not provide
+-- stderr --

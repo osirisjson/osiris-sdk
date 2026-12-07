@@ -1,0 +1,4 @@
+exit 0
+-- stdout --
+osirisjson 0.1.0-dev
+-- stderr --

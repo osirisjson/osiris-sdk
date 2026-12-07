@@ -1,0 +1,13 @@
+exit 1
+-- stdout --
+testdata/conformance/v1.0/invalid-schema/bad-timestamp.json: invalid, 2 errors
+  error V-META-002 Invalid metadata.timestamp format
+    /metadata/timestamp: value is not a valid date-time
+  error V-META-002 Invalid metadata.timestamp format
+    /metadata/timestamp: value does not match pattern "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+
+Rules
+  V-META-002 Invalid metadata.timestamp format
+    metadata.timestamp MUST be a valid ISO 8601 timestamp with timezone designator.
+    OSIRIS-1.0.0 chapter 9.2.2, https://osirisjson.org/en/specification#9-validation
+-- stderr --
