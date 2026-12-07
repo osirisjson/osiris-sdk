@@ -1,6 +1,6 @@
 // OSIRIS JSON SDK - Level 1 structural validation.
 //
-// OSIRIS Validation Level 1 runs in three steps:
+// OSIRIS JSON validation Level 1 runs in three steps:
 //
 //  1. Document guards stop validation before the schema runs: the
 //     document must be an object (V-DOC-001), have a "version" member

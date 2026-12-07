@@ -14,8 +14,8 @@ type Report struct {
 	InputSHA256     string // lowercase hex digest of the input bytes
 	DeclaredVersion string // the document's "version" member, if a string
 
-	Schema   ArtifactIdentity // OSIRIS schema the document was checked against
-	Registry ArtifactIdentity // OSIRIS diagnostic registry the codes come from
+	Schema   ArtifactIdentity // OSIRIS JSON schema the document was checked against
+	Registry ArtifactIdentity // OSIRIS JSON diagnostic registry the codes come from
 	Profile  Profile          // effective profile
 
 	LevelsRun []int // validation levels that ran, in order

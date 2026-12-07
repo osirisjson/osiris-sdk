@@ -1,6 +1,6 @@
 // OSIRIS JSON SDK - diagnostics.
 //
-// Every Diagnostic carries an OSIRIS V-* code from the embedded
+// Every Diagnostic carries an OSIRIS JSON V-* code from the embedded
 // diagnostic registry, which also supplies its level and default
 // severity.
 // Messages are fixed templates filled only with schema-defined text,
@@ -48,6 +48,16 @@ type Diagnostic struct {
 	// SchemaPointer locates the failing keyword in the schema.
 	SchemaPointer string
 	Message       string
+	// Related lists other locations involved in the finding, such
+	// as the first occurrence of a duplicate id or the groups on a
+	// hierarchy cycle.
+	Related []Related
+}
+
+// A Related location points at a value involved in a [Diagnostic].
+type Related struct {
+	Pointer string // RFC 6901 JSON Pointer
+	Message string
 }
 
 // diagnostic builds a Diagnostic for a registered code, taking its
@@ -148,6 +158,7 @@ func (e *Engine) capDiagnostics(ds []Diagnostic, maxPerCode, maxTotal int) (list
 		case n == maxPerCode+1:
 			d.Message = fmt.Sprintf("%d occurrences of %s listed; "+
 				"further occurrences suppressed", maxPerCode, d.Code)
+			d.Related = nil
 			listed = append(listed, d)
 			truncated = true
 		default:

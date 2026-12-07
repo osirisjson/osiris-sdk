@@ -18,15 +18,19 @@
 //		// inspect rep.Diagnostics
 //	}
 //
-// OSIRIS Validation levels:
+// OSIRIS JSON validation levels:
 //
 //	Level 1  structural: document guards, version routing and JSON
 //	         Schema Draft 2020-12 with format checks
-//	Level 2  semantic: identifiers and references (not yet available)
+//	Level 2  semantic: id uniqueness, references, group hierarchy
+//	         cycles and custom type naming
 //	Level 3  domain advice (not yet available)
 //
-// Every diagnostic carries an OSIRIS V-* code from the registry. See
-// [Engine.LookupCode] for a code's meaning.
+// Profile basic runs Level 1, default Levels 1 and 2, and strict all
+// three. Level 2 runs only when Level 1 found no errors.
+//
+// Every diagnostic carries an OSIRIS JSON V-* code from the registry.
+// See [Engine.LookupCode] for a code's meaning.
 //
 // The outcome is fail closed. Validate returns an error, never a
 // conforming report, when the input is not well-formed JSON or when
@@ -92,12 +96,11 @@ func New(cfg Config) (*Engine, error) {
 	if err != nil {
 		return nil, fmt.Errorf("validation: %w", err)
 	}
-	for _, code := range level1Codes {
-		ent, ok := reg.Lookup(code)
-		if !ok || ent.Deprecated || ent.Stage != 1 {
-			return nil, fmt.Errorf("validation: code %s is not a "+
-				"current Level 1 code in the registry", code)
-		}
+	if err := checkCodes(reg, 1, level1Codes); err != nil {
+		return nil, err
+	}
+	if err := checkCodes(reg, 2, level2Codes); err != nil {
+		return nil, err
 	}
 	return &Engine{
 		schema:     s,
@@ -153,20 +156,42 @@ func (e *Engine) Validate(ctx context.Context, input []byte, opts Options) (Repo
 		diags = append(diags, e.schemaDiagnostics(errs)...)
 	}
 	rep.LevelsRun = []int{1}
+
+	// Level 1 errors stop validation: later levels assume a
+	// structurally valid document and cannot change the verdict.
+	l1Failed := countDiagnostics(diags).Errors > 0
+	if !l1Failed && opts.Profile != ProfileBasic {
+		d2, err := e.level2(ctx, doc)
+		if err != nil {
+			return Report{}, err
+		}
+		diags = append(diags, d2...)
+		rep.LevelsRun = append(rep.LevelsRun, 2)
+	}
 	rep.Counts = countDiagnostics(diags)
 
-	// Level 1 errors make further levels irrelevant to the verdict,
-	// matching the reference pipeline's short-circuit. Otherwise the
-	// outcome is complete only if every level the profile requires
-	// has run; Levels 2 and 3 are not implemented yet.
-	// Warnings never fail a document.
-	l1Failed := rep.Counts.Errors > 0
-	rep.Complete = l1Failed || opts.Profile == ProfileBasic
-	rep.Conforms = rep.Complete && !l1Failed
+	// The outcome is complete when a Level 1 failure decided it or
+	// every level the profile requires has run; Level 3 is not
+	// implemented yet. Warnings never fail a document.
+	rep.Complete = l1Failed || opts.Profile != ProfileStrict
+	rep.Conforms = rep.Complete && rep.Counts.Errors == 0
 
 	rep.Diagnostics, rep.Truncated = e.capDiagnostics(diags,
 		opts.Limits.MaxPerCode, opts.Limits.MaxDiagnostics)
 	return rep, nil
+}
+
+// checkCodes verifies that every code is registered, current and
+// assigned to the given level.
+func checkCodes(reg *registry.Registry, level int, codes []string) error {
+	for _, code := range codes {
+		ent, ok := reg.Lookup(code)
+		if !ok || ent.Deprecated || ent.Stage != level {
+			return fmt.Errorf("validation: code %s is not a current "+
+				"Level %d code in the registry", code, level)
+		}
+	}
+	return nil
 }
 
 func declaredVersion(doc any) string {

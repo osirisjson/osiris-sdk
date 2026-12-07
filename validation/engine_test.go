@@ -36,10 +36,11 @@ func TestValidateProfiles(t *testing.T) {
 	tests := []struct {
 		profile  Profile
 		complete bool
+		levels   int
 	}{
-		{ProfileBasic, true},
-		{"", false}, // default needs Level 2, not implemented yet
-		{ProfileStrict, false},
+		{ProfileBasic, true, 1},
+		{"", true, 2},
+		{ProfileStrict, false, 2}, // strict needs Level 3, not implemented yet
 	}
 	for _, tt := range tests {
 		rep, err := e.Validate(context.Background(), []byte(validDoc),
@@ -51,7 +52,7 @@ func TestValidateProfiles(t *testing.T) {
 			t.Errorf("%q: complete=%v conforms=%v, want both %v",
 				tt.profile, rep.Complete, rep.Conforms, tt.complete)
 		}
-		if len(rep.Diagnostics) != 0 || len(rep.LevelsRun) != 1 {
+		if len(rep.Diagnostics) != 0 || len(rep.LevelsRun) != tt.levels {
 			t.Errorf("%q: unexpected report %+v", tt.profile, rep)
 		}
 	}

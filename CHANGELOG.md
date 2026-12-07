@@ -63,3 +63,18 @@ documents (excluding links, code examples and tables), we adhere to:
   is the empty JSON Pointer `""` (RFC 6901). Diagnostics are listed in
   a deterministic order: instance pointer, with numeric array
   indices, then schema pointer.
+- Level 2 semantic validation, run by the `default` and `strict`
+  profiles once Level 1 finds no errors: id uniqueness per scope
+  (V-ID-001 to V-ID-003), connection endpoints (V-REF-001,
+  V-REF-002), group members and children (V-REF-003, V-REF-004),
+  group hierarchy cycles (V-REF-005) and custom `osiris.` types with
+  fewer than three segments (V-TYPE-007). Resource, connection and
+  group ids are separate namespaces and a group may have several
+  parents. Cycles are found by an iterative search, so deep
+  hierarchies cannot exhaust the stack, and a group that lists itself
+  in `children` is reported once.
+- `Diagnostic.Related` lists other locations involved in a finding:
+  the first occurrence of a duplicate id, or the ids of the groups on
+  a cycle in path order. Level 2 messages never quote ids or types.
+- The `default` profile now yields a complete verdict. `strict` stays
+  incomplete until Level 3 is available.
