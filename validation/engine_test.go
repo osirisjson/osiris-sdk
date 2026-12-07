@@ -1,0 +1,176 @@
+// OSIRIS JSON SDK - public API tests for the validation package.
+
+package validation
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+	"sync"
+	"testing"
+)
+
+const validDoc = `{
+  "version": "1.0.0",
+  "metadata": {"timestamp": "2026-12-03T10:00:00Z"},
+  "topology": {
+    "resources": [
+      {"id": "r1", "type": "network.switch", "name": "LAB-SW01",
+       "provider": {"name": "cisco"}}
+    ]
+  }
+}`
+
+func newEngine(t *testing.T) *Engine {
+	t.Helper()
+	e, err := New(Config{})
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	return e
+}
+
+func TestValidateProfiles(t *testing.T) {
+	e := newEngine(t)
+	tests := []struct {
+		profile  Profile
+		complete bool
+	}{
+		{ProfileBasic, true},
+		{"", false}, // default needs Level 2, not implemented yet
+		{ProfileStrict, false},
+	}
+	for _, tt := range tests {
+		rep, err := e.Validate(context.Background(), []byte(validDoc),
+			Options{Profile: tt.profile})
+		if err != nil {
+			t.Fatalf("%q: %v", tt.profile, err)
+		}
+		if rep.Complete != tt.complete || rep.Conforms != tt.complete {
+			t.Errorf("%q: complete=%v conforms=%v, want both %v",
+				tt.profile, rep.Complete, rep.Conforms, tt.complete)
+		}
+		if len(rep.Diagnostics) != 0 || len(rep.LevelsRun) != 1 {
+			t.Errorf("%q: unexpected report %+v", tt.profile, rep)
+		}
+	}
+}
+
+func TestValidateReportIdentity(t *testing.T) {
+	rep, err := newEngine(t).Validate(context.Background(),
+		[]byte(validDoc), Options{Profile: ProfileBasic})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rep.Schema.Kind != "schema" || rep.Schema.Version != "1.0" ||
+		len(rep.Schema.SHA256) != 64 || rep.Schema.Source != "https://osirisjson.org/schema/v1.0/osiris.schema.json" {
+		t.Errorf("schema identity %+v", rep.Schema)
+	}
+	if rep.DeclaredVersion != "1.0.0" || len(rep.InputSHA256) != 64 ||
+		rep.ContractVersion != ContractVersion || rep.Profile != ProfileBasic {
+		t.Errorf("report header %+v", rep)
+	}
+}
+
+func TestValidateInvalidIsCompleteUnderAnyProfile(t *testing.T) {
+	doc := strings.Replace(validDoc, `"network.switch"`, `"Switch"`, 1)
+	for _, p := range []Profile{ProfileBasic, ProfileDefault, ProfileStrict} {
+		rep, err := newEngine(t).Validate(context.Background(),
+			[]byte(doc), Options{Profile: p})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !rep.Complete || rep.Conforms || rep.Counts.Errors != 1 {
+			t.Fatalf("%s: %+v", p, rep)
+		}
+		d := rep.Diagnostics[0]
+		if d.Pointer != "/topology/resources/0/type" || d.Keyword != "pattern" {
+			t.Errorf("diagnostic %+v", d)
+		}
+		if strings.Contains(d.Message, "Switch") {
+			t.Errorf("message leaks input value: %q", d.Message)
+		}
+	}
+}
+
+// manyBadResources returns a document with n resources missing "id".
+func manyBadResources(n int) []byte {
+	var b strings.Builder
+	b.WriteString(`{"version":"1.0.0","metadata":{"timestamp":` +
+		`"2026-12-03T10:00:00Z"},"topology":{"resources":[`)
+	for i := range n {
+		if i > 0 {
+			b.WriteByte(',')
+		}
+		b.WriteString(`{"type":"network.switch","provider":{"name":"cisco"}}`)
+	}
+	b.WriteString(`]}}`)
+	return []byte(b.String())
+}
+
+func TestTruncationPreservesVerdict(t *testing.T) {
+	rep, err := newEngine(t).Validate(context.Background(),
+		manyBadResources(12), Options{Limits: Limits{MaxDiagnostics: 3}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !rep.Truncated || len(rep.Diagnostics) != 3 ||
+		rep.Counts.Errors != 12 || rep.Conforms || !rep.Complete {
+		t.Fatalf("report %+v", rep)
+	}
+}
+
+func TestDiagnosticOrderIsNumeric(t *testing.T) {
+	rep, err := newEngine(t).Validate(context.Background(),
+		manyBadResources(12), Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, d := range rep.Diagnostics {
+		want := fmt.Sprintf("/topology/resources/%d", i)
+		if d.Pointer != want {
+			t.Fatalf("diagnostic %d pointer %q, want %q", i, d.Pointer, want)
+		}
+	}
+}
+
+func TestValidateErrors(t *testing.T) {
+	e := newEngine(t)
+	ctx := context.Background()
+
+	var se *SyntaxError
+	if _, err := e.Validate(ctx, []byte(`{"version":`), Options{}); !errors.As(err, &se) {
+		t.Errorf("truncated input: got %v, want *SyntaxError", err)
+	}
+	if _, err := e.Validate(ctx, []byte(validDoc+"{}"), Options{}); !errors.As(err, &se) {
+		t.Errorf("trailing value: got %v, want *SyntaxError", err)
+	}
+	if _, err := e.Validate(ctx, []byte(validDoc), Options{Profile: "full"}); err == nil {
+		t.Error("unknown profile: want error")
+	}
+	if _, err := e.Validate(ctx, []byte(validDoc),
+		Options{Limits: Limits{MaxSchemaSteps: 3}}); !errors.Is(err, ErrBudgetExceeded) {
+		t.Errorf("budget: got %v, want ErrBudgetExceeded", err)
+	}
+	cctx, cancel := context.WithCancel(ctx)
+	cancel()
+	if _, err := e.Validate(cctx, []byte(validDoc), Options{}); !errors.Is(err, context.Canceled) {
+		t.Errorf("cancelled: got %v, want context.Canceled", err)
+	}
+}
+
+func TestConcurrentValidate(t *testing.T) {
+	e := newEngine(t)
+	var wg sync.WaitGroup
+	for range 16 {
+		wg.Go(func() {
+			rep, err := e.Validate(context.Background(),
+				manyBadResources(50), Options{})
+			if err != nil || rep.Counts.Errors != 50 {
+				t.Errorf("err=%v errors=%d", err, rep.Counts.Errors)
+			}
+		})
+	}
+	wg.Wait()
+}
