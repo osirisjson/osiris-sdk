@@ -12,7 +12,8 @@
 //     same MAJOR falls back to that schema with a warning (V-DOC-005).
 //  3. Schema errors are classified into V-* codes by instance
 //     location, keyword and missing property name, with path prefix
-//     fallbacks.
+//     fallbacks. A resource, connection or group type that fails the
+//     naming pattern, an empty type included, is V-TYPE-006.
 //
 // Every code emitted here must exist, undeprecated, in the embedded
 // diagnostic registry; [New] checks this through level1Codes.
@@ -35,6 +36,7 @@ var level1Codes = []string{
 	"V-RES-001", "V-RES-004", "V-RES-007",
 	"V-CONN-001", "V-CONN-006",
 	"V-GRP-001", "V-GRP-004", "V-GRP-006", "V-GRP-008",
+	"V-TYPE-006",
 	codeOutputCapped,
 }
 
@@ -127,13 +129,14 @@ var (
 // first matching rule wins, path prefixes act as fallbacks.
 func classifySchemaError(e schema.Error) string {
 	p, kw := e.InstanceLocation, e.Keyword
-	typeRule := kw == "minLength" || kw == "pattern"
+	isType := resourceType.MatchString(p) ||
+		connectionType.MatchString(p) || groupType.MatchString(p)
 	switch {
 	case (p == "" || p == "/") && kw == "required":
 		return "V-DOC-002"
 	case p == "/metadata" && kw == "required" && e.Detail == "timestamp":
 		return "V-META-001"
-	case p == "/metadata/timestamp" && kw == "format":
+	case p == "/metadata/timestamp" && (kw == "format" || kw == "pattern"):
 		return "V-META-002"
 	case p == "/metadata/timestamp" && kw == "type":
 		return "V-META-001"
@@ -145,19 +148,21 @@ func classifySchemaError(e schema.Error) string {
 		return "V-TPGY-003"
 	case p == "/topology/groups" && kw == "type":
 		return "V-TPGY-004"
+	case isType && kw == "pattern":
+		return "V-TYPE-006"
 	case resourcePattern.MatchString(p) && kw == "required":
 		return "V-RES-001"
-	case resourceType.MatchString(p) && typeRule:
+	case resourceType.MatchString(p) && kw == "minLength":
 		return "V-RES-004"
 	case resourceProvider.MatchString(p) && kw == "type":
 		return "V-RES-007"
 	case connectionPattern.MatchString(p) && kw == "required":
 		return "V-CONN-001"
-	case connectionType.MatchString(p) && typeRule:
+	case connectionType.MatchString(p) && kw == "minLength":
 		return "V-CONN-006"
 	case groupPattern.MatchString(p) && kw == "required":
 		return "V-GRP-001"
-	case groupType.MatchString(p) && typeRule:
+	case groupType.MatchString(p) && kw == "minLength":
 		return "V-GRP-004"
 	case groupMembers.MatchString(p) && kw == "type":
 		return "V-GRP-006"

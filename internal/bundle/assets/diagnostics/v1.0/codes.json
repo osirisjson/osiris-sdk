@@ -72,8 +72,8 @@
       "code": "V-META-001",
       "stage": 1,
       "defaultSeverity": "error",
-      "title": "Missing metadata.timestamp",
-      "description": "metadata object MUST contain 'timestamp'.",
+      "title": "Missing or invalid metadata",
+      "description": "metadata MUST be an object containing 'timestamp'. Also reported when another metadata value fails the schema; an invalid timestamp format is V-META-002.",
       "specUrl": "https://osirisjson.org/en/specification#9-validation",
       "specRef": "OSIRIS-1.0.0 chapter 9.2.2",
       "tags": [

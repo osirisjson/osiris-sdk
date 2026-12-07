@@ -78,3 +78,13 @@ documents (excluding links, code examples and tables), we adhere to:
   a cycle in path order. Level 2 messages never quote ids or types.
 - The `default` profile now yields a complete verdict. `strict` stays
   incomplete until Level 3 is available.
+
+### Changed
+
+- A resource, connection or group `type` that fails the naming
+  pattern is now reported as V-TYPE-006 instead of the per-kind "type
+  is empty" codes, and a `metadata.timestamp` that fails the schema
+  pattern as V-META-002 instead of V-META-001.
+- Diagnostic code registry: V-META-001 is now titled "Missing or
+  invalid metadata" and also covers metadata values that fail the
+  schema other than the timestamp format.
