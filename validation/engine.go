@@ -1,10 +1,10 @@
 // Package validation validates OSIRIS JSON documents.
 //
 // An [Engine] is built once with [New]; it loads and verifies the
-// governed artifacts embedded in the SDK and compiles the topology
-// schema. [Engine.Validate] then checks the exact input bytes and
-// returns a [Report]. Engines are immutable and safe for concurrent
-// use.
+// governed artifacts embedded in the SDK, the topology schema and the
+// diagnostic code registry, and compiles the schema.
+// [Engine.Validate] then checks the exact input bytes and returns a
+// [Report]. Engines are immutable and safe for concurrent use.
 //
 //	eng, err := validation.New(validation.Config{})
 //	if err != nil {
@@ -18,11 +18,15 @@
 //		// inspect rep.Diagnostics
 //	}
 //
-// Validation levels:
+// OSIRIS Validation levels:
 //
-//	Level 1  structural: JSON Schema Draft 2020-12 with format checks
+//	Level 1  structural: document guards, version routing and JSON
+//	         Schema Draft 2020-12 with format checks
 //	Level 2  semantic: identifiers and references (not yet available)
 //	Level 3  domain advice (not yet available)
+//
+// Every diagnostic carries an OSIRIS V-* code from the registry. See
+// [Engine.LookupCode] for a code's meaning.
 //
 // The outcome is fail closed. Validate returns an error, never a
 // conforming report, when the input is not well-formed JSON or when
@@ -41,6 +45,7 @@ import (
 	"fmt"
 
 	"go.osirisjson.org/sdk/internal/bundle"
+	"go.osirisjson.org/sdk/internal/registry"
 	"go.osirisjson.org/sdk/internal/schema"
 )
 
@@ -57,11 +62,14 @@ type Config struct{}
 
 // An Engine validates OSIRIS JSON documents.
 type Engine struct {
-	schema   *schema.Schema
-	schemaID ArtifactIdentity
+	schema     *schema.Schema
+	schemaID   ArtifactIdentity
+	registry   *registry.Registry
+	registryID ArtifactIdentity
 }
 
-// New verifies the embedded artifacts and compiles the schema.
+// New verifies the embedded artifacts, compiles the schema and checks
+// that every code the engine can emit is registered and current.
 func New(cfg Config) (*Engine, error) {
 	b, err := bundle.LoadEmbedded()
 	if err != nil {
@@ -76,7 +84,27 @@ func New(cfg Config) (*Engine, error) {
 		return nil, fmt.Errorf("validation: compile schema %s: %w",
 			id.Version, err)
 	}
-	return &Engine{schema: s, schemaID: ArtifactIdentity(id)}, nil
+	rdata, rid, err := b.Diagnostics("1.0")
+	if err != nil {
+		return nil, fmt.Errorf("validation: %w", err)
+	}
+	reg, err := registry.Parse(rdata)
+	if err != nil {
+		return nil, fmt.Errorf("validation: %w", err)
+	}
+	for _, code := range level1Codes {
+		ent, ok := reg.Lookup(code)
+		if !ok || ent.Deprecated || ent.Stage != 1 {
+			return nil, fmt.Errorf("validation: code %s is not a "+
+				"current Level 1 code in the registry", code)
+		}
+	}
+	return &Engine{
+		schema:     s,
+		schemaID:   ArtifactIdentity(id),
+		registry:   reg,
+		registryID: ArtifactIdentity(rid),
+	}, nil
 }
 
 // Validate checks input, the exact bytes of one OSIRIS JSON document.
@@ -108,34 +136,36 @@ func (e *Engine) Validate(ctx context.Context, input []byte, opts Options) (Repo
 		InputSHA256:     hex.EncodeToString(sum[:]),
 		DeclaredVersion: declaredVersion(doc),
 		Schema:          e.schemaID,
+		Registry:        e.registryID,
 		Profile:         opts.Profile,
 	}
 
-	errs, err := e.schema.Validate(ctx, doc,
-		schema.Limits{MaxSteps: opts.Limits.MaxSchemaSteps})
-	if err != nil {
-		if errors.Is(err, schema.ErrBudgetExceeded) {
-			return Report{}, ErrBudgetExceeded
+	diags, run := e.level1Guards(doc, opts.SchemaHint)
+	if run {
+		errs, err := e.schema.Validate(ctx, doc,
+			schema.Limits{MaxSteps: opts.Limits.MaxSchemaSteps})
+		if err != nil {
+			if errors.Is(err, schema.ErrBudgetExceeded) {
+				return Report{}, ErrBudgetExceeded
+			}
+			return Report{}, err
 		}
-		return Report{}, err
+		diags = append(diags, e.schemaDiagnostics(errs)...)
 	}
 	rep.LevelsRun = []int{1}
-	diags := schemaDiagnostics(errs)
+	rep.Counts = countDiagnostics(diags)
 
 	// Level 1 errors make further levels irrelevant to the verdict,
 	// matching the reference pipeline's short-circuit. Otherwise the
 	// outcome is complete only if every level the profile requires
 	// has run; Levels 2 and 3 are not implemented yet.
-	l1Failed := len(diags) > 0
+	// Warnings never fail a document.
+	l1Failed := rep.Counts.Errors > 0
 	rep.Complete = l1Failed || opts.Profile == ProfileBasic
 	rep.Conforms = rep.Complete && !l1Failed
 
-	rep.Counts = countDiagnostics(diags)
-	if len(diags) > opts.Limits.MaxDiagnostics {
-		diags = diags[:opts.Limits.MaxDiagnostics]
-		rep.Truncated = true
-	}
-	rep.Diagnostics = diags
+	rep.Diagnostics, rep.Truncated = e.capDiagnostics(diags,
+		opts.Limits.MaxPerCode, opts.Limits.MaxDiagnostics)
 	return rep, nil
 }
 

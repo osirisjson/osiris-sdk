@@ -10,7 +10,7 @@ Versioning follows:
 - [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 To maintain a consistent line width across `CHANGELOG.md` and all
-documents (excluding links, code examples, and tables), we adhere to:
+documents (excluding links, code examples and tables), we adhere to:
 - [RFC 7994](https://datatracker.ietf.org/doc/html/rfc7994#section-4.3)
 
 ---
@@ -38,3 +38,28 @@ documents (excluding links, code examples, and tables), we adhere to:
   a conforming report.
 - Conformance tests against a vendored subset of the official JSON
   Schema Test Suite (MIT).
+- Diagnostic code registry v1.0, embedded and digest-verified. This
+  SDK is its authoritative home. It defines 73 V-* codes, including
+  V-DOC-005 (newer minor version validated with a fallback schema).
+  Every code for a specification rule links to its section of the
+  OSIRIS JSON specification.
+- Every `Diagnostic` carries a registered V-* `Code`; its level and
+  severity come from the registry. `Report.Registry` identifies the
+  registry used and `Engine.LookupCode` and `Engine.Codes` expose
+  each code's title, description, specification reference and
+  specification link. `New` fails if the engine could emit a code
+  that is missing or deprecated in the registry.
+- Level 1 document guards (V-DOC-001 to V-DOC-003) and version
+  routing from `Options.SchemaHint`, then a `$schema` URI, then
+  `version`. An unsupported major version stops validation with
+  V-DOC-004; a newer minor version falls back to the 1.0 schema with a
+  V-DOC-005 warning. Schema errors are classified into V-* codes by
+  location and keyword.
+- Diagnostic caps: at most `Limits.MaxPerCode` (default 50) entries
+  per code plus one suppression notice and a V-DIAG-001 notice once
+  `Limits.MaxDiagnostics` (default 500) entries are listed. Counts
+  and the verdict still cover every finding.
+- Diagnostic messages never quote document values. The document root
+  is the empty JSON Pointer `""` (RFC 6901). Diagnostics are listed in
+  a deterministic order: instance pointer, with numeric array
+  indices, then schema pointer.

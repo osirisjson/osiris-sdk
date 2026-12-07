@@ -14,8 +14,9 @@ type Report struct {
 	InputSHA256     string // lowercase hex digest of the input bytes
 	DeclaredVersion string // the document's "version" member, if a string
 
-	Schema  ArtifactIdentity // schema the document was checked against
-	Profile Profile          // effective profile
+	Schema   ArtifactIdentity // OSIRIS schema the document was checked against
+	Registry ArtifactIdentity // OSIRIS diagnostic registry the codes come from
+	Profile  Profile          // effective profile
 
 	LevelsRun []int // validation levels that ran, in order
 
@@ -27,9 +28,11 @@ type Report struct {
 	Conforms bool
 
 	// Counts covers every finding, including any beyond Truncated.
+	// It excludes the V-DIAG-001 cap notice.
 	Counts Counts
-	// Diagnostics lists findings in deterministic order, at most
-	// Limits.MaxDiagnostics entries.
+	// Diagnostics lists findings in deterministic order, capped as
+	// described by [Limits]. When the total cap is reached a final
+	// V-DIAG-001 notice follows the listed findings.
 	Diagnostics []Diagnostic
 	// Truncated reports that Diagnostics omits some findings.
 	Truncated bool
@@ -47,7 +50,10 @@ type ArtifactIdentity struct {
 	Kind    string // "schema", "diagnostics" or "taxonomy"
 	Version string // artifact version, e.g. "1.0"
 	SHA256  string // lowercase hex digest of the artifact
-	Source  string // public URL it was published at
+	// Source is the public URL the artifact was imported from, or
+	// empty for an artifact maintained in this SDK, such as the
+	// diagnostic registry.
+	Source string
 }
 
 // ErrBudgetExceeded is returned when validation exceeds its limits

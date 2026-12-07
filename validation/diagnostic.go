@@ -1,12 +1,15 @@
 // OSIRIS JSON SDK - diagnostics.
 //
-// Level 1 schema errors are converted to Diagnostics here. Messages
-// are fixed templates filled only with schema-defined text, never
-// with document values, so diagnostics are safe to log.
+// Every Diagnostic carries an OSIRIS V-* code from the embedded
+// diagnostic registry, which also supplies its level and default
+// severity.
+// Messages are fixed templates filled only with schema-defined text,
+// never with document values, so diagnostics are safe to log.
 //
-// Governed OSIRIS V-* diagnostic codes are not assigned yet: they
-// will come from the embedded diagnostic registry once its release is
-// imported.
+// The listed diagnostics are capped: at most Limits.MaxPerCode entries
+// per code, then one notice for that code, and at most
+// Limits.MaxDiagnostics entries in total, followed by a V-DIAG-001
+// notice. Counts always cover every finding.
 
 package validation
 
@@ -31,29 +34,46 @@ const (
 
 // A Diagnostic is one finding about a document.
 type Diagnostic struct {
+	// Code is the registered diagnostic code, e.g. "V-RES-001".
+	// Use [Engine.LookupCode] for its title and documentation.
+	Code     string
 	Level    int      // validation level that produced it
 	Severity Severity // error, warning or info
 	// Pointer is the RFC 6901 JSON Pointer of the offending value;
 	// "" is the document root.
 	Pointer string
-	// Keyword is the failing JSON Schema keyword (Level 1).
+	// Keyword is the failing JSON Schema keyword, for diagnostics
+	// produced by schema evaluation.
 	Keyword string
 	// SchemaPointer locates the failing keyword in the schema.
 	SchemaPointer string
 	Message       string
 }
 
-func schemaDiagnostics(errs []schema.Error) []Diagnostic {
+// diagnostic builds a Diagnostic for a registered code, taking its
+// level and severity from the registry. [New] has verified that every
+// code the engine emits is registered.
+func (e *Engine) diagnostic(code, pointer, message string) Diagnostic {
+	ent, _ := e.registry.Lookup(code)
+	return Diagnostic{
+		Code:     code,
+		Level:    ent.Stage,
+		Severity: Severity(ent.DefaultSeverity),
+		Pointer:  pointer,
+		Message:  message,
+	}
+}
+
+// schemaDiagnostics converts schema errors in deterministic order:
+// by instance location, then by schema location.
+func (e *Engine) schemaDiagnostics(errs []schema.Error) []Diagnostic {
 	out := make([]Diagnostic, 0, len(errs))
-	for _, e := range errs {
-		out = append(out, Diagnostic{
-			Level:         1,
-			Severity:      SeverityError,
-			Pointer:       e.InstanceLocation,
-			Keyword:       e.Keyword,
-			SchemaPointer: e.KeywordLocation,
-			Message:       schemaMessage(e),
-		})
+	for _, se := range errs {
+		d := e.diagnostic(classifySchemaError(se), se.InstanceLocation,
+			schemaMessage(se))
+		d.Keyword = se.Keyword
+		d.SchemaPointer = se.KeywordLocation
+		out = append(out, d)
 	}
 	sort.SliceStable(out, func(i, j int) bool {
 		if c := comparePointers(out[i].Pointer, out[j].Pointer); c != 0 {
@@ -111,6 +131,37 @@ func comparePointers(a, b string) int {
 		return strings.Compare(ta[i], tb[i])
 	}
 	return len(ta) - len(tb)
+}
+
+// capDiagnostics bounds the listed diagnostics. Of each code, the
+// first maxPerCode are listed and the next is replaced by a notice
+// that further occurrences are suppressed. Once maxTotal entries are
+// listed, a V-DIAG-001 notice is appended and listing stops.
+// truncated reports whether any diagnostic was left out.
+func (e *Engine) capDiagnostics(ds []Diagnostic, maxPerCode, maxTotal int) (listed []Diagnostic, truncated bool) {
+	perCode := make(map[string]int)
+	for i, d := range ds {
+		perCode[d.Code]++
+		switch n := perCode[d.Code]; {
+		case n <= maxPerCode:
+			listed = append(listed, d)
+		case n == maxPerCode+1:
+			d.Message = fmt.Sprintf("%d occurrences of %s listed; "+
+				"further occurrences suppressed", maxPerCode, d.Code)
+			listed = append(listed, d)
+			truncated = true
+		default:
+			truncated = true
+		}
+		if len(listed) >= maxTotal {
+			listed = append(listed, e.diagnostic(codeOutputCapped, "",
+				fmt.Sprintf("diagnostic output capped at %d entries; "+
+					"fix the errors and validate again for complete "+
+					"output", maxTotal)))
+			return listed, truncated || i < len(ds)-1
+		}
+	}
+	return listed, truncated
 }
 
 func countDiagnostics(ds []Diagnostic) Counts {

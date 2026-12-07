@@ -67,6 +67,10 @@ func TestValidateReportIdentity(t *testing.T) {
 		len(rep.Schema.SHA256) != 64 || rep.Schema.Source != "https://osirisjson.org/schema/v1.0/osiris.schema.json" {
 		t.Errorf("schema identity %+v", rep.Schema)
 	}
+	if rep.Registry.Kind != "diagnostics" || rep.Registry.Version != "1.0" ||
+		len(rep.Registry.SHA256) != 64 || rep.Registry.Source != "" {
+		t.Errorf("registry identity %+v", rep.Registry)
+	}
 	if rep.DeclaredVersion != "1.0.0" || len(rep.InputSHA256) != 64 ||
 		rep.ContractVersion != ContractVersion || rep.Profile != ProfileBasic {
 		t.Errorf("report header %+v", rep)
@@ -115,9 +119,31 @@ func TestTruncationPreservesVerdict(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !rep.Truncated || len(rep.Diagnostics) != 3 ||
+	if !rep.Truncated || len(rep.Diagnostics) != 4 ||
 		rep.Counts.Errors != 12 || rep.Conforms || !rep.Complete {
 		t.Fatalf("report %+v", rep)
+	}
+	if last := rep.Diagnostics[3]; last.Code != "V-DIAG-001" ||
+		last.Severity != SeverityWarning || last.Pointer != "" {
+		t.Fatalf("cap notice %+v", last)
+	}
+}
+
+func TestPerCodeCap(t *testing.T) {
+	rep, err := newEngine(t).Validate(context.Background(),
+		manyBadResources(60), Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !rep.Truncated || len(rep.Diagnostics) != DefaultMaxPerCode+1 ||
+		rep.Counts.Errors != 60 {
+		t.Fatalf("listed %d, counts %+v, truncated %v",
+			len(rep.Diagnostics), rep.Counts, rep.Truncated)
+	}
+	notice := rep.Diagnostics[DefaultMaxPerCode]
+	if notice.Code != "V-RES-001" ||
+		!strings.Contains(notice.Message, "suppressed") {
+		t.Fatalf("suppression notice %+v", notice)
 	}
 }
 
