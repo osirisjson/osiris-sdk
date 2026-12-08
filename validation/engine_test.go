@@ -1,4 +1,4 @@
-// OSIRIS JSON SDK - public API tests for the validation package.
+// OSIRIS JSON SDK - tests of the validation package exported identifiers.
 
 package validation
 

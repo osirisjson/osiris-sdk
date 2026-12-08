@@ -24,13 +24,13 @@ stable codes and reproducible results matter more here than new features.
 ### Documentation (recommended starting point)
 
 - Fix typos, broken links and unclear wording.
-- Improve examples of the `osirisjson` command and the Go API.
+- Improve examples of the `osirisjson` command and the Go package.
 - Clarify a diagnostic code's title or description.
 
 ### Conformance documents
 
 The shared corpus in `testdata/conformance/v1.0` is read by both the
-Go API tests and the `osirisjson` command tests. A new document that
+Go package tests and the `osirisjson` command tests. A new document that
 exercises an untested rule or an edge case is one of the most useful
 contributions. See the corpus `README.md` for its directories and for
 how to record the expected outcome.

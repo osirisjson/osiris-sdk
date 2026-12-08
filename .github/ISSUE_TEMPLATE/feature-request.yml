@@ -42,7 +42,7 @@ body:
     attributes:
       label: Proposed change
       description: >-
-        What would the API, flag, output or behavior look like?
+        What would the Go function, flag, output or behavior look like?
     validations:
       required: true
 

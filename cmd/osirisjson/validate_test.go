@@ -6,7 +6,7 @@
 // output, standard error and the exit status with testdata/cli/*.txt;
 // run "go test ./cmd/osirisjson -update" to rewrite them and review the
 // diff. Parity tests check that the json output reports the same
-// verdict, codes, pointers and messages as the validation package API.
+// verdict, codes, pointers and messages as the validation package.
 
 package main
 
@@ -208,7 +208,7 @@ func TestAPIParity(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				rep, apiErr := eng.Validate(context.Background(), data,
+				rep, pkgErr := eng.Validate(context.Background(), data,
 					validation.Options{Profile: p})
 				stdout, _, _ := runCmd(t, "", true, "validate",
 					"--format", "json", "--profile", string(p), file)
@@ -216,24 +216,24 @@ func TestAPIParity(t *testing.T) {
 				if err := json.Unmarshal([]byte(stdout), &env); err != nil {
 					t.Fatal(err)
 				}
-				if apiErr != nil {
+				if pkgErr != nil {
 					if env.Status != statusOperational || env.Valid {
-						t.Errorf("API error %v, CLI status %q", apiErr, env.Status)
+						t.Errorf("package error %v, CLI status %q", pkgErr, env.Status)
 					}
 					return
 				}
 				if env.Valid != rep.Conforms || env.Complete != rep.Complete ||
 					env.Counts.Error != rep.Counts.Errors ||
 					env.Report.InputSHA256 != rep.InputSHA256 {
-					t.Errorf("CLI %+v disagrees with API %+v", env, rep)
+					t.Errorf("CLI %+v disagrees with package %+v", env, rep)
 				}
 				if env.Diagnostics == nil || len(*env.Diagnostics) != len(rep.Diagnostics) {
-					t.Fatalf("CLI diagnostics %v, API %v", env.Diagnostics, rep.Diagnostics)
+					t.Fatalf("CLI diagnostics %v, package %v", env.Diagnostics, rep.Diagnostics)
 				}
 				for i, d := range *env.Diagnostics {
 					a := rep.Diagnostics[i]
 					if d.Code != a.Code || d.Pointer != a.Pointer || d.Message != a.Message {
-						t.Errorf("diagnostic %d: CLI %+v, API %+v", i, d, a)
+						t.Errorf("diagnostic %d: CLI %+v, package %+v", i, d, a)
 					}
 				}
 			})

@@ -4,7 +4,7 @@
 // testdata/conformance/v1.0 through [Engine.Validate] under the basic
 // and default profiles and compares the verdict, codes and pointers
 // with expected/outcomes.json. The osirisjson command tests read the
-// same corpus, so the API and the CLI are held to one expectation.
+// same corpus, so the package and the command are held to one expectation.
 
 package validation
 

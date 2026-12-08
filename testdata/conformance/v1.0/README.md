@@ -1,7 +1,7 @@
 # OSIRIS JSON SDK - Conformance corpus v1.0
 
 Small, reviewed, synthetic OSIRIS JSON v1.0 documents with the outcome
-the validation engine MUST report for each. The Go API tests
+the validation engine MUST report for each. The Go package tests
 (`validation/conformance_test.go`) and the `osirisjson` command tests
 (`cmd/osirisjson`) read the same files, so both entry points MUST agree
 on every verdict, code and pointer.

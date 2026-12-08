@@ -8,10 +8,10 @@
 
 ## Change type
 - [ ] Editorial (docs or comments only, no behavior change)
-- [ ] Internal (refactor or tests, no change to results or API)
+- [ ] Internal (refactor or tests, no change to results or exported Go identifiers)
 - [ ] Validation behavior (a verdict, code, JSON Pointer, diagnostic
       order, envelope field or exit status changes)
-- [ ] Public API or command line (new or changed exported symbol,
+- [ ] Go package or command line (new or changed exported symbol,
       flag or output format)
 - [ ] Breaking (callers or scripts must change)
 
@@ -23,7 +23,7 @@
       outputs where behavior changed
 - [ ] I updated the README or package documentation (if applicable)
 - [ ] I added an entry under `[Unreleased]` in `CHANGELOG.md` (if
-      behavior or API changed)
+      behavior, the Go package or the command line changed)
 - [ ] I did not add a third-party dependencies, only used Go standard library
 - [ ] I did not include real production data (IP addresses, hostnames,
       credentials, serial numbers) in code, tests or docs
