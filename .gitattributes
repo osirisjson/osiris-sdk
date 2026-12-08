@@ -1,0 +1,7 @@
+# OSIRIS JSON SDK - Git attributes.
+#
+# Check out every file byte for byte, with no line-ending conversion.
+# The embedded schema and diagnostic registry are verified against
+# SHA-256 digests and the CLI tests compare exact output, so a CRLF
+# checkout (the Git for Windows default) would make them fail closed.
+* -text
