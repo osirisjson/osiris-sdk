@@ -111,7 +111,8 @@ documents (excluding links, code examples and tables), we adhere to:
   amd64 and arm64, with SHA-256 checksums, attached to each GitHub
   release. Release builds are reproducible (`-trimpath`, no cgo) and
   report the release version in `--version` and
-  `Report.EngineVersion`.
+  `Report.EngineVersion`. They are built with the Go toolchain pinned
+  in `go.mod` (go1.26.11); the module itself requires Go 1.25 or later.
 
 ### Changed
 
