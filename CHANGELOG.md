@@ -26,8 +26,9 @@ documents (excluding links, code examples and tables), we adhere to:
   Truncating diagnostics never changes the verdict or the counts.
 - Level 1 structural validation against the embedded OSIRIS JSON
   v1.0 schema, using a standard-library JSON Schema Draft 2020-12
-  evaluator for the keyword subset the schema uses. Unsupported keywords
-  formats and reference forms are rejected when the schema is compiled.
+  evaluator for the keyword subset the schema uses. Unsupported
+  keywords, formats and reference forms are rejected when the schema
+  is compiled.
 - `date-time` (RFC 3339) and `uri` (RFC 3986) format assertions.
 - Exact numeric comparison: numbers are never rounded through floating
   point.
@@ -41,7 +42,7 @@ documents (excluding links, code examples and tables), we adhere to:
 - Shared conformance corpus in `testdata/conformance/v1.0`: synthetic
   valid, Level 1 invalid, Level 2 invalid and malformed documents with
   their expected verdict, codes and JSON Pointers per profile. The Go
-  API and the `osirisjson` command are tested against the same
+  package and the `osirisjson` command are tested against the same
   expectations.
 - Diagnostic code registry v1.0, embedded and digest-verified. This
   SDK is its authoritative home. It defines 73 V-* codes, including
@@ -106,6 +107,11 @@ documents (excluding links, code examples and tables), we adhere to:
   validated or reached no verdict, or the command line is invalid. An
   empty directory and `--profile strict` without errors give 2, never
   a silent pass.
+- Prebuilt `osirisjson` archives for Linux, macOS and Windows on
+  amd64 and arm64, with SHA-256 checksums, attached to each GitHub
+  release. Release builds are reproducible (`-trimpath`, no cgo) and
+  report the release version in `--version` and
+  `Report.EngineVersion`.
 
 ### Changed
 

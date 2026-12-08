@@ -1,0 +1,99 @@
+# OSIRIS JSON SDK - GoReleaser configuration.
+#
+# Builds the osirisjson command for Linux, macOS and Windows from a
+# v* tag and publishes archives and SHA-256 checksums to the GitHub
+# release. The Go module itself is published by the tag alone.
+# Builds are reproducible: -trimpath, no cgo and file times taken from
+# the commit.
+version: 2
+
+project_name: osiris-sdk
+
+before:
+  hooks:
+    - go mod verify
+    - go test -count=1 ./...
+
+builds:
+  - id: osirisjson
+    main: ./cmd/osirisjson
+    binary: osirisjson
+    env:
+      - CGO_ENABLED=0
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w -X go.osirisjson.org/sdk/validation.EngineVersion={{ .Version }}
+    mod_timestamp: "{{ .CommitTimestamp }}"
+    goos:
+      - linux
+      - darwin
+      - windows
+    goarch:
+      - amd64
+      - arm64
+
+archives:
+  - id: osirisjson
+    ids:
+      - osirisjson
+    name_template: "osirisjson_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    files:
+      - LICENSE
+      - README.md
+      - INSTALL.md
+      - CHANGELOG.md
+
+checksum:
+  name_template: "osirisjson_{{ .Version }}_checksums.txt"
+  algorithm: sha256
+
+# Release notes come from CHANGELOG.md, not from commit subjects.
+changelog:
+  disable: true
+
+release:
+  github:
+    owner: osirisjson
+    name: osiris-sdk
+  draft: true
+  prerelease: auto
+  name_template: "v{{ .Version }}"
+  header: |
+    OSIRIS JSON SDK release **v{{ .Version }}**.
+
+    Validate OSIRIS JSON documents offline with the `osirisjson`
+    command or the `go.osirisjson.org/sdk/validation` Go package.
+    See [CHANGELOG.md](https://github.com/osirisjson/osiris-sdk/blob/v{{ .Version }}/CHANGELOG.md)
+    for the changes in this release.
+
+    ### Install
+
+    **Go library:**
+    ```bash
+    go get go.osirisjson.org/sdk@v{{ .Version }}
+    ```
+
+    **Command, with Go installed:**
+    ```bash
+    go install go.osirisjson.org/sdk/cmd/osirisjson@v{{ .Version }}
+    ```
+
+    **Command, prebuilt:** download the archive for your platform
+    below, check it against `osirisjson_{{ .Version }}_checksums.txt`
+    and put `osirisjson` on your `PATH`.
+    ```bash
+    sha256sum --ignore-missing -c osirisjson_{{ .Version }}_checksums.txt
+    osirisjson --version
+    ```
+
+    Full instructions, including Windows PATH setup:
+    [INSTALL.md](https://github.com/osirisjson/osiris-sdk/blob/v{{ .Version }}/INSTALL.md).
+
+    On Windows, SmartScreen may show "Windows protected your PC"
+    because the binary is not signed yet: choose **More info** ->
+    **Run anyway**.
