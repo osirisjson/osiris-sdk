@@ -46,7 +46,7 @@ expect_exit() {
 	shift
 	local got=0
 	"$bin" "$@" >"$work/stdout" 2>"$work/stderr" || got=$?
-	if [ "$got" -ne "$want" ]; then
+	if [[ "$got" -ne "$want" ]]; then
 		fail "osirisjson ${*//$root\//}: exit $got, want $want"
 		sed 's/^/  stderr: /' "$work/stderr" >&2
 	else
@@ -56,7 +56,7 @@ expect_exit() {
 
 # 1. Release-style build.
 version="0.0.0-integration"
-if [ -n "${OSIRISJSON_BIN:-}" ]; then
+if [[ -n "${OSIRISJSON_BIN:-}" ]]; then
 	bin="$OSIRISJSON_BIN"
 else
 	bin="$work/osirisjson"
@@ -64,7 +64,7 @@ else
 		-ldflags "-X go.osirisjson.org/sdk/validation.EngineVersion=$version" \
 		-o "$bin" ./cmd/osirisjson)
 	got="$("$bin" --version)"
-	if [ "$got" != "osirisjson $version" ]; then
+	if [[ "$got" != "osirisjson $version" ]]; then
 		fail "--version printed \"$got\", want \"osirisjson $version\""
 	else
 		echo "ok   version: $got"
@@ -97,7 +97,7 @@ while IFS= read -r line; do
 done <"$work/envelopes.ndjson"
 want=$(find "$corpus/valid" "$corpus/invalid-graph" -maxdepth 1 \
 	-name '*.json' -type f | wc -l)
-if [ "$lines" -ne "$want" ]; then
+if [[ "$lines" -ne "$want" ]]; then
 	fail "--format json printed $lines envelopes, want $want"
 else
 	echo "ok   json: $lines envelopes"
@@ -168,7 +168,7 @@ for file in "$corpus"/valid/*.json "$corpus"/invalid-schema/*.json \
 done
 echo "ok   package and command agree on every corpus document"
 
-if [ "$failures" -ne 0 ]; then
+if [[ "$failures" -ne 0 ]]; then
 	echo "$failures integration check(s) failed" >&2
 	exit 1
 fi
