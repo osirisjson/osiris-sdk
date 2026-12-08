@@ -1,0 +1,100 @@
+# OSIRIS JSON SDK - validation result difference issue form.
+#
+# For documents whose verdict, codes or JSON Pointers differ from what
+# the reporter expected, or from another OSIRIS JSON validator they
+# used before adopting the SDK.
+name: OSIRIS JSON Validation result difference
+description: A document gets a different verdict, code, JSON Pointer or exit status than you expected, or than another OSIRIS JSON validator reported.
+title: "validation: <short summary>"
+labels: ["validation-difference", "triage"]
+assignees: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Some differences are intentional and listed in [CHANGELOG.md](https://github.com/osirisjson/osiris-sdk/blob/main/CHANGELOG.md);
+        please check it first.
+
+        Attach the smallest document that shows the difference, with
+        RFC documentation data only (192.0.2.0/24, example.com).
+
+  - type: input
+    id: version
+    attributes:
+      label: SDK version
+      description: Output of `osirisjson --version`.
+      placeholder: "0.1.0"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: profile
+    attributes:
+      label: Profile
+      options:
+        - basic
+        - default
+        - strict
+    validations:
+      required: true
+
+  - type: dropdown
+    id: difference
+    attributes:
+      label: What differs?
+      multiple: true
+      options:
+        - Verdict (valid or invalid)
+        - Diagnostic code
+        - JSON Pointer
+        - Severity
+        - Order of diagnostics
+        - Exit status
+        - JSON envelope field
+    validations:
+      required: true
+
+  - type: textarea
+    id: document
+    attributes:
+      label: Minimal input document
+      render: json
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: SDK output
+      description: Output of `osirisjson validate --format json <file>`.
+      render: json
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result and why
+      description: >-
+        What you expected, with the OSIRIS JSON specification section
+        that supports it where possible.
+    validations:
+      required: true
+
+  - type: input
+    id: other-validator
+    attributes:
+      label: Other validator and version (optional)
+      description: >-
+        If another OSIRIS JSON validator reported a different result,
+        name it and its version.
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I checked CHANGELOG.md for an intentional difference
+          required: true
+        - label: The document contains synthetic data only
+          required: true

@@ -1,0 +1,118 @@
+# OSIRIS JSON SDK - bug report issue form.
+name: OSIRIS JSON SDK Bug report
+description: Report a crash, an error or wrong behavior of the osirisjson command or the Go validation package.
+title: "bug: <short summary>"
+labels: ["bug", "triage"]
+assignees: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug. Please search open
+        and closed issues first, see also [CONTRIBUTING.md](https://github.com/osirisjson/osiris-sdk/blob/main/CONTRIBUTING.md).
+
+        If a document gets a verdict, code or JSON Pointer you believe
+        is wrong, use the "Validation result difference" form instead.
+
+        Do not paste real production data (IP addresses, hostnames,
+        credentials, serial numbers). Replace them with RFC
+        documentation values such as 192.0.2.1 or example.com.
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected area
+      options:
+        - osirisjson command (cmd/osirisjson)
+        - Go validation package (validation)
+        - Release archive or installation
+        - Other / not sure
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: SDK version
+      description: >-
+        Output of `osirisjson --version`, or the
+        `go.osirisjson.org/sdk` version in your `go.mod`.
+      placeholder: "0.1.0"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: install
+    attributes:
+      label: Installation
+      options:
+        - Release archive (GitHub release)
+        - go install
+        - Go module dependency (go get)
+        - Built from source
+        - Other
+    validations:
+      required: true
+
+  - type: input
+    id: platform
+    attributes:
+      label: Operating system and architecture
+      placeholder: "linux/amd64, darwin/arm64, windows/amd64"
+    validations:
+      required: true
+
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: >-
+        The command line or Go code you ran. Keep it minimal.
+      render: shell
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: >-
+        What happened instead, including the exit status and any
+        output on standard error.
+    validations:
+      required: true
+
+  - type: textarea
+    id: sample
+    attributes:
+      label: Sanitized input document (optional)
+      description: >-
+        The smallest OSIRIS JSON document that reproduces the problem,
+        with synthetic data only.
+      render: json
+
+  - type: input
+    id: go-version
+    attributes:
+      label: Go version (Go users and source builds only)
+      description: Output of `go version`.
+      placeholder: "go version go1.25.0 linux/amd64"
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues and this is not a duplicate
+          required: true
+        - label: >-
+            This report does not include real production data (IP
+            addresses, hostnames, credentials, serial numbers)
+          required: true

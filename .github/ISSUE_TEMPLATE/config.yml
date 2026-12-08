@@ -1,0 +1,16 @@
+# OSIRIS JSON SDK - issue chooser links.
+blank_issues_enabled: false
+contact_links:
+  - name: OSIRIS JSON specification or schema
+    url: https://github.com/osirisjson/osiris/issues/new/choose
+    about: >-
+      Changes to the OSIRIS JSON specification or JSON Schema belong in
+      the osirisjson/osiris repository, not here.
+  - name: Questions and ideas
+    url: https://github.com/orgs/osirisjson/discussions
+    about: Ask questions and share ideas in GitHub Discussions.
+  - name: Report a security vulnerability
+    url: https://github.com/osirisjson/osiris-sdk/blob/main/SECURITY.md
+    about: >-
+      Do not open a public issue for a vulnerability. Use a private
+      security advisory or email, as described in SECURITY.md.

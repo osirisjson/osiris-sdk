@@ -1,0 +1,66 @@
+# OSIRIS JSON SDK - feature request issue form.
+name: OSIRIS JSON SDK Feature request
+description: Propose a new capability for the validation package, the osirisjson command or the release process.
+title: "feat: <short summary>"
+labels: ["enhancement", "triage"]
+assignees: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For changes to the OSIRIS JSON specification or schema itself,
+        open an issue in [osirisjson/osiris](https://github.com/osirisjson/osiris/issues/new/choose).
+        This repository implements validation of documents, not the
+        rules themselves.
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Go validation package (validation)
+        - osirisjson command (cmd/osirisjson)
+        - Diagnostic codes (titles, descriptions, new codes)
+        - Level 3 domain advice
+        - Release, packaging or CI
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve?
+      description: >-
+        The use case or limitation you are hitting. Discussion comes
+        before implementation.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed change
+      description: >-
+        What would the API, flag, output or behavior look like?
+    validations:
+      required: true
+
+  - type: dropdown
+    id: change-type
+    attributes:
+      label: Change type
+      options:
+        - Additive (no change for existing callers)
+        - Breaking (callers or scripts must change)
+        - Not sure
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues or open discussions and this is not a duplicate
+          required: true
