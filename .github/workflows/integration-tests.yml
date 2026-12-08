@@ -1,0 +1,57 @@
+# OSIRIS JSON SDK - integration tests.
+#
+# Checks the SDK at its process and module boundaries: a release-style
+# osirisjson build, its exit status for every conformance corpus bucket,
+# an external Go module that imports only the public validation package,
+# and validation with no network requirements.
+name: Integration tests
+
+on:
+  push:
+    branches: [main, dev, 'feat/**', 'feature/**']
+
+  pull_request:
+    branches: [main, dev]
+    types:
+      - opened
+      - synchronize
+      - reopened
+
+permissions:
+  contents: read
+
+concurrency:
+  group: integration-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  integration:
+    name: Binary, external module and offline checks
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Set up Go
+        uses: actions/setup-go@4a3601121dd01d1626a1e23e37211e3254c1c06c # v6.4.0
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Binary and external module
+        run: ./scripts/integration-test.sh
+
+      - name: Validate with no network
+        run: |
+          CGO_ENABLED=0 go build -trimpath -o "$RUNNER_TEMP/osirisjson" ./cmd/osirisjson
+          corpus=testdata/conformance/v1.0
+          # A network namespace with only a down loopback interface: any
+          # DNS lookup or connection attempt fails.
+          sudo unshare --net -- "$RUNNER_TEMP/osirisjson" validate "$corpus/valid"
+          status=0
+          sudo unshare --net -- "$RUNNER_TEMP/osirisjson" validate "$corpus/invalid-graph" || status=$?
+          if [ "$status" -ne 1 ]; then
+            echo "invalid-graph offline: exit $status, want 1" >&2
+            exit 1
+          fi
