@@ -47,7 +47,7 @@ exit 1
   },
   "report": {
     "contractVersion": "0.1",
-    "engineVersion": "0.1.0-dev",
+    "engineVersion": "0.0.0-test",
     "inputSha256": "c22ee06e02d038d2b2a4b7894696ff0608946ceb3f825dc2a7a43e33debfb873",
     "declaredVersion": "1.0.0",
     "schema": {

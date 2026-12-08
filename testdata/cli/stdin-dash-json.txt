@@ -20,7 +20,7 @@ exit 0
   "diagnostics": [],
   "report": {
     "contractVersion": "0.1",
-    "engineVersion": "0.1.0-dev",
+    "engineVersion": "0.0.0-test",
     "inputSha256": "3ef7b08ba4032405d9344ef7d60d4eaea4af8f52cba3d05e8f0aebca04092c52",
     "declaredVersion": "1.0.0",
     "schema": {

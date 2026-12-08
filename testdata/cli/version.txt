@@ -1,4 +1,4 @@
 exit 0
 -- stdout --
-osirisjson 0.1.0-dev
+osirisjson 0.0.0-test
 -- stderr --

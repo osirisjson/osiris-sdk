@@ -32,10 +32,15 @@ const (
 	expectedOut = "testdata/cli"
 )
 
+// testVersion replaces the build-dependent engine version so expected
+// outputs do not change with how the test binary was built.
+const testVersion = "0.0.0-test"
+
 func TestMain(m *testing.M) {
 	if err := os.Chdir(filepath.Join("..", "..")); err != nil {
 		panic(err)
 	}
+	validation.EngineVersion = testVersion
 	os.Exit(m.Run())
 }
 

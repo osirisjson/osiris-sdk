@@ -47,6 +47,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"runtime/debug"
 
 	"go.osirisjson.org/sdk/internal/bundle"
 	"go.osirisjson.org/sdk/internal/registry"
@@ -56,9 +57,22 @@ import (
 // ContractVersion identifies the shape and semantics of [Report].
 const ContractVersion = "0.1"
 
-// EngineVersion is the SDK engine version recorded in every report.
-// Release builds may override it with -ldflags -X.
-var EngineVersion = "0.1.0-dev"
+// EngineVersion is the SDK engine version recorded in every report
+// and printed by "osirisjson --version". Release builds of the
+// command set it with -ldflags -X. Otherwise it is filled in when the
+// package is initialized from the version of the
+// go.osirisjson.org/sdk module recorded in the program's build
+// information, without the leading "v": "0.1.0" for a program that
+// requires v0.1.0, a commit-based pseudo-version for a build from a
+// git checkout, and "(devel)" when no version is recorded.
+var EngineVersion string
+
+func init() {
+	if EngineVersion == "" {
+		info, ok := debug.ReadBuildInfo()
+		EngineVersion = moduleVersion(info, ok)
+	}
+}
 
 // Config configures an [Engine]. The zero value uses the artifacts
 // embedded in the SDK. Trusted local bundles are planned.
