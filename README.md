@@ -7,8 +7,10 @@
 
 > [!NOTE]
 > This SDK is in initial development (`v0.x`) and will supersede the
-> original `osirisjson/osiris-toolbox`. Its functionality may change
-> between minor releases, every change is listed in [CHANGELOG.md](CHANGELOG.md).
+> original `osirisjson/osiris-toolbox`, which will be deprecated after
+> the SDK `v0.3.0` release which introuduce full Level 3 validation.
+> Its functionality may change between minor releases; every change will
+> be listed in [CHANGELOG.md](CHANGELOG.md).
 
 In its initial release the **OSIRIS JSON SDK** is the reference
 validation engine for [OSIRIS JSON](https://github.com/osirisjson/osiris)
