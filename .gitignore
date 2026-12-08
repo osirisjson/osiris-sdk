@@ -1,0 +1,41 @@
+# Operating system
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+*~
+
+# IDEs and editors
+.vscode/
+.idea/
+*.iml
+*.ipr
+*.iws
+*.swp
+*.swo
+
+# Temporary files
+*.tmp
+*.bak
+*.log
+*.orig
+.cache/
+
+# Secrets
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+
+# Go builds temporary tests coverage and release output
+/osirisjson
+/osirisjson.exe
+/bin/
+/dist/
+vendor/
+*.test
+*.out
