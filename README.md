@@ -1,0 +1,172 @@
+# The OSIRIS JSON SDK
+
+[![GitHub License](https://img.shields.io/github/license/osirisjson/osiris-sdk?style=flat-square&color=142C49&labelColor=23355F)](https://github.com/osirisjson/osiris-sdk/blob/main/LICENSE)
+[![Go Reference](https://img.shields.io/badge/Go-Reference-142C49?style=flat-square&labelColor=23355F&logo=go&logoColor=white)](https://pkg.go.dev/go.osirisjson.org/sdk)
+[![GitHub Release](https://img.shields.io/github/v/release/osirisjson/osiris-sdk?style=flat-square&color=142C49&labelColor=23355F)](https://github.com/osirisjson/osiris-sdk/releases/latest)
+[![Security Rating](https://sonarcloud.io/api/project_badges/measure?project=osirisjson_osiris-sdk&metric=security_rating)](https://sonarcloud.io/component_measures?metric=security_rating&id=osirisjson_osiris-sdk)
+
+> [!NOTE]
+> This SDK is in initial development (`v0.x`) and will supersede the
+> original `osirisjson/osiris-toolbox`. Its functionality may change
+> between minor releases, every change is listed in [CHANGELOG.md](CHANGELOG.md).
+
+In its initial release the **OSIRIS JSON SDK** is the reference
+validation engine for [OSIRIS JSON](https://github.com/osirisjson/osiris)
+infrastructure documents.
+It ships as a Go package, `go.osirisjson.org/sdk/validation`, and as a
+command, `osirisjson`, that share the same rules, codes and results.
+
+| Principle | Description |
+|---|---|
+| Offline | The OSIRIS JSON schema and the diagnostic code registry are embedded and verified by SHA-256 digest. Validation never touches the network and never fetches a schema named by a document. |
+| Exact | The engine reads the exact input bytes. It never rounds numbers, never drops unknown members and never modifies the input. |
+| Fail closed | Malformed JSON, cancellation or an exceeded budget return an error, never a conforming result. |
+| Explainable | Every finding carries a stable `V-*` code, an RFC 6901 JSON Pointer and a link to the OSIRIS JSON specification section it enforces. |
+| Standard Go library only | The module has no third-party dependencies. |
+
+## Getting started
+
+This example sets up a Go project that validates an OSIRIS JSON document
+with the SDK. It needs Go 1.25 or later.
+
+**Create the project**
+
+```bash
+mkdir -p ~/osirisjson/hello
+cd ~/osirisjson/hello
+go mod init osirisjsonhello
+```
+
+**Add the SDK dependency**
+
+```bash
+go get go.osirisjson.org/sdk
+```
+
+**Write the code** in `main.go`
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+	"log"
+	"os"
+
+	"go.osirisjson.org/sdk/validation"
+)
+
+func main() {
+	data, err := os.ReadFile("snapshot.json")
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	// Build the engine once, it is immutable and safe for concurrent use.
+	eng, err := validation.New(validation.Config{})
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	rep, err := eng.Validate(context.Background(), data,
+		validation.Options{Profile: validation.ProfileDefault})
+	if err != nil {
+		// No verdict: malformed JSON, cancellation or an exceeded budget.
+		log.Fatal(err)
+	}
+
+	if rep.Complete && rep.Conforms {
+		fmt.Println("conforms")
+		return
+	}
+	for _, d := range rep.Diagnostics {
+		info, _ := eng.LookupCode(d.Code)
+		fmt.Printf("%s %s %s: %s\n", d.Severity, d.Code, d.Pointer, info.Title)
+	}
+}
+```
+
+A `Report` is a positive assertion only when both `Complete` and
+`Conforms` are true. It also records the engine version, the input
+SHA-256 digest and the identities of the schema and registry that were
+used. `Counts` and the verdict always cover every finding, even when the
+diagnostic list is capped (see `validation.Limits`).
+
+**Compile and run** with an [OSIRIS JSON document](https://github.com/osirisjson/osiris-producers)
+renamed as `snapshot.json` in the project directory
+
+```bash
+go run .
+```
+
+**Example result**
+
+```text
+error V-ID-001 /topology/resources/1/id: Duplicate resource id
+```
+
+## Installation and command line
+
+The `osirisjson` command validates files, directories and standard
+input without writing any Go code. [INSTALL.md](INSTALL.md) explains
+how to install it from a prebuilt archive or with `go install`, how to
+verify and how to use its flags and exit statuses.
+
+## Validation levels and profiles
+
+| Level | Checks | `basic` | `default` | `strict` |
+|---|---|---|---|---|
+| 1 Structural | Document guards, version routing, JSON Schema Draft 2020-12 with `date-time` and `uri` formats | Yes | Yes | Yes |
+| 2 Semantic | Unique ids per scope, connection endpoints, group members and children, group hierarchy cycles, custom type naming | - | Yes | Yes |
+| 3 Domain advice | Taxonomy-backed advice | - | - | Yes |
+
+Level 2 runs only when Level 1 found no errors.
+
+> [!IMPORTANT]
+> Level 3 is not available in this `0.1.0` release. A document without
+> errors validated with `strict` gets no verdict (`incomplete`, exit
+> `2`). Use `default` for a complete verdict.
+
+A document whose `version` declares a newer minor of a supported major
+is validated against the newest bundled schema of that major and
+receives a `V-DOC-005` warning. An unsupported major stops validation
+with `V-DOC-004`.
+
+## Opening issues
+
+If you encounter a bug in the OSIRIS JSON SDK for Go, we would like to
+hear about it. Search the existing issues to see whether others are
+experiencing the same problem before opening a new one. Please include
+the version of the OSIRIS JSON SDK for Go, the Go version and the
+operating system you are using, and a reproduction case when
+appropriate.
+
+GitHub issues are intended for bug reports and feature requests.
+Do not report security vulnerabilities in a public issue, follow
+[SECURITY.md](SECURITY.md) instead.
+
+## Feedback and contributing
+
+You can open pull requests for fixes or additions to the OSIRIS JSON
+SDK for Go, read [CONTRIBUTING.md](CONTRIBUTING.md) first. All pull
+requests must be submitted under the Apache 2.0 license and are
+reviewed before being merged. Accompanying unit tests, where possible,
+are really appreciated. Participation is governed by the
+[Code of Conduct](CODE_OF_CONDUCT.md).
+
+We welcome ideas and feedback, you can [start a discussion](https://github.com/orgs/osirisjson/discussions).
+
+## Related projects
+
+| Project | Role |
+|---|---|
+| [OSIRIS JSON Specification](https://github.com/osirisjson/osiris) | OSIRIS JSON specification and JSON Schema, the source of the embedded schema. |
+| [OSIRIS JSON Producers](https://github.com/osirisjson/osiris-producers) | Discover and normalize infrastructure resources across public and on-premises environments. Generate portable, vendor-neutral OSIRIS JSON snapshots for topology analysis, documentation, audits, automation and integrations under your control, with optional AI, agents, and MCP workflows. |
+| [OSIRIS JSON Consumers](https://github.com/osirisjson/osiris-consumers) | Turn OSIRIS JSON portable infrastructure snapshots into PDF, Markdown and Excel infrastructure documentation and editable draw.io topology diagrams without AI, licenses or vendor-specific applications. |
+
+## License
+
+The OSIRIS JSON SDK is licensed under the [Apache License 2.0](LICENSE).
+The JSON Schema Test Suite files under `internal/schema/testdata` keep
+their MIT license.
