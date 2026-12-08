@@ -17,6 +17,8 @@ documents (excluding links, code examples and tables), we adhere to:
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-08
+
 ### Added
 
 - `validation` package: `New`, `Engine.Validate` and a versioned
@@ -113,6 +115,11 @@ documents (excluding links, code examples and tables), we adhere to:
   report the release version in `--version` and
   `Report.EngineVersion`. They are built with the Go toolchain pinned
   in `go.mod` (go1.26.11); the module itself requires Go 1.25 or later.
+- `Report.EngineVersion` and `osirisjson --version` name the SDK module
+  version from the Go build information when it is not set at link time,
+  so a program that requires a tagged release, or an `osirisjson`
+  installed with `go install`, reports that release (for example
+  `0.1.0`).
 
 ### Changed
 
@@ -123,3 +130,6 @@ documents (excluding links, code examples and tables), we adhere to:
 - Diagnostic code registry: V-META-001 is now titled "Missing or
   invalid metadata" and also covers metadata values that fail the
   schema other than the timestamp format.
+
+[Unreleased]: https://github.com/osirisjson/osiris-sdk/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/osirisjson/osiris-sdk/releases/tag/v0.1.0
