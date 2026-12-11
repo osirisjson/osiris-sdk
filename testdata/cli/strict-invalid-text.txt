@@ -1,0 +1,13 @@
+exit 1
+-- stdout --
+testdata/conformance/v1.0/invalid-graph/duplicate-resource-id.json: invalid, 1 error
+  note: Level 3 has no rules in this release and ran no checks
+  error V-ID-001 Duplicate resource id
+    /topology/resources/1/id: duplicate resource id; first used at /topology/resources/0/id
+    related /topology/resources/0/id: first occurrence
+
+Rules
+  V-ID-001 Duplicate resource id
+    Every resource id MUST be unique within the document.
+    OSIRIS-1.0.0 chapter 9.3.2, https://osirisjson.org/en/specification#9-validation
+-- stderr --

@@ -10,6 +10,7 @@ exit 1
   "levelsRun": [
     1
   ],
+  "levelsUnavailable": [],
   "counts": {
     "error": 2,
     "warning": 0,
@@ -46,7 +47,7 @@ exit 1
     }
   },
   "report": {
-    "contractVersion": "0.1",
+    "contractVersion": "0.2",
     "engineVersion": "0.0.0-test",
     "inputSha256": "c22ee06e02d038d2b2a4b7894696ff0608946ceb3f825dc2a7a43e33debfb873",
     "declaredVersion": "1.0.0",

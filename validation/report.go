@@ -19,9 +19,14 @@ type Report struct {
 	Profile  Profile          // effective profile
 
 	LevelsRun []int // validation levels that ran, in order
+	// LevelsUnavailable lists, in order, the levels the profile
+	// selects that have no rules in this engine release. They run no
+	// checks and do not prevent a verdict: strict lists Level 3.
+	LevelsUnavailable []int
 
-	// Complete reports whether the verdict is final for the profile
-	// every required level ran, or a Level 1 failure decided it.
+	// Complete reports whether the verdict is final for the profile:
+	// every required level with rules ran, or a Level 1 failure
+	// decided it.
 	Complete bool
 	// Conforms is true only when Complete is true and no error
 	// diagnostics were found.

@@ -126,9 +126,9 @@ verify and how to use its flags and exit statuses.
 Level 2 runs only when Level 1 found no errors.
 
 > [!IMPORTANT]
-> Level 3 is not available in this `0.1.0` release. A document without
-> errors validated with `strict` gets no verdict (`incomplete`, exit
-> `2`). Use `default` for a complete verdict.
+> Level 3 has no rules yet. `strict` therefore reaches the same verdict
+> as `default`, and its report lists Level 3 as unavailable
+> (`levelsUnavailable` in JSON output, a `note:` line in text output).
 
 A document whose `version` declares a newer minor of a supported major
 is validated against the newest bundled schema of that major and

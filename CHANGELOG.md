@@ -17,6 +17,20 @@ documents (excluding links, code examples and tables), we adhere to:
 
 ## [Unreleased]
 
+### Changed
+
+- `--profile strict` now reaches a verdict from Levels 1 and 2, since
+  Level 3 has no rules yet: a document without errors conforms (exit
+  `0`) instead of getting no verdict (exit `2`). The report lists Level
+  3 as unavailable so the missing checks stay visible.
+- `Report.ContractVersion` is now `0.2`.
+
+### Added
+
+- `Report.LevelsUnavailable` and the json envelope member
+  `levelsUnavailable`: levels the profile selects that have no rules in
+  this release. Text output prints a `note:` line for each.
+
 ## [0.1.0] - 2026-12-08
 
 ### Added

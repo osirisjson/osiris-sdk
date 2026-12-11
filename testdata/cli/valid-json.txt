@@ -11,6 +11,7 @@ exit 0
     1,
     2
   ],
+  "levelsUnavailable": [],
   "counts": {
     "error": 0,
     "warning": 0,
@@ -19,7 +20,7 @@ exit 0
   "truncated": false,
   "diagnostics": [],
   "report": {
-    "contractVersion": "0.1",
+    "contractVersion": "0.2",
     "engineVersion": "0.0.0-test",
     "inputSha256": "3ef7b08ba4032405d9344ef7d60d4eaea4af8f52cba3d05e8f0aebca04092c52",
     "declaredVersion": "1.0.0",
