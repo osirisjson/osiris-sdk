@@ -14,7 +14,9 @@ const (
 	// ProfileDefault runs validation Levels 1 and 2.
 	// It is used when Options leaves Profile empty.
 	ProfileDefault Profile = "default"
-	// ProfileStrict runs validation Levels 1, 2 and 3.
+	// ProfileStrict runs validation Levels 1, 2 and 3. Level 3 has
+	// no rules in this release, so strict reaches the same verdict as
+	// ProfileDefault and lists Level 3 in Report.LevelsUnavailable.
 	ProfileStrict Profile = "strict"
 )
 

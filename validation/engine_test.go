@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"reflect"
 	"strings"
 	"sync"
 	"testing"
@@ -40,7 +41,7 @@ func TestValidateProfiles(t *testing.T) {
 	}{
 		{ProfileBasic, true, 1},
 		{"", true, 2},
-		{ProfileStrict, false, 2}, // strict needs Level 3, not implemented yet
+		{ProfileStrict, true, 2}, // Level 3 has no rules, listed as unavailable
 	}
 	for _, tt := range tests {
 		rep, err := e.Validate(context.Background(), []byte(validDoc),
@@ -54,6 +55,14 @@ func TestValidateProfiles(t *testing.T) {
 		}
 		if len(rep.Diagnostics) != 0 || len(rep.LevelsRun) != tt.levels {
 			t.Errorf("%q: unexpected report %+v", tt.profile, rep)
+		}
+		var unavail []int
+		if tt.profile == ProfileStrict {
+			unavail = []int{3}
+		}
+		if !reflect.DeepEqual(rep.LevelsUnavailable, unavail) {
+			t.Errorf("%q: LevelsUnavailable = %v", tt.profile,
+				rep.LevelsUnavailable)
 		}
 	}
 }

@@ -8,6 +8,7 @@ exit 2
   "profile": "default",
   "complete": false,
   "levelsRun": [],
+  "levelsUnavailable": [],
   "counts": {
     "error": 0,
     "warning": 0,

@@ -34,6 +34,7 @@ type envelope struct {
 	Profile          validation.Profile  `json:"profile"`
 	Complete         bool                `json:"complete"`
 	LevelsRun        []int               `json:"levelsRun"`
+	LevelsUnavail    []int               `json:"levelsUnavailable"`
 	Counts           jsonCounts          `json:"counts"`
 	Truncated        bool                `json:"truncated"`
 	Diagnostics      *[]jsonDiagnostic   `json:"diagnostics,omitempty"`
@@ -109,6 +110,7 @@ func buildEnvelope(eng *validation.Engine, profile validation.Profile, r result)
 		Status:          r.status(),
 		Profile:         profile,
 		LevelsRun:       []int{},
+		LevelsUnavail:   []int{},
 	}
 	if r.opErr != nil {
 		env.OperationalError = r.opErr
@@ -119,6 +121,7 @@ func buildEnvelope(eng *validation.Engine, profile validation.Profile, r result)
 	env.Profile = rep.Profile
 	env.Complete = rep.Complete
 	env.LevelsRun = append(env.LevelsRun, rep.LevelsRun...)
+	env.LevelsUnavail = append(env.LevelsUnavail, rep.LevelsUnavailable...)
 	env.Counts = jsonCounts{rep.Counts.Errors, rep.Counts.Warnings, rep.Counts.Infos}
 	env.Truncated = rep.Truncated
 	env.Report = &jsonReport{

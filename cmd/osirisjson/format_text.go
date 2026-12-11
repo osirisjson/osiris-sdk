@@ -2,9 +2,11 @@
 //
 // Text output is plain ASCII layout for terminals and CI logs. Each
 // input starts with a header line naming the file and its outcome,
-// followed by its diagnostics in engine order:
+// followed by a note for each selected level without rules and its
+// diagnostics in engine order:
 //
 //	snapshot.json: invalid, 1 error
+//	  note: Level 3 has no rules in this release and ran no checks
 //	  error V-TYPE-006 Type does not match required pattern
 //	    /topology/resources/0/type: value does not match pattern "..."
 //
@@ -51,6 +53,10 @@ func writeText(stdout, stderr io.Writer, eng *validation.Engine, results []resul
 		default:
 			counted[0]++
 			fmt.Fprintf(&b, "%s: valid%s\n", name, countSuffix(r.report.Counts))
+		}
+		for _, l := range r.report.LevelsUnavailable {
+			fmt.Fprintf(&b, "  note: Level %d has no rules in this "+
+				"release and ran no checks\n", l)
 		}
 		for _, d := range r.report.Diagnostics {
 			info, _ := eng.LookupCode(d.Code)

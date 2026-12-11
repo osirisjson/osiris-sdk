@@ -24,10 +24,12 @@
 //	         Schema Draft 2020-12 with format checks
 //	Level 2  semantic: id uniqueness, references, group hierarchy
 //	         cycles and custom type naming
-//	Level 3  domain advice (not yet available)
+//	Level 3  domain advice (no rules in this release)
 //
 // Profile basic runs Level 1, default Levels 1 and 2, and strict all
-// three. Level 2 runs only when Level 1 found no errors.
+// three. Level 2 runs only when Level 1 found no errors. Level 3 has
+// no rules yet, so strict reaches the same verdict as default and its
+// report lists Level 3 in [Report.LevelsUnavailable].
 //
 // Every diagnostic carries an OSIRIS JSON V-* code from the registry.
 // See [Engine.LookupCode] for a code's meaning.
@@ -55,7 +57,10 @@ import (
 )
 
 // ContractVersion identifies the shape and semantics of [Report].
-const ContractVersion = "0.1"
+//
+// Version 0.2 added [Report.LevelsUnavailable]; a strict report
+// without errors is complete and conforming instead of incomplete.
+const ContractVersion = "0.2"
 
 // EngineVersion is the SDK engine version recorded in every report
 // and printed by "osirisjson --version". Release builds of the
@@ -182,13 +187,17 @@ func (e *Engine) Validate(ctx context.Context, input []byte, opts Options) (Repo
 		diags = append(diags, d2...)
 		rep.LevelsRun = append(rep.LevelsRun, 2)
 	}
+	if opts.Profile == ProfileStrict {
+		rep.LevelsUnavailable = []int{3}
+	}
 	rep.Counts = countDiagnostics(diags)
 
-	// The outcome is complete when a Level 1 failure decided it or
-	// every level the profile requires has run; Level 3 is not
-	// implemented yet. Warnings never fail a document.
-	rep.Complete = l1Failed || opts.Profile != ProfileStrict
-	rep.Conforms = rep.Complete && rep.Counts.Errors == 0
+	// Every level with rules in this release ran, or a Level 1
+	// failure decided the outcome, so the verdict is final. A level
+	// without rules cannot report a finding and does not hold the
+	// verdict back. Warnings never fail a document.
+	rep.Complete = true
+	rep.Conforms = rep.Counts.Errors == 0
 
 	rep.Diagnostics, rep.Truncated = e.capDiagnostics(diags,
 		opts.Limits.MaxPerCode, opts.Limits.MaxDiagnostics)

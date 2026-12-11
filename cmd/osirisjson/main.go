@@ -24,9 +24,9 @@
 //	--profile basic|default|strict
 //		Validation levels a document must pass. basic runs Level 1
 //		(structural), default runs Levels 1 and 2 (semantic) and
-//		strict runs Levels 1, 2 and 3. Level 3 is not available in
-//		this release, so strict reaches a verdict only when a document
-//		has errors. The default is default.
+//		strict runs Levels 1, 2 and 3. Level 3 has no rules in this
+//		release, so strict reaches the same verdict as default and
+//		notes that Level 3 ran no checks. The default is default.
 //	--format text|json
 //		Output format. text is for people. json prints one JSON object
 //		per input: indented for a single input, one object per line
