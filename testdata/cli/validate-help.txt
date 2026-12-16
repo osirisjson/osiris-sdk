@@ -13,9 +13,15 @@ Inputs:
 Flags:
   --profile basic|default|strict    validation profile (default "default")
   --format text|json                output format (default "text")
+  --color always|never|auto         color text output (default "auto")
+  --verbose                         show line, column and document excerpt
+                                    of each diagnostic (text format)
   --schema-version X.Y.Z            select the schema by this version
-  --help                            show this help
-  --version                         show the version
+  --schema X.Y.Z|path               a version, as --schema-version, or a
+                                    local schema file replacing the
+                                    embedded one (results not canonical)
+  -h, --help                        show this help
+  -v, --version                     show the version
 
 Exit status:
   0 conforms, 1 error diagnostics, 2 not validated or usage error.
@@ -23,5 +29,6 @@ Exit status:
 Examples:
   osirisjson validate snapshot.json
   osirisjson validate --profile basic --format json ./exports/
+  osirisjson validate --verbose --schema ./draft/osiris.schema.json snapshot.json
   cat snapshot.json | osirisjson validate -
 -- stderr --

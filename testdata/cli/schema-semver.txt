@@ -1,0 +1,11 @@
+exit 0
+-- stdout --
+<stdin>: valid, 1 warning
+  warning V-DOC-005 Newer minor version validated with fallback schema
+    /version: document minor version is newer than the supported 1.0; validated with the 1.0 schema as a fallback, so fields introduced later are not checked
+
+Rules
+  V-DOC-005 Newer minor version validated with fallback schema
+    'version' MINOR is newer than the highest supported MINOR of the same MAJOR. The highest supported schema was applied as a fallback; fields introduced by the newer MINOR are not validated.
+    OSIRIS-1.0.0 chapter 9.2.1, https://osirisjson.org/en/specification#9-validation
+-- stderr --

@@ -21,6 +21,7 @@ import (
 	"strings"
 	"testing"
 
+	"go.osirisjson.org/sdk/internal/location"
 	"go.osirisjson.org/sdk/validation"
 )
 
@@ -49,8 +50,13 @@ func TestMain(m *testing.M) {
 func runCmd(t *testing.T, stdin string, stdinTTY bool, args ...string) (stdout, stderr string, code int) {
 	t.Helper()
 	var out, errOut bytes.Buffer
-	code = run(context.Background(), args, strings.NewReader(stdin),
-		stdinTTY, &out, &errOut)
+	code = run(context.Background(), args, env{
+		stdin:    strings.NewReader(stdin),
+		stdinTTY: stdinTTY,
+		stdout:   &out,
+		stderr:   &errOut,
+		getenv:   func(string) string { return "" },
+	})
 	return out.String(), errOut.String(), code
 }
 
@@ -82,14 +88,27 @@ func TestExpectedOutput(t *testing.T) {
 		{"strict-valid-json", string(valid), []string{"validate", "--profile", "strict", "--format", "json", "-"}},
 		{"strict-invalid-text", "", []string{"validate", "--profile", "strict", corpus + "/invalid-graph/duplicate-resource-id.json"}},
 		{"schema-version-hint", string(valid), []string{"validate", "--schema-version", "1.4.0"}},
+		{"schema-semver", string(valid), []string{"validate", "--schema", "1.4.0"}},
+		{"schema-conflict", "", []string{"validate", "--schema", "1.4.0", "--schema-version", "1.0.0", "x.json"}},
+		{"local-schema-text", "", []string{"validate", "--schema", expectedOut + "/local.schema.json", corpus + "/valid/no-provider.json"}},
+		{"local-schema-json", "", []string{"validate", "--format", "json", "--schema", expectedOut + "/local.schema.json", corpus + "/valid/no-provider.json"}},
+		{"local-schema-missing", "", []string{"validate", "--schema", expectedOut + "/missing.schema.json", "x.json"}},
+		{"local-schema-invalid", "", []string{"validate", "--schema", corpus + "/valid/no-provider.json", "x.json"}},
+		{"verbose-schema-text", "", []string{"validate", "--verbose", corpus + "/invalid-schema/bad-timestamp.json"}},
+		{"verbose-graph-text", "", []string{"validate", "--verbose", corpus + "/invalid-graph/duplicate-resource-id.json"}},
+		{"color-always-text", "", []string{"validate", "--color", "always", corpus + "/invalid-graph/duplicate-resource-id.json", corpus + "/valid/no-provider.json"}},
+		{"color-json", "", []string{"validate", "--color", "always", "--format", "json", corpus + "/valid/no-provider.json"}},
+		{"color-invalid", "", []string{"validate", "--color", "sometimes", "x.json"}},
 		{"usage-error", "", []string{"validate", "--format", "yaml", "x.json"}},
-		{"unknown-flag", "", []string{"validate", "--color", "never", "x.json"}},
+		{"unknown-flag", "", []string{"validate", "--colour", "never", "x.json"}},
 		{"unknown-command", "", []string{"lint"}},
 		{"stdin-twice", "", []string{"validate", "-", "-"}},
 		{"no-args", "", nil},
 		{"help", "", []string{"--help"}},
 		{"validate-help", "", []string{"validate", "--help"}},
 		{"version", "", []string{"--version"}},
+		{"version-short", "", []string{"-v"}},
+		{"validate-version", "", []string{"validate", "x.json", "-v"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -248,18 +267,81 @@ func TestAPIParity(t *testing.T) {
 	}
 }
 
-func TestLineColumn(t *testing.T) {
-	data := []byte("ab\ncd\n")
+func TestUseColor(t *testing.T) {
+	mk := func(tty bool, vars map[string]string) env {
+		return env{stdoutTTY: tty, getenv: func(k string) string { return vars[k] }}
+	}
 	tests := []struct {
-		offset          int64
-		wantLine, wantC int
+		mode string
+		e    env
+		want bool
 	}{
-		{0, 1, 1}, {2, 1, 3}, {3, 2, 1}, {5, 2, 3}, {6, 3, 1}, {99, 3, 1}, {-1, 1, 1},
+		{colorAlways, mk(false, map[string]string{"NO_COLOR": "1"}), true},
+		{colorNever, mk(true, nil), false},
+		{colorAuto, mk(true, nil), true},
+		{colorAuto, mk(false, nil), false},
+		{colorAuto, mk(true, map[string]string{"NO_COLOR": "1"}), false},
+		{colorAuto, mk(true, map[string]string{"TERM": "dumb"}), false},
+	}
+	for i, tt := range tests {
+		if got := useColor(tt.mode, tt.e); got != tt.want {
+			t.Errorf("%d: useColor(%s) = %v, want %v", i, tt.mode, got, tt.want)
+		}
+	}
+}
+
+func TestClip(t *testing.T) {
+	tests := []struct {
+		s            string
+		start, width int
+		want         string
+	}{
+		{"short", 0, 10, "short"},
+		{"0123456789", 0, 4, "0123..."},
+		{"0123456789", 3, 4, "...3456..."},
+		{"0123456789", 6, 4, "...6789"},
+		{"ab", 5, 4, "..."},
+		{"xééy", 2, 2, "...é..."}, // start inside a rune
 	}
 	for _, tt := range tests {
-		if l, c := lineColumn(data, tt.offset); l != tt.wantLine || c != tt.wantC {
-			t.Errorf("lineColumn(%d) = %d:%d, want %d:%d",
-				tt.offset, l, c, tt.wantLine, tt.wantC)
+		if got := clip(tt.s, tt.start, tt.width); got != tt.want {
+			t.Errorf("clip(%q, %d, %d) = %q, want %q",
+				tt.s, tt.start, tt.width, got, tt.want)
+		}
+	}
+}
+
+// TestDiagnosticsLocated checks that --verbose can place every
+// diagnostic and related location the corpus produces.
+func TestDiagnosticsLocated(t *testing.T) {
+	eng, err := validation.New(validation.Config{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	files, err := filepath.Glob(filepath.Join(corpus, "invalid-*", "*.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, file := range files {
+		data, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		rep, err := eng.Validate(context.Background(), data,
+			validation.Options{Profile: validation.ProfileStrict})
+		if err != nil {
+			t.Fatalf("%s: %v", file, err)
+		}
+		for _, d := range rep.Diagnostics {
+			ptrs := []string{d.Pointer}
+			for _, r := range d.Related {
+				ptrs = append(ptrs, r.Pointer)
+			}
+			for _, p := range ptrs {
+				if _, ok := location.Offset(data, p); !ok {
+					t.Errorf("%s: %s pointer %q not located", file, d.Code, p)
+				}
+			}
 		}
 	}
 }
