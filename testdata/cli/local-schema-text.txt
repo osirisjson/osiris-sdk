@@ -1,0 +1,12 @@
+exit 1
+-- stdout --
+testdata/conformance/v1.0/valid/no-provider.json: invalid, 1 error
+  note: checked against local schema testdata/cli/local.schema.json (sha256 e31d7ec7714885b4369fb799d6d90ba45dd9c5d85ff48db94c9a4b3cda8a0eb0), not a canonical OSIRIS JSON verdict
+  error V-DOC-002 Missing required top-level fields
+    (root): missing required property "extra"
+
+Rules
+  V-DOC-002 Missing required top-level fields
+    Document MUST contain 'version', 'metadata', and 'topology' fields.
+    OSIRIS-1.0.0 chapter 9.2.1, https://osirisjson.org/en/specification#9-validation
+-- stderr --

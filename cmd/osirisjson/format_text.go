@@ -10,9 +10,23 @@
 //	  error V-TYPE-006 Type does not match required pattern
 //	    /topology/resources/0/type: value does not match pattern "..."
 //
+// With --verbose each diagnostic also shows its 1-based line and byte
+// column and the document lines around it, the located line marked
+// with ">":
+//
+//	    --> snapshot.json:12:15
+//	       11 |       "id": "r1",
+//	    >  12 |       "type": "Bad Type",
+//	       13 |       "name": "LAB-SW01"
+//
+// A report checked against a local schema carries a note naming it.
 // A trailing "Rules" section prints the description and specification
 // reference of every code shown, once per code. When several inputs
 // are validated a summary line closes the output.
+//
+// With color, the outcome word of each header and the severity of each
+// diagnostic are colored with ANSI escape sequences. Without color the
+// output is plain ASCII apart from document content.
 //
 // Results are written to standard output. An input that could not be
 // validated is reported on standard error only.
@@ -23,12 +37,47 @@ import (
 	"fmt"
 	"io"
 	"sort"
+	"strconv"
 	"strings"
+	"unicode/utf8"
 
+	"go.osirisjson.org/sdk/internal/location"
 	"go.osirisjson.org/sdk/validation"
 )
 
-func writeText(stdout, stderr io.Writer, eng *validation.Engine, results []result) error {
+// textFormat holds the text output options.
+type textFormat struct {
+	color   bool // wrap outcome and severity words in ANSI colors
+	verbose bool // show the location and an excerpt of each diagnostic
+}
+
+// ANSI select graphic rendition codes.
+const (
+	sgrRed    = "31"
+	sgrGreen  = "32"
+	sgrYellow = "33"
+	sgrCyan   = "36"
+)
+
+// paint wraps s in the color sgr when color is enabled.
+func (f textFormat) paint(sgr, s string) string {
+	if !f.color {
+		return s
+	}
+	return "\x1b[" + sgr + "m" + s + "\x1b[39m"
+}
+
+func (f textFormat) severity(s validation.Severity) string {
+	switch s {
+	case validation.SeverityError:
+		return f.paint(sgrRed, string(s))
+	case validation.SeverityWarning:
+		return f.paint(sgrYellow, string(s))
+	}
+	return f.paint(sgrCyan, string(s))
+}
+
+func writeText(stdout, stderr io.Writer, eng *validation.Engine, f textFormat, results []result) error {
 	var b strings.Builder
 	seen := make(map[string]bool)
 	var counted [4]int // success, invalid, incomplete, operational
@@ -44,15 +93,23 @@ func writeText(stdout, stderr io.Writer, eng *validation.Engine, results []resul
 			continue
 		case statusInvalid:
 			counted[1]++
-			fmt.Fprintf(&b, "%s: invalid%s\n", name, countSuffix(r.report.Counts))
+			fmt.Fprintf(&b, "%s: %s%s\n", name, f.paint(sgrRed, "invalid"),
+				countSuffix(r.report.Counts))
 		case statusIncomplete:
 			counted[2]++
-			fmt.Fprintf(&b, "%s: no verdict, profile %s needs a validation "+
+			fmt.Fprintf(&b, "%s: %s, profile %s needs a validation "+
 				"level this release does not provide%s\n",
-				name, r.report.Profile, countSuffix(r.report.Counts))
+				name, f.paint(sgrYellow, "no verdict"), r.report.Profile,
+				countSuffix(r.report.Counts))
 		default:
 			counted[0]++
-			fmt.Fprintf(&b, "%s: valid%s\n", name, countSuffix(r.report.Counts))
+			fmt.Fprintf(&b, "%s: %s%s\n", name, f.paint(sgrGreen, "valid"),
+				countSuffix(r.report.Counts))
+		}
+		if s := r.report.Schema; s.Local {
+			fmt.Fprintf(&b, "  note: checked against local schema %s "+
+				"(sha256 %s), not a canonical OSIRIS JSON verdict\n",
+				s.Source, s.SHA256)
 		}
 		for _, l := range r.report.LevelsUnavailable {
 			fmt.Fprintf(&b, "  note: Level %d has no rules in this "+
@@ -61,11 +118,17 @@ func writeText(stdout, stderr io.Writer, eng *validation.Engine, results []resul
 		for _, d := range r.report.Diagnostics {
 			info, _ := eng.LookupCode(d.Code)
 			seen[d.Code] = true
-			fmt.Fprintf(&b, "  %s %s %s\n", d.Severity, d.Code, info.Title)
+			fmt.Fprintf(&b, "  %s %s %s\n", f.severity(d.Severity), d.Code, info.Title)
 			fmt.Fprintf(&b, "    %s: %s\n", displayPointer(d.Pointer), d.Message)
+			if f.verbose {
+				writeExcerpt(&b, name, r.data, d.Pointer)
+			}
 			for _, rel := range d.Related {
 				fmt.Fprintf(&b, "    related %s: %s\n",
 					displayPointer(rel.Pointer), rel.Message)
+				if f.verbose {
+					writeLocation(&b, name, r.data, rel.Pointer)
+				}
 			}
 		}
 	}
@@ -131,4 +194,74 @@ func joinNonEmpty(sep string, parts ...string) string {
 		}
 	}
 	return strings.Join(out, sep)
+}
+
+// Excerpt layout for --verbose.
+const (
+	excerptContext = 1   // lines shown before and after the located line
+	excerptWidth   = 100 // most bytes shown of one line
+	excerptLead    = 40  // bytes kept before the column on long lines
+)
+
+// writeLocation writes the position of pointer in data, if found.
+func writeLocation(b *strings.Builder, name string, data []byte, pointer string) (line, col int, ok bool) {
+	off, ok := location.Offset(data, pointer)
+	if !ok {
+		return 0, 0, false
+	}
+	line, col = location.LineColumn(data, off)
+	fmt.Fprintf(b, "    --> %s:%d:%d\n", name, line, col)
+	return line, col, true
+}
+
+// writeExcerpt writes the position of pointer in data and the lines
+// around it. Long lines, such as those of minified documents, are cut
+// to a window around the column, marked with "...".
+func writeExcerpt(b *strings.Builder, name string, data []byte, pointer string) {
+	line, col, ok := writeLocation(b, name, data, pointer)
+	if !ok {
+		return
+	}
+	// A final newline ends the last line; it does not start another.
+	lines := strings.Split(strings.TrimSuffix(string(data), "\n"), "\n")
+	first := max(line-excerptContext, 1)
+	last := min(line+excerptContext, len(lines))
+	width := len(strconv.Itoa(last))
+	start := 0
+	if len(lines[line-1]) > excerptWidth {
+		start = max(col-1-excerptLead, 0)
+	}
+	for n := first; n <= last; n++ {
+		marker := " "
+		if n == line {
+			marker = ">"
+		}
+		text := strings.TrimSuffix(lines[n-1], "\r")
+		fmt.Fprintf(b, "    %s %*d | %s\n", marker, width, n,
+			clip(text, start, excerptWidth))
+	}
+}
+
+// clip returns at most width bytes of s from byte start, moved to
+// UTF-8 boundaries, with "..." where text was cut.
+func clip(s string, start, width int) string {
+	if len(s) <= width && start == 0 {
+		return s
+	}
+	start = min(start, len(s))
+	for start > 0 && start < len(s) && !utf8.RuneStart(s[start]) {
+		start--
+	}
+	end := min(start+width, len(s))
+	for end < len(s) && end > start && !utf8.RuneStart(s[end]) {
+		end--
+	}
+	out := s[start:end]
+	if start > 0 {
+		out = "..." + out
+	}
+	if end < len(s) {
+		out += "..."
+	}
+	return out
 }

@@ -16,9 +16,11 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 
+	"go.osirisjson.org/sdk/internal/location"
 	"go.osirisjson.org/sdk/validation"
 )
 
@@ -35,9 +37,15 @@ Inputs:
 Flags:
   --profile basic|default|strict    validation profile (default "default")
   --format text|json                output format (default "text")
+  --color always|never|auto         color text output (default "auto")
+  --verbose                         show line, column and document excerpt
+                                    of each diagnostic (text format)
   --schema-version X.Y.Z            select the schema by this version
-  --help                            show this help
-  --version                         show the version
+  --schema X.Y.Z|path               a version, as --schema-version, or a
+                                    local schema file replacing the
+                                    embedded one (results not canonical)
+  -h, --help                        show this help
+  -v, --version                     show the version
 
 Exit status:
   0 conforms, 1 error diagnostics, 2 not validated or usage error.
@@ -45,6 +53,7 @@ Exit status:
 Examples:
   osirisjson validate snapshot.json
   osirisjson validate --profile basic --format json ./exports/
+  osirisjson validate --verbose --schema ./draft/osiris.schema.json snapshot.json
   cat snapshot.json | osirisjson validate -
 `
 
@@ -65,9 +74,19 @@ func printf(w io.Writer, format string, a ...any) {
 type config struct {
 	profile       validation.Profile
 	format        string
+	color         string // always, never or auto
+	verbose       bool
 	schemaVersion string
+	schemaFile    string // local schema path, or empty
 	inputs        []string
 }
+
+// Color modes.
+const (
+	colorAlways = "always"
+	colorNever  = "never"
+	colorAuto   = "auto"
+)
 
 // Operational error kinds reported in results.
 const (
@@ -92,6 +111,7 @@ type result struct {
 	file   string // slash-separated path, or "-" for standard input
 	report *validation.Report
 	opErr  *opError
+	data   []byte // input bytes, kept only for --verbose
 }
 
 // Result statuses, in the json envelope "status" member.
@@ -127,18 +147,22 @@ func (r result) exitCode() int {
 	return exitOperational
 }
 
-func runValidate(ctx context.Context, args []string, stdin io.Reader, stdinTTY bool, stdout, stderr io.Writer) int {
-	cfg, help, err := parseFlags(args)
-	if help {
+func runValidate(ctx context.Context, args []string, e env) int {
+	stdout, stderr := e.stdout, e.stderr
+	cfg, act, err := parseFlags(args)
+	switch {
+	case act == earlyHelp:
 		writeUsage(stdout)
 		return exitOK
-	}
-	if err != nil {
+	case act == earlyVersion:
+		writeVersion(stdout)
+		return exitOK
+	case err != nil:
 		printf(stderr, "osirisjson: %v\nrun \"osirisjson --help\" for usage\n", err)
 		return exitOperational
 	}
 	if len(cfg.inputs) == 0 {
-		if stdinTTY {
+		if e.stdinTTY {
 			printf(stderr, "osirisjson: no input given and standard input "+
 				"is a terminal\nrun \"osirisjson --help\" for usage\n")
 			return exitOperational
@@ -146,7 +170,17 @@ func runValidate(ctx context.Context, args []string, stdin io.Reader, stdinTTY b
 		cfg.inputs = []string{"-"}
 	}
 
-	eng, err := validation.New(validation.Config{})
+	var ecfg validation.Config
+	if cfg.schemaFile != "" {
+		data, err := os.ReadFile(cfg.schemaFile)
+		if err != nil {
+			printf(stderr, "osirisjson: --schema: %s\n", readError(err).Message)
+			return exitOperational
+		}
+		ecfg.LocalSchema = &validation.LocalSchema{
+			Data: data, Source: filepath.ToSlash(cfg.schemaFile)}
+	}
+	eng, err := validation.New(ecfg)
 	if err != nil {
 		printf(stderr, "osirisjson: %v\n", err)
 		return exitOperational
@@ -161,13 +195,19 @@ func runValidate(ctx context.Context, args []string, stdin io.Reader, stdinTTY b
 			results = append(results, result{file: in.file, opErr: in.opErr})
 			continue
 		}
-		results = append(results, validateInput(ctx, eng, in.file, in.path, stdin, opts))
+		r := validateInput(ctx, eng, in.file, in.path, e.stdin, opts)
+		if !cfg.verbose {
+			r.data = nil
+		}
+		results = append(results, r)
 	}
 
 	if cfg.format == "json" {
 		err = writeJSON(stdout, eng, cfg.profile, results)
 	} else {
-		err = writeText(stdout, stderr, eng, results)
+		tf := textFormat{verbose: cfg.verbose,
+			color: useColor(cfg.color, e)}
+		err = writeText(stdout, stderr, eng, tf, results)
 	}
 	if err != nil {
 		printf(stderr, "osirisjson: write output: %v\n", err)
@@ -180,21 +220,50 @@ func runValidate(ctx context.Context, args []string, stdin io.Reader, stdinTTY b
 	return code
 }
 
+// useColor resolves the --color mode for standard output.
+func useColor(mode string, e env) bool {
+	switch mode {
+	case colorAlways:
+		return true
+	case colorNever:
+		return false
+	}
+	return e.stdoutTTY && e.getenv("NO_COLOR") == "" &&
+		e.getenv("TERM") != "dumb"
+}
+
+// An early action replaces validation.
+type early int
+
+const (
+	earlyNone early = iota
+	earlyHelp
+	earlyVersion
+)
+
+// semverValue matches a --schema value that is a version, not a path.
+var semverValue = regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]+$`)
+
 // parseFlags parses the validate arguments. Flags and inputs may be
-// interleaved; "--" ends flag parsing. help is true when --help was
-// given.
-func parseFlags(args []string) (cfg config, help bool, err error) {
+// interleaved; "--" ends flag parsing. early is set when --help or
+// --version was given.
+func parseFlags(args []string) (cfg config, act early, err error) {
 	fs := flag.NewFlagSet("validate", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
 	profile := fs.String("profile", string(validation.ProfileDefault), "")
 	format := fs.String("format", "text", "")
+	color := fs.String("color", colorAuto, "")
+	verbose := fs.Bool("verbose", false, "")
 	schemaVersion := fs.String("schema-version", "", "")
+	schemaArg := fs.String("schema", "", "")
+	version := fs.Bool("version", false, "")
+	fs.BoolVar(version, "v", false, "")
 	for len(args) > 0 {
 		if err := fs.Parse(args); err != nil {
 			if errors.Is(err, flag.ErrHelp) {
-				return cfg, true, nil
+				return cfg, earlyHelp, nil
 			}
-			return cfg, false, err
+			return cfg, earlyNone, err
 		}
 		rest := fs.Args()
 		// Parse stops at the first input or after "--"; after "--"
@@ -210,22 +279,45 @@ func parseFlags(args []string) (cfg config, help bool, err error) {
 		args = rest[1:]
 	}
 
+	if *version {
+		return cfg, earlyVersion, nil
+	}
+
 	switch p := validation.Profile(*profile); p {
 	case validation.ProfileBasic, validation.ProfileDefault,
 		validation.ProfileStrict:
 		cfg.profile = p
 	default:
-		return cfg, false, fmt.Errorf("invalid --profile %q: "+
+		return cfg, earlyNone, fmt.Errorf("invalid --profile %q: "+
 			"want basic, default or strict", *profile)
 	}
 	switch *format {
 	case "text", "json":
 		cfg.format = *format
 	default:
-		return cfg, false, fmt.Errorf("invalid --format %q: "+
+		return cfg, earlyNone, fmt.Errorf("invalid --format %q: "+
 			"want text or json", *format)
 	}
+	switch *color {
+	case colorAlways, colorNever, colorAuto:
+		cfg.color = *color
+	default:
+		return cfg, earlyNone, fmt.Errorf("invalid --color %q: "+
+			"want always, never or auto", *color)
+	}
+	cfg.verbose = *verbose
 	cfg.schemaVersion = *schemaVersion
+	switch {
+	case *schemaArg == "":
+	case semverValue.MatchString(*schemaArg):
+		if cfg.schemaVersion != "" && cfg.schemaVersion != *schemaArg {
+			return cfg, earlyNone, errors.New(
+				"--schema and --schema-version name different versions")
+		}
+		cfg.schemaVersion = *schemaArg
+	default:
+		cfg.schemaFile = *schemaArg
+	}
 	stdinCount := 0
 	for _, in := range cfg.inputs {
 		if in == "-" {
@@ -233,9 +325,9 @@ func parseFlags(args []string) (cfg config, help bool, err error) {
 		}
 	}
 	if stdinCount > 1 {
-		return cfg, false, errors.New(`standard input "-" given more than once`)
+		return cfg, earlyNone, errors.New(`standard input "-" given more than once`)
 	}
-	return cfg, false, nil
+	return cfg, earlyNone, nil
 }
 
 // An input is one document source after directory expansion.
@@ -314,7 +406,7 @@ func validateInput(ctx context.Context, eng *validation.Engine, file, path strin
 	if err != nil {
 		return result{file: file, opErr: validateError(data, err)}
 	}
-	return result{file: file, report: &rep}
+	return result{file: file, report: &rep, data: data}
 }
 
 func readError(err error) *opError {
@@ -335,7 +427,7 @@ func validateError(data []byte, err error) *opError {
 	var se *validation.SyntaxError
 	switch {
 	case errors.As(err, &se):
-		line, col := lineColumn(data, se.Offset)
+		line, col := location.LineColumn(data, int(se.Offset))
 		return &opError{Kind: kindInvalidJSON, Message: fmt.Sprintf(
 			"%s (line %d, column %d)",
 			strings.TrimPrefix(err.Error(), "validation: "), line, col)}
@@ -347,16 +439,4 @@ func validateError(data []byte, err error) *opError {
 		return &opError{Kind: kindCancelled, Message: "validation cancelled"}
 	}
 	return &opError{Kind: kindInternal, Message: err.Error()}
-}
-
-// lineColumn convert a byte offset into a 1-based line and byte column.
-func lineColumn(data []byte, offset int64) (line, col int) {
-	offset = min(max(offset, 0), int64(len(data)))
-	before := data[:offset]
-	line = 1 + strings.Count(string(before), "\n")
-	col = 1 + len(before)
-	if i := strings.LastIndexByte(string(before), '\n'); i >= 0 {
-		col = len(before) - i
-	}
-	return line, col
 }

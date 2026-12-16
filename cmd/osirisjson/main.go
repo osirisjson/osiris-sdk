@@ -9,8 +9,8 @@
 // Usage:
 //
 //	osirisjson validate [flags] [input ...]
-//	osirisjson --version
-//	osirisjson --help
+//	osirisjson --version | -v
+//	osirisjson --help | -h
 //
 // An input is a file, a directory or "-" for standard input.
 // A directory contributes the regular files directly inside it whose
@@ -34,6 +34,21 @@
 //	--schema-version MAJOR.MINOR.PATCH
 //		Select the schema by this version in place of the document's
 //		"$schema" and "version" members.
+//	--schema MAJOR.MINOR.PATCH|path
+//		A version is the same as --schema-version. Any other value is
+//		the path of a local schema file that replaces the embedded
+//		OSIRIS JSON v1.0 schema, for example a draft or a mirrored
+//		copy; write "./1.0.0" for a file named like a version. Results
+//		name the local schema and are not canonical OSIRIS JSON
+//		verdicts.
+//	--color always|never|auto
+//		Color text output. auto, the default, colors when standard
+//		output is a terminal, the NO_COLOR environment variable is
+//		empty and TERM is not "dumb".
+//	--verbose
+//		In text output, add the line and column of each diagnostic and
+//		an excerpt of the document around it. Excerpts show document
+//		content, which may include values that are sensitive.
 //
 // Results go to standard output. Operational problems, such as an
 // unreadable file or malformed JSON, are reported on standard error in
@@ -63,36 +78,51 @@ const (
 
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
-	code := run(ctx, os.Args[1:], os.Stdin, stdinIsTerminal(),
-		os.Stdout, os.Stderr)
+	code := run(ctx, os.Args[1:], env{
+		stdin:     os.Stdin,
+		stdinTTY:  isTerminal(os.Stdin),
+		stdout:    os.Stdout,
+		stdoutTTY: isTerminal(os.Stdout),
+		stderr:    os.Stderr,
+		getenv:    os.Getenv,
+	})
 	stop()
 	os.Exit(code)
 }
 
-// stdinIsTerminal reports whether standard input is a character
-// device, in which case it is not read implicitly.
-func stdinIsTerminal() bool {
-	fi, err := os.Stdin.Stat()
+// An env is the process environment the command runs in.
+type env struct {
+	stdin     io.Reader
+	stdinTTY  bool // standard input is a terminal: not read implicitly
+	stdout    io.Writer
+	stdoutTTY bool // standard output is a terminal: --color auto colors
+	stderr    io.Writer
+	getenv    func(string) string
+}
+
+// isTerminal reports whether f is a character device.
+func isTerminal(f *os.File) bool {
+	fi, err := f.Stat()
 	return err == nil && fi.Mode()&os.ModeCharDevice != 0
 }
 
 // run executes the command line args and returns the exit status.
-func run(ctx context.Context, args []string, stdin io.Reader, stdinTTY bool, stdout, stderr io.Writer) int {
+func run(ctx context.Context, args []string, e env) int {
 	if len(args) == 0 {
-		writeUsage(stderr)
+		writeUsage(e.stderr)
 		return exitOperational
 	}
 	switch args[0] {
 	case "-h", "-help", "--help", "help":
-		writeUsage(stdout)
+		writeUsage(e.stdout)
 		return exitOK
-	case "-version", "--version", "version":
-		writeVersion(stdout)
+	case "-v", "-version", "--version", "version":
+		writeVersion(e.stdout)
 		return exitOK
 	case "validate":
-		return runValidate(ctx, args[1:], stdin, stdinTTY, stdout, stderr)
+		return runValidate(ctx, args[1:], e)
 	}
-	printf(stderr, "osirisjson: unknown command %q; "+
+	printf(e.stderr, "osirisjson: unknown command %q; "+
 		"run \"osirisjson --help\" for usage\n", args[0])
 	return exitOperational
 }

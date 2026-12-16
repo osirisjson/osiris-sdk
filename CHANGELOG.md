@@ -34,6 +34,18 @@ documents (excluding links, code examples and tables), we adhere to:
   caller-supplied one, for drafts or mirrored copies. Reports name it
   with the new `ArtifactIdentity.Local` (json `"local": true`) and are
   not canonical OSIRIS JSON verdicts.
+- `osirisjson validate --schema`: a `MAJOR.MINOR.PATCH` value works as
+  `--schema-version`; any other value is the path of a local schema
+  file. Text output prints a `note:` line naming the local schema and
+  its digest.
+- `osirisjson validate --verbose`: text output adds the line and column
+  of each diagnostic and related location, and an excerpt of the
+  document lines around each diagnostic.
+- `osirisjson validate --color always|never|auto`: colors outcome and
+  severity words in text output. `auto`, the default, colors when
+  standard output is a terminal, `NO_COLOR` is empty and `TERM` is not
+  `dumb`.
+- `-v` for `--version`, also accepted after `validate`.
 
 ## [0.1.0] - 2026-12-08
 
