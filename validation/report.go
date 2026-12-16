@@ -50,15 +50,24 @@ type Counts struct {
 	Infos    int
 }
 
-// An ArtifactIdentity names a verified governed artifact.
+// An ArtifactIdentity names the artifact a report was produced with:
+// a verified governed artifact embedded in the SDK, or a local one
+// supplied through [Config].
 type ArtifactIdentity struct {
-	Kind    string // "schema", "diagnostics" or "taxonomy"
-	Version string // artifact version, e.g. "1.0"
+	Kind string // "schema", "diagnostics" or "taxonomy"
+	// Version is the artifact version, e.g. "1.0". For a local
+	// artifact it is the version of the embedded artifact it replaces.
+	Version string
 	SHA256  string // lowercase hex digest of the artifact
 	// Source is the public URL the artifact was imported from, or
 	// empty for an artifact maintained in this SDK, such as the
-	// diagnostic registry.
+	// diagnostic registry. For a local artifact it is the source the
+	// caller named, such as a file path.
 	Source string
+	// Local reports that the artifact was supplied by the caller and
+	// not verified against the SDK manifest. A report naming a local
+	// artifact is not a canonical OSIRIS JSON verdict.
+	Local bool
 }
 
 // ErrBudgetExceeded is returned when validation exceeds its limits

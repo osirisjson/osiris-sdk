@@ -87,6 +87,7 @@ type jsonArtifact struct {
 	Version string `json:"version"`
 	SHA256  string `json:"sha256"`
 	Source  string `json:"source,omitempty"`
+	Local   bool   `json:"local,omitempty"`
 }
 
 func writeJSON(w io.Writer, eng *validation.Engine, profile validation.Profile, results []result) error {

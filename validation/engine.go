@@ -58,8 +58,9 @@ import (
 
 // ContractVersion identifies the shape and semantics of [Report].
 //
-// Version 0.2 added [Report.LevelsUnavailable]; a strict report
-// without errors is complete and conforming instead of incomplete.
+// Version 0.2 added [Report.LevelsUnavailable], so that a strict report
+// without errors is complete and conforming instead of incomplete and
+// [ArtifactIdentity.Local].
 const ContractVersion = "0.2"
 
 // EngineVersion is the SDK engine version recorded in every report
@@ -80,8 +81,26 @@ func init() {
 }
 
 // Config configures an [Engine]. The zero value uses the artifacts
-// embedded in the SDK. Trusted local bundles are planned.
-type Config struct{}
+// embedded in the SDK.
+type Config struct {
+	// LocalSchema, when set, replaces the embedded OSIRIS JSON v1.0
+	// topology schema, for example to test a draft schema or to use
+	// a mirrored copy. Document guards and version routing are
+	// unchanged: the local schema takes the place of the 1.0 schema.
+	// Reports name it with [ArtifactIdentity.Local] set, and such a
+	// report is not a canonical OSIRIS JSON verdict.
+	LocalSchema *LocalSchema
+}
+
+// A LocalSchema is a topology schema supplied by the caller instead
+// of the embedded one. It must use JSON Schema Draft 2020-12 and only
+// the keywords the engine supports; [New] rejects anything else.
+type LocalSchema struct {
+	Data []byte // the schema document; New keeps no reference to it
+	// Source names where Data came from, such as a file path. It is
+	// recorded as-is in [ArtifactIdentity.Source].
+	Source string
+}
 
 // An Engine validates OSIRIS JSON documents.
 type Engine struct {
@@ -98,12 +117,23 @@ func New(cfg Config) (*Engine, error) {
 	if err != nil {
 		return nil, fmt.Errorf("validation: %w", err)
 	}
-	data, id, err := b.Schema("1.0")
+	data, bid, err := b.Schema("1.0")
 	if err != nil {
 		return nil, fmt.Errorf("validation: %w", err)
 	}
+	id := identity(bid)
+	if ls := cfg.LocalSchema; ls != nil {
+		data = ls.Data
+		sum := sha256.Sum256(data)
+		id = ArtifactIdentity{Kind: id.Kind, Version: id.Version,
+			SHA256: hex.EncodeToString(sum[:]), Source: ls.Source,
+			Local: true}
+	}
 	s, err := schema.Compile(data)
 	if err != nil {
+		if id.Local {
+			return nil, fmt.Errorf("validation: compile local schema: %w", err)
+		}
 		return nil, fmt.Errorf("validation: compile schema %s: %w",
 			id.Version, err)
 	}
@@ -123,10 +153,16 @@ func New(cfg Config) (*Engine, error) {
 	}
 	return &Engine{
 		schema:     s,
-		schemaID:   ArtifactIdentity(id),
+		schemaID:   id,
 		registry:   reg,
-		registryID: ArtifactIdentity(rid),
+		registryID: identity(rid),
 	}, nil
+}
+
+// identity converts an embedded artifact identity.
+func identity(id bundle.ArtifactIdentity) ArtifactIdentity {
+	return ArtifactIdentity{Kind: id.Kind, Version: id.Version,
+		SHA256: id.SHA256, Source: id.Source}
 }
 
 // Validate checks input, the exact bytes of one OSIRIS JSON document.

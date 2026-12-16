@@ -30,6 +30,10 @@ documents (excluding links, code examples and tables), we adhere to:
 - `Report.LevelsUnavailable` and the json envelope member
   `levelsUnavailable`: levels the profile selects that have no rules in
   this release. Text output prints a `note:` line for each.
+- `Config.LocalSchema` replaces the embedded v1.0 schema with a
+  caller-supplied one, for drafts or mirrored copies. Reports name it
+  with the new `ArtifactIdentity.Local` (json `"local": true`) and are
+  not canonical OSIRIS JSON verdicts.
 
 ## [0.1.0] - 2026-12-08
 
