@@ -210,3 +210,50 @@ func TestConcurrentValidate(t *testing.T) {
 	}
 	wg.Wait()
 }
+
+// localSchema requires a top-level "extra" member that the embedded
+// schema does not know.
+const localSchema = `{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["version", "extra"]
+}`
+
+func TestLocalSchemaReplacesEmbedded(t *testing.T) {
+	e, err := New(Config{LocalSchema: &LocalSchema{
+		Data: []byte(localSchema), Source: "draft/osiris.schema.json"}})
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	rep, err := e.Validate(context.Background(), []byte(validDoc),
+		Options{Profile: ProfileBasic})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := ArtifactIdentity{Kind: "schema", Version: "1.0",
+		SHA256: "", Source: "draft/osiris.schema.json", Local: true}
+	got := rep.Schema
+	got.SHA256 = ""
+	if got != want || len(rep.Schema.SHA256) != 64 {
+		t.Errorf("schema identity %+v", rep.Schema)
+	}
+	if rep.Registry.Local {
+		t.Errorf("registry marked local: %+v", rep.Registry)
+	}
+	if rep.Conforms || rep.Counts.Errors != 1 ||
+		rep.Diagnostics[0].Pointer != "" {
+		t.Errorf("local schema not applied: %+v", rep)
+	}
+}
+
+func TestLocalSchemaRejected(t *testing.T) {
+	for _, data := range []string{
+		`{`,
+		`{"$schema": "https://json-schema.org/draft/2020-12/schema", "maxLength": 3}`,
+	} {
+		_, err := New(Config{LocalSchema: &LocalSchema{Data: []byte(data)}})
+		if err == nil || !strings.Contains(err.Error(), "local schema") {
+			t.Errorf("%s: err = %v", data, err)
+		}
+	}
+}
