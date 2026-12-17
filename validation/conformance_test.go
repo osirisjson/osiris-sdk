@@ -1,10 +1,12 @@
 // OSIRIS JSON SDK - conformance corpus tests.
 //
 // TestConformance runs every document of the shared corpus in
-// testdata/conformance/v1.0 through [Engine.Validate] under the basic
-// and default profiles and compares the verdict, codes and pointers
-// with expected/outcomes.json. The osirisjson command tests read the
-// same corpus, so the package and the command are held to one expectation.
+// testdata/conformance/v1.0 through [Engine.Validate] under the basic,
+// default and strict profiles and compares the verdict, codes and
+// pointers with expected/outcomes.json. Strict has no Level 3 rules
+// yet, so it is held to the default expectation. The osirisjson
+// command tests read the same corpus, so the package and the command
+// are held to one expectation.
 
 package validation
 
@@ -66,7 +68,11 @@ func TestConformance(t *testing.T) {
 		for _, pc := range []struct {
 			profile Profile
 			want    *expectedProfile
-		}{{ProfileBasic, want.Basic}, {ProfileDefault, want.Default}} {
+		}{
+			{ProfileBasic, want.Basic},
+			{ProfileDefault, want.Default},
+			{ProfileStrict, want.Default},
+		} {
 			t.Run(name+"/"+string(pc.profile), func(t *testing.T) {
 				checkOutcome(t, e, doc, pc.profile, want.SyntaxError, pc.want)
 			})

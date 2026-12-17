@@ -50,6 +50,7 @@ import (
 	"errors"
 	"fmt"
 	"runtime/debug"
+	"slices"
 
 	"go.osirisjson.org/sdk/internal/bundle"
 	"go.osirisjson.org/sdk/internal/registry"
@@ -253,7 +254,18 @@ func (e *Engine) level1(ctx context.Context, doc any, opts Options) ([]Diagnosti
 	if err != nil {
 		return nil, err
 	}
-	return append(diags, e.schemaDiagnostics(doc, errs)...), nil
+	found := e.schemaDiagnostics(doc, errs)
+	if slices.ContainsFunc(diags, isSchemaValue) {
+		// The guards already reported "$schema"; a format error on
+		// the same string adds nothing.
+		found = slices.DeleteFunc(found, isSchemaValue)
+	}
+	return append(diags, found...), nil
+}
+
+// isSchemaValue reports whether d is a V-DOC-006 "$schema" error.
+func isSchemaValue(d Diagnostic) bool {
+	return d.Code == codeDocSchemaValue
 }
 
 // checkCodes verifies that every code is registered, current and

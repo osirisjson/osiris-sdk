@@ -57,6 +57,15 @@ func TestLevel1Codes(t *testing.T) {
 			strings.Replace(withTopology("1.0.0", `{"resources":[]}`), `{"version"`,
 				`{"$schema":5,"version"`, 1),
 			"/$schema", []string{"V-DOC-006"}},
+		{"schema unrelated URI",
+			strings.Replace(withTopology("1.0.0", `{"resources":[]}`), `{"version"`,
+				`{"$schema":"https://example.org/unrelated.schema.json","version"`, 1),
+			"/$schema", []string{"V-DOC-006"}},
+		{"schema JSON Schema dialect",
+			strings.Replace(withTopology("1.0.0", `{"resources":[]}`), `{"version"`,
+				`{"$schema":"https://json-schema.org/draft/2020-12/schema","version"`, 1),
+			"/$schema", []string{"V-DOC-006"}},
+		{"unrelated object", `{"name":"LAB-RTR01"}`, "", []string{"V-DOC-002"}},
 		{"missing metadata and topology", `{"version":"1.0.0"}`, "",
 			[]string{"V-DOC-002", "V-DOC-002"}},
 		{"missing timestamp",
@@ -111,6 +120,15 @@ func TestLevel1Codes(t *testing.T) {
 		{"group missing type",
 			withTopology("1.0.0", `{"resources":[],"groups":[{"id":"g1"}]}`),
 			"/topology/groups/0", []string{"V-GRP-001"}},
+		{"resource empty extension key",
+			withTopology("1.0.0", `{"resources":[{"id":"r1","type":"network.switch","provider":{"name":"cisco"},"extensions":{"":{}}}]}`),
+			"/topology/resources/0/extensions/", []string{"V-EXT-001"}},
+		{"connection empty extension key",
+			withTopology("1.0.0", `{"resources":[`+okResource+`],"connections":[{"id":"c1","type":"network.link","source":"r1","target":"r1","extensions":{"":{}}}]}`),
+			"/topology/connections/0/extensions/", []string{"V-EXT-001"}},
+		{"group empty extension key",
+			withTopology("1.0.0", `{"resources":[],"groups":[{"id":"g1","type":"logical.site","extensions":{"":{}}}]}`),
+			"/topology/groups/0/extensions/", []string{"V-EXT-001"}},
 		{"group members not array",
 			withTopology("1.0.0", `{"resources":[],"groups":[{"id":"g1","type":"logical.site","members":"r1"}]}`),
 			"/topology/groups/0/members", []string{"V-GRP-006"}},
@@ -167,6 +185,18 @@ func TestVersionRouting(t *testing.T) {
 			strings.Replace(withTopology("2.0.0", `{"resources":[]}`), `{"version"`,
 				`{"$schema":"https://osirisjson.org/schema/v1.0/osiris.schema.json","version"`, 1),
 			"", []string{"V-DOC-004"}, false},
+		{"unrelated schema URI takes no part in routing",
+			strings.Replace(newer, `{"version"`,
+				`{"$schema":"https://example.org/v1.0/osiris.schema.json","version"`, 1),
+			"", []string{"V-DOC-006", "V-DOC-005"}, false},
+		{"schema URI newer minor",
+			strings.Replace(withTopology("1.0.0", `{"resources":[]}`), `{"version"`,
+				`{"$schema":"https://osirisjson.org/schema/v1.2/osiris.schema.json","version"`, 1),
+			"", []string{"V-DOC-005"}, true},
+		{"hint keeps unrelated schema URI error",
+			strings.Replace(withTopology("1.0.0", `{"resources":[]}`), `{"version"`,
+				`{"$schema":"https://example.org/unrelated.schema.json","version"`, 1),
+			"1.0.0", []string{"V-DOC-006"}, false},
 		{"hint cannot hide bad major", withTopology("2.0.0", `{"resources":[]}`),
 			"1.0.0", []string{"V-DOC-004"}, false},
 	}
@@ -179,6 +209,30 @@ func TestVersionRouting(t *testing.T) {
 			}
 			if rep.Conforms != tt.conforms {
 				t.Errorf("conforms=%v, want %v", rep.Conforms, tt.conforms)
+			}
+		})
+	}
+}
+
+func TestDocumentMessages(t *testing.T) {
+	e := newEngine(t)
+	tests := []struct{ name, doc, want string }{
+		{"unrelated object", `{"name":"LAB-RTR01"}`,
+			`expected an OSIRIS JSON document containing "version", "metadata" and "topology"`},
+		{"missing version only", `{"metadata":{},"topology":{}}`,
+			`missing required top-level property "version"`},
+		{"unrelated schema URI",
+			strings.Replace(withTopology("1.0.0", `{"resources":[]}`), `{"version"`,
+				`{"$schema":"https://example.org/unrelated.schema.json","version"`, 1),
+			`"$schema" does not identify an OSIRIS JSON schema; expected ` +
+				`https://osirisjson.org/schema/vMAJOR.MINOR/osiris.schema.json`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			rep, _ := diagCodes(t, e, tt.doc, Options{})
+			if len(rep.Diagnostics) != 1 || rep.Diagnostics[0].Message != tt.want {
+				t.Fatalf("diagnostics %+v, want one with message %q",
+					rep.Diagnostics, tt.want)
 			}
 		})
 	}

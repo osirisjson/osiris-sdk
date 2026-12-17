@@ -70,3 +70,6 @@ const codeOutputCapped = "V-DIAG-001"
 
 // pointerVersion is the JSON Pointer of the top-level "version" member.
 const pointerVersion = "/version"
+
+// pointerSchema is the JSON Pointer of the top-level "$schema" member.
+const pointerSchema = "/$schema"
