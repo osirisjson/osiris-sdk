@@ -67,6 +67,12 @@ documents (excluding links, code examples and tables), we adhere to:
 
 ### Added
 
+- [SDK guidelines](docs/guidelines/v1.0/README.md) for the validation
+  engine, the `osirisjson` command and migration from `@osirisjson/cli`,
+  including pinning and rollback instructions. The guides are licensed
+  under CC BY 4.0.
+- A [comparison script](scripts/compare-validators.sh) that saves both
+  validators reports and exit statuses for each file during migration.
 - Diagnostic code V-DOC-006 "Invalid $schema value" (error, Level 1)
   for a `$schema` member that is not a URI string; it was reported as
   V-DOC-002. The diagnostic registry digest changes accordingly.
