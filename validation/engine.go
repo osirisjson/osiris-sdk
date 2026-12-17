@@ -208,7 +208,7 @@ func (e *Engine) Validate(ctx context.Context, input []byte, opts Options) (Repo
 			}
 			return Report{}, err
 		}
-		diags = append(diags, e.schemaDiagnostics(errs)...)
+		diags = append(diags, e.schemaDiagnostics(doc, errs)...)
 	}
 	rep.LevelsRun = []int{1}
 

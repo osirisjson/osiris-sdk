@@ -69,6 +69,19 @@
       ]
     },
     {
+      "code": "V-DOC-006",
+      "stage": 1,
+      "defaultSeverity": "error",
+      "title": "Invalid $schema value",
+      "description": "If present, '$schema' MUST be a string holding a valid URI that references the OSIRIS JSON schema.",
+      "specUrl": "https://osirisjson.org/en/specification#9-validation",
+      "specRef": "OSIRIS-1.0.0 chapter 9.1.2",
+      "tags": [
+        "doc",
+        "schema"
+      ]
+    },
+    {
       "code": "V-META-001",
       "stage": 1,
       "defaultSeverity": "error",

@@ -24,9 +24,19 @@ documents (excluding links, code examples and tables), we adhere to:
   `0`) instead of getting no verdict (exit `2`). The report lists Level
   3 as unavailable so the missing checks stay visible.
 - `Report.ContractVersion` is now `0.2`.
+- A declared `version` whose MAJOR is not 1 is V-DOC-004 even when
+  `$schema` or `Options.SchemaHint` selects the v1.0 schema; it was
+  reported as V-DOC-002. A MAJOR with a leading zero (`01.0.0`) is
+  V-DOC-004 as well.
+- An empty resource, connection or group `type` is V-RES-004,
+  V-CONN-006 or V-GRP-004 instead of V-TYPE-006; other naming pattern
+  failures stay V-TYPE-006.
 
 ### Added
 
+- Diagnostic code V-DOC-006 "Invalid $schema value" (error, Level 1)
+  for a `$schema` member that is not a URI string; it was reported as
+  V-DOC-002. The diagnostic registry digest changes accordingly.
 - `Report.LevelsUnavailable` and the json envelope member
   `levelsUnavailable`: levels the profile selects that have no rules in
   this release. Text output prints a `note:` line for each.

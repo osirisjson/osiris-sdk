@@ -36,10 +36,13 @@ that a correct validator MUST accept unchanged.
 | `bad-semver.json` | V-DOC-003 |
 | `bad-timestamp.json` | V-META-002 |
 | `custom-provider-no-namespace.json` | V-RES-001 once, at the provider object |
+| `empty-type.json` | V-CONN-006, V-GRP-004 and V-RES-004 for empty types |
 | `extension-bad-key.json` | V-RES-001 at the offending extension member |
 | `missing-version.json` | V-DOC-002 |
 | `provider-namespace-misuse.json` | V-RES-001 |
 | `root-not-object.json` | V-DOC-001 at the root pointer `""` |
+| `schema-hint-hides-major.json` | V-DOC-004: declares `2.0.0` while `$schema` names v1.0 |
+| `schema-not-uri.json` | V-DOC-006 |
 | `several-errors.json` | V-META-002, V-CONN-001, V-GRP-006 and V-TYPE-006 in pointer order |
 | `type-pattern.json` | V-TYPE-006 for a resource, a connection and a group type |
 | `wrong-major-semver.json` | V-DOC-004 |

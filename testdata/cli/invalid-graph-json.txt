@@ -55,7 +55,7 @@ exit 1
     "registry": {
       "kind": "diagnostics",
       "version": "1.0",
-      "sha256": "3770abc47cc7887a63d64257b8358c3838d95cdff433d565f2f33d6d699d3c3e"
+      "sha256": "fbc719ec08a3d5ec6effab9ef86c569f233eb118a27f932d434baf4af384810a"
     }
   }
 }

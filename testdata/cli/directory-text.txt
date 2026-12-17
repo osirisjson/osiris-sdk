@@ -11,6 +11,13 @@ testdata/conformance/v1.0/invalid-schema/bad-timestamp.json: invalid, 2 errors
 testdata/conformance/v1.0/invalid-schema/custom-provider-no-namespace.json: invalid, 1 error
   error V-RES-001 Missing required resource fields
     /topology/resources/0/provider: missing required property "namespace"
+testdata/conformance/v1.0/invalid-schema/empty-type.json: invalid, 3 errors
+  error V-CONN-006 Connection type is empty
+    /topology/connections/0/type: value does not match pattern "^[a-z0-9]+(?:\\.[a-z0-9]+)*$"
+  error V-GRP-004 Group type is empty
+    /topology/groups/0/type: value does not match pattern "^[a-z0-9]+(?:\\.[a-z0-9]+)+$"
+  error V-RES-004 Resource type is empty
+    /topology/resources/0/type: value does not match pattern "^[a-z0-9]+(?:\\.[a-z0-9]+)+$"
 testdata/conformance/v1.0/invalid-schema/extension-bad-key.json: invalid, 1 error
   error V-RES-001 Missing required resource fields
     /topology/resources/0/extensions/vendor: property name is not allowed
@@ -23,6 +30,12 @@ testdata/conformance/v1.0/invalid-schema/provider-namespace-misuse.json: invalid
 testdata/conformance/v1.0/invalid-schema/root-not-object.json: invalid, 1 error
   error V-DOC-001 Document is not a JSON object
     (root): document must be a JSON object
+testdata/conformance/v1.0/invalid-schema/schema-hint-hides-major.json: invalid, 1 error
+  error V-DOC-004 Unsupported OSIRIS version
+    /version: unsupported OSIRIS JSON major version; this validator supports major version 1
+testdata/conformance/v1.0/invalid-schema/schema-not-uri.json: invalid, 1 error
+  error V-DOC-006 Invalid $schema value
+    /$schema: value is not a valid uri
 testdata/conformance/v1.0/invalid-schema/several-errors.json: invalid, 5 errors
   error V-META-002 Invalid metadata.timestamp format
     /metadata/timestamp: value is not a valid date-time
@@ -49,6 +62,9 @@ Rules
   V-CONN-001 Missing required connection fields
     Connection MUST contain 'id', 'source', 'target', and 'type'.
     OSIRIS-1.0.0 chapter 9.2.5, https://osirisjson.org/en/specification#9-validation
+  V-CONN-006 Connection type is empty
+    Connection type MUST be a non-empty string.
+    OSIRIS-1.0.0 chapter 9.2.5, https://osirisjson.org/en/specification#9-validation
   V-DOC-001 Document is not a JSON object
     Top-level value MUST be a JSON object (not an array, string, number, etc.).
     OSIRIS-1.0.0 chapter 9.2.1, https://osirisjson.org/en/specification#9-validation
@@ -61,6 +77,12 @@ Rules
   V-DOC-004 Unsupported OSIRIS version
     For OSIRIS documents, 'version' MUST be 1.0.0 or later v1.x.y versions supported by the consumer.
     OSIRIS-1.0.0 chapter 9.2.1, https://osirisjson.org/en/specification#9-validation
+  V-DOC-006 Invalid $schema value
+    If present, '$schema' MUST be a string holding a valid URI that references the OSIRIS JSON schema.
+    OSIRIS-1.0.0 chapter 9.1.2, https://osirisjson.org/en/specification#9-validation
+  V-GRP-004 Group type is empty
+    Group type MUST be a non-empty string.
+    OSIRIS-1.0.0 chapter 9.2.6, https://osirisjson.org/en/specification#9-validation
   V-GRP-006 Group members is not an array
     If present, group.members MUST be an array of strings.
     OSIRIS-1.0.0 chapter 9.2.6, https://osirisjson.org/en/specification#9-validation
@@ -70,11 +92,14 @@ Rules
   V-RES-001 Missing required resource fields
     Resource MUST contain 'id', 'type', and 'provider'.
     OSIRIS-1.0.0 chapter 9.2.4, https://osirisjson.org/en/specification#9-validation
+  V-RES-004 Resource type is empty
+    Resource type MUST be a non-empty string.
+    OSIRIS-1.0.0 chapter 9.2.4, https://osirisjson.org/en/specification#9-validation
   V-TYPE-006 Type does not match required pattern
     Type strings MUST match ^[a-z][a-z0-9]*(\.[a-z][a-z0-9]*)+$.
     OSIRIS-1.0.0 chapter 9.3.4, https://osirisjson.org/en/specification#9-validation
 
-12 inputs: 0 valid, 10 invalid, 0 no verdict, 2 not validated
+15 inputs: 0 valid, 13 invalid, 0 no verdict, 2 not validated
 -- stderr --
 testdata/conformance/v1.0/malformed/malformed-json.json: not validated: json syntax error at byte 2: malformed JSON (line 1, column 3)
 testdata/conformance/v1.0/malformed/trailing-json.json: not validated: json syntax error at byte 97: unexpected data after top-level value (line 2, column 2)

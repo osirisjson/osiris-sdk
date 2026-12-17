@@ -74,12 +74,13 @@ func (e *Engine) diagnostic(code, pointer, message string) Diagnostic {
 	}
 }
 
-// schemaDiagnostics converts schema errors in deterministic order:
-// by instance location, then by schema location.
-func (e *Engine) schemaDiagnostics(errs []schema.Error) []Diagnostic {
+// schemaDiagnostics converts the schema errors found in doc in
+// deterministic order: by instance location, then by schema location.
+func (e *Engine) schemaDiagnostics(doc any, errs []schema.Error) []Diagnostic {
 	out := make([]Diagnostic, 0, len(errs))
 	for _, se := range errs {
-		d := e.diagnostic(classifySchemaError(se), se.InstanceLocation,
+		empty := se.Keyword == "pattern" && isEmptyString(doc, se.InstanceLocation)
+		d := e.diagnostic(classifySchemaError(se, empty), se.InstanceLocation,
 			schemaMessage(se))
 		d.Keyword = se.Keyword
 		d.SchemaPointer = se.KeywordLocation
