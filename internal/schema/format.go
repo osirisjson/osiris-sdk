@@ -1,6 +1,6 @@
 // OSIRIS JSON SDK - format assertions.
 //
-// The OSIRIS JSON v1.0 schema asserts two formats:
+// The OSIRIS JSON schemas assert these formats:
 //
 //   - date-time: RFC 3339 section 5.6 "date-time", with calendar
 //     checks (month length, leap years) and leap seconds accepted
@@ -8,6 +8,10 @@
 //   - uri: RFC 3986 section 3 "URI" (an absolute URI with scheme;
 //     relative references are rejected). Only ASCII is allowed;
 //     internationalized text must be percent-encoded.
+//   - ipv4: RFC 2673 section 3.2 dotted-quad, four decimal octets
+//     without leading zeros.
+//   - ipv6: RFC 4291 section 2.2 text forms, including an embedded
+//     IPv4 dotted-quad; zone identifiers are rejected.
 //
 // Both checks are hand-written against the RFC grammars rather than
 // regular expressions so the accepted language is reviewable.
@@ -25,6 +29,15 @@ func checkFormat(format, s string) bool {
 		return isDateTime(s)
 	case "uri":
 		return isURI(s)
+	case "ipv4":
+		a, err := netip.ParseAddr(s)
+		return err == nil && a.Is4()
+	case "ipv6":
+		if strings.Contains(s, "%") {
+			return false // zone identifiers are not part of RFC 4291
+		}
+		a, err := netip.ParseAddr(s)
+		return err == nil && a.Is6()
 	}
 	return false // unreachable: Compile rejects other formats
 }

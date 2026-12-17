@@ -17,6 +17,37 @@ documents (excluding links, code examples and tables), we adhere to:
 
 ## [Unreleased]
 
+### Added
+
+- The schema evaluator supports the keywords introduced in the draft
+  OSIRIS JSON v1.1 core and taxonomy schemas use: `anyOf`, `oneOf`,
+  `not`, `minimum` and `maximum` (exact decimal comparison), the `ipv4`
+  and `ipv6` formats, and the `x_osiris_unit`,
+  `x_osiris_suggested_values` and `x_osiris_replacement` annotations,
+  which never affect validity.
+  A failing `anyOf`, `oneOf` or `not` is reported once; `oneOf`
+  tells no match from more than one.
+- Schemas made of several files: references between registered
+  resources resolve against each file's URI, offline, and a schema
+  can be compiled from an entry such as `#/$defs/proposals`.
+- Compile errors name their category (invalid schema, unsupported
+  feature, unresolved reference, reference cycle) and the schema
+  location of the offending keyword.
+
+### Changed
+
+- Every reference is resolved when a schema is compiled, including
+  references in unused `$defs`, and a reference cycle that never
+  descends into the instance is rejected at compile time instead of
+  during validation. Results for OSIRIS JSON v1.0 documents are
+  unchanged.
+- A `$ref` must be a valid RFC 6901 JSON Pointer to a schema location.
+  A reference to other data, such as an `examples` entry, is rejected;
+  a pointer such as `~2`, or an array index such as `+0`, `-0` or
+  `00`, no longer resolves.
+- The error printed for a `--schema` file that cannot be compiled now
+  ends with the schema location, for example `at #/$schema`.
+
 ## [0.2.0] - 2026-12-17
 
 This release changes results for some documents. `--profile strict`

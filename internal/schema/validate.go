@@ -6,9 +6,13 @@
 // subschemas rather than a wrapper error, so each Error points at the
 // assertion that actually failed.
 //
+// anyOf, oneOf and not report one error on the combinator itself;
+// the failures of their branches are not reported.
+//
 // Evaluation honors context cancellation and a step budget, and
 // detects $ref cycles that make no progress through the instance;
-// these return an error instead of a result.
+// these return an error instead of a result. A combinator never
+// treats such an error as a failed or passed branch.
 
 package schema
 
@@ -27,14 +31,20 @@ import (
 type Error struct {
 	// InstanceLocation is the JSON Pointer of the failing value.
 	InstanceLocation string
+	// SchemaResource is the URI the schema resource holding the
+	// failing keyword was registered under, or "" for a document
+	// compiled with [Compile].
+	SchemaResource string
 	// KeywordLocation is the JSON Pointer of the failing keyword
-	// within the schema document (after following $ref).
+	// within SchemaResource (after following $ref).
 	KeywordLocation string
 	// Keyword is the failing keyword, or "false" for a false schema.
 	Keyword string
 	// Detail is keyword-specific schema text: the missing property
 	// for required, the format name for format, the pattern source
-	// for pattern, the expected types for type.
+	// for pattern, the expected types for type, the bound for
+	// minimum and maximum, and for oneOf "none" when no branch
+	// matched or "multiple" when more than one did.
 	Detail string
 }
 
@@ -50,8 +60,9 @@ const DefaultMaxSteps = 50_000_000
 // ErrBudgetExceeded is returned when evaluation exceeds MaxSteps.
 var ErrBudgetExceeded = errors.New("schema evaluation budget exceeded")
 
-// ErrRefCycle is returned when $ref recursion makes no progress
-// through the instance.
+// ErrRefCycle is the category of compile errors for a reference cycle
+// that makes no progress through the instance. Validate also returns
+// it if such a cycle is met during evaluation.
 var ErrRefCycle = errors.New("schema $ref cycle without progress")
 
 // Validate evaluates instance against s and returns the failed
@@ -112,7 +123,8 @@ func (e *evaluator) eval(n *node, v any, record bool) bool {
 	}
 	key := activeKey{n, len(e.path)}
 	if e.active[key] {
-		e.err = fmt.Errorf("%w at %s", ErrRefCycle, displayLoc(n.loc))
+		e.err = fmt.Errorf("%w at %s%s", ErrRefCycle, n.res.uri,
+			displayLoc(n.loc))
 		return false
 	}
 	e.active[key] = true
@@ -120,7 +132,7 @@ func (e *evaluator) eval(n *node, v any, record bool) bool {
 
 	if n.boolean != nil {
 		if !*n.boolean {
-			e.fail(record, n.loc, "false", "")
+			e.fail(record, n, n.loc, "false", "")
 			return false
 		}
 		return true
@@ -139,18 +151,20 @@ func (e *evaluator) evalAssertions(n *node, v any, record bool) bool {
 	ok := true
 	if len(n.types) > 0 && !matchesType(n.types, v) {
 		ok = false
-		e.fail(record, loc(n.loc, "type"), "type",
+		e.fail(record, n, loc(n.loc, "type"), "type",
 			strings.Join(n.types, ","))
 	}
 	if n.enum != nil && !inEnum(n.enum, v) {
 		ok = false
-		e.fail(record, loc(n.loc, "enum"), "enum", "")
+		e.fail(record, n, loc(n.loc, "enum"), "enum", "")
 	}
 	if n.hasConst && !equal(n.constVal, v) {
 		ok = false
-		e.fail(record, loc(n.loc, "const"), "const", "")
+		e.fail(record, n, loc(n.loc, "const"), "const", "")
 	}
 	switch x := v.(type) {
+	case json.Number:
+		ok = e.evalNumber(n, x, record) && ok
 	case string:
 		ok = e.evalString(n, x, record) && ok
 	case []any:
@@ -161,22 +175,40 @@ func (e *evaluator) evalAssertions(n *node, v any, record bool) bool {
 	return ok
 }
 
+// evalNumber applies the numeric assertions minimum and maximum,
+// comparing exact decimal values.
+func (e *evaluator) evalNumber(n *node, x json.Number, record bool) bool {
+	ok := true
+	if n.minimum != nil || n.maximum != nil {
+		c := canonicalNumber(string(x))
+		if n.minimum != nil && compareCanonical(c, n.minimum.num) < 0 {
+			ok = false
+			e.fail(record, n, loc(n.loc, "minimum"), "minimum", n.minimum.src)
+		}
+		if n.maximum != nil && compareCanonical(c, n.maximum.num) > 0 {
+			ok = false
+			e.fail(record, n, loc(n.loc, "maximum"), "maximum", n.maximum.src)
+		}
+	}
+	return ok
+}
+
 // evalString applies the string assertions minLength, pattern and
 // format.
 func (e *evaluator) evalString(n *node, x string, record bool) bool {
 	ok := true
 	if n.hasMinLength && utf8.RuneCountInString(x) < n.minLength {
 		ok = false
-		e.fail(record, loc(n.loc, "minLength"), "minLength",
+		e.fail(record, n, loc(n.loc, "minLength"), "minLength",
 			strconv.Itoa(n.minLength))
 	}
 	if n.pattern != nil && !n.pattern.MatchString(x) {
 		ok = false
-		e.fail(record, loc(n.loc, "pattern"), "pattern", n.patternSrc)
+		e.fail(record, n, loc(n.loc, "pattern"), "pattern", n.patternSrc)
 	}
 	if n.format != "" && !checkFormat(n.format, x) {
 		ok = false
-		e.fail(record, loc(n.loc, "format"), "format", n.format)
+		e.fail(record, n, loc(n.loc, "format"), "format", n.format)
 	}
 	return ok
 }
@@ -186,12 +218,12 @@ func (e *evaluator) evalArray(n *node, x []any, record bool) bool {
 	ok := true
 	if n.hasMinItems && len(x) < n.minItems {
 		ok = false
-		e.fail(record, loc(n.loc, "minItems"), "minItems",
+		e.fail(record, n, loc(n.loc, "minItems"), "minItems",
 			strconv.Itoa(n.minItems))
 	}
 	if n.uniqueItems && !unique(x) {
 		ok = false
-		e.fail(record, loc(n.loc, "uniqueItems"), "uniqueItems", "")
+		e.fail(record, n, loc(n.loc, "uniqueItems"), "uniqueItems", "")
 	}
 	return ok
 }
@@ -203,7 +235,7 @@ func (e *evaluator) evalRequired(n *node, x map[string]any, record bool) bool {
 	for _, name := range n.required {
 		if _, has := x[name]; !has {
 			ok = false
-			e.fail(record, loc(n.loc, "required"), "required", name)
+			e.fail(record, n, loc(n.loc, "required"), "required", name)
 		}
 	}
 	return ok
@@ -214,6 +246,7 @@ func (e *evaluator) evalApplicators(n *node, v any, record bool) bool {
 	for _, sub := range n.allOf {
 		ok = e.eval(sub, v, record) && ok
 	}
+	ok = e.evalCombinators(n, v, record) && ok
 	ok = e.evalConditional(n, v, record) && ok
 	switch x := v.(type) {
 	case map[string]any:
@@ -222,6 +255,75 @@ func (e *evaluator) evalApplicators(n *node, v any, record bool) bool {
 		ok = e.evalItems(n, x, record) && ok
 	}
 	return ok
+}
+
+// evalCombinators applies anyOf, oneOf and not. Branches are
+// evaluated without recording; a failing combinator records one
+// error. After a fatal error no outcome is recorded.
+func (e *evaluator) evalCombinators(n *node, v any, record bool) bool {
+	ok := true
+	if n.anyOf != nil && !e.anyMatch(n.anyOf, v) {
+		if e.err != nil {
+			return false
+		}
+		ok = false
+		e.fail(record, n, loc(n.loc, "anyOf"), "anyOf", "")
+	}
+	if n.oneOf != nil {
+		matches := e.countMatches(n.oneOf, v)
+		if e.err != nil {
+			return false
+		}
+		if matches != 1 {
+			ok = false
+			detail := "none"
+			if matches > 1 {
+				detail = "multiple"
+			}
+			e.fail(record, n, loc(n.loc, "oneOf"), "oneOf", detail)
+		}
+	}
+	if n.not != nil {
+		matched := e.eval(n.not, v, false)
+		if e.err != nil {
+			return false
+		}
+		if matched {
+			ok = false
+			e.fail(record, n, loc(n.loc, "not"), "not", "")
+		}
+	}
+	return ok
+}
+
+// anyMatch reports whether v is valid against at least one of subs.
+func (e *evaluator) anyMatch(subs []*node, v any) bool {
+	for _, sub := range subs {
+		if e.eval(sub, v, false) {
+			return true
+		}
+		if e.err != nil {
+			return false
+		}
+	}
+	return false
+}
+
+// countMatches returns how many of subs v is valid against, stopping
+// at two.
+func (e *evaluator) countMatches(subs []*node, v any) int {
+	matches := 0
+	for _, sub := range subs {
+		if e.eval(sub, v, false) {
+			if matches++; matches > 1 {
+				break
+			}
+		}
+		if e.err != nil {
+			return 0
+		}
+	}
+	return matches
 }
 
 // evalConditional applies if, then and else. The if outcome itself is
@@ -233,6 +335,9 @@ func (e *evaluator) evalConditional(n *node, v any, record bool) bool {
 	branch := n.elseN
 	if e.eval(n.ifN, v, false) {
 		branch = n.thenN
+	}
+	if e.err != nil {
+		return false
 	}
 	if branch == nil {
 		return true
@@ -262,7 +367,10 @@ func (e *evaluator) evalObject(n *node, obj map[string]any, record bool) bool {
 		e.path = append(e.path, name)
 		if n.propertyNames != nil && !e.eval(n.propertyNames, name, false) {
 			ok = false
-			e.fail(record, loc(n.loc, "propertyNames"), "propertyNames", "")
+			if e.err != nil {
+				return false
+			}
+			e.fail(record, n, loc(n.loc, "propertyNames"), "propertyNames", "")
 		}
 		sub, declared := n.properties[name]
 		if !declared {
@@ -276,12 +384,13 @@ func (e *evaluator) evalObject(n *node, obj map[string]any, record bool) bool {
 	return ok
 }
 
-func (e *evaluator) fail(record bool, kloc, keyword, detail string) {
-	if !record {
+func (e *evaluator) fail(record bool, n *node, kloc, keyword, detail string) {
+	if !record || e.err != nil {
 		return
 	}
 	e.errs = append(e.errs, Error{
 		InstanceLocation: pointerOf(e.path),
+		SchemaResource:   n.res.uri,
 		KeywordLocation:  kloc,
 		Keyword:          keyword,
 		Detail:           detail,

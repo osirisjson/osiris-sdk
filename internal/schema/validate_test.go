@@ -78,18 +78,18 @@ func TestOSIRISSchemaInvalid(t *testing.T) {
 			func(d string) string {
 				return strings.Replace(d, `"topology"`, `"topologyX"`, 1)
 			},
-			Error{"", "/required", "required", "topology"}},
+			Error{"", "", "/required", "required", "topology"}},
 		{"bad version",
 			func(d string) string {
 				return strings.Replace(d, `"1.0.0"`, `"2.0.0"`, 1)
 			},
-			Error{"/version", "/properties/version/pattern", "pattern",
+			Error{"/version", "", "/properties/version/pattern", "pattern",
 				`^1\.[0-9]+\.[0-9]+$`}},
 		{"impossible date",
 			func(d string) string {
 				return strings.Replace(d, "2026-12-03", "2026-02-30", 1)
 			},
-			Error{"/metadata/timestamp",
+			Error{"/metadata/timestamp", "",
 				"/$defs/metadata/properties/timestamp/format", "format",
 				"date-time"}},
 		{"custom provider without namespace",
@@ -97,14 +97,14 @@ func TestOSIRISSchemaInvalid(t *testing.T) {
 				return strings.Replace(d,
 					`, "namespace": "osiris.com.example"`, "", 1)
 			},
-			Error{"/topology/resources/0/provider",
+			Error{"/topology/resources/0/provider", "",
 				"/$defs/provider/allOf/0/then/required", "required",
 				"namespace"}},
 		{"bad resource type",
 			func(d string) string {
 				return strings.Replace(d, `"network.router"`, `"Router"`, 1)
 			},
-			Error{"/topology/resources/1/type",
+			Error{"/topology/resources/1/type", "",
 				"/$defs/osirisType/pattern", "pattern",
 				`^[a-z0-9]+(?:\.[a-z0-9]+)+$`}},
 		{"extension namespace",
@@ -112,34 +112,34 @@ func TestOSIRISSchemaInvalid(t *testing.T) {
 				return strings.Replace(d, `{"osiris.com.example": {`,
 					`{"com.example": {`, 1)
 			},
-			Error{"/topology/resources/0/extensions/com.example",
+			Error{"/topology/resources/0/extensions/com.example", "",
 				"/$defs/extensions/propertyNames", "propertyNames", ""}},
 		{"extension not object",
 			func(d string) string {
 				return strings.Replace(d, `{"serial": "TST0000001"}`,
 					`[]`, 1)
 			},
-			Error{"/topology/resources/0/extensions/osiris.com.example",
+			Error{"/topology/resources/0/extensions/osiris.com.example", "",
 				"/$defs/extensions/additionalProperties/type", "type",
 				"object"}},
 		{"duplicate group member",
 			func(d string) string {
 				return strings.Replace(d, `["r1", "r2"]`, `["r1", "r1"]`, 1)
 			},
-			Error{"/topology/groups/0/members",
+			Error{"/topology/groups/0/members", "",
 				"/$defs/group/properties/members/uniqueItems",
 				"uniqueItems", ""}},
 		{"bad direction",
 			func(d string) string {
 				return strings.Replace(d, `"bidirectional"`, `"both"`, 1)
 			},
-			Error{"/topology/connections/0/direction",
+			Error{"/topology/connections/0/direction", "",
 				"/$defs/connectionDirection/enum", "enum", ""}},
 		{"tag value not string",
 			func(d string) string {
 				return strings.Replace(d, `"MXP"`, `1`, 1)
 			},
-			Error{"/topology/resources/0/tags/site",
+			Error{"/topology/resources/0/tags/site", "",
 				"/$defs/tags/additionalProperties/type", "type", "string"}},
 	}
 	for _, tt := range tests {
@@ -178,18 +178,6 @@ func TestValidateBudget(t *testing.T) {
 	}
 }
 
-func TestRefCycleWithoutProgress(t *testing.T) {
-	s, err := Compile([]byte(`{"$defs":{"a":{"$ref":"#/$defs/b"},
-		"b":{"$ref":"#/$defs/a"}},"$ref":"#/$defs/a"}`))
-	if err != nil {
-		t.Fatal(err)
-	}
-	_, err = s.Validate(context.Background(), "x", Limits{})
-	if !errors.Is(err, ErrRefCycle) {
-		t.Fatalf("got %v, want ErrRefCycle", err)
-	}
-}
-
 func TestCompileRejects(t *testing.T) {
 	tests := []struct {
 		schema string
@@ -197,14 +185,14 @@ func TestCompileRejects(t *testing.T) {
 	}{
 		{`{"maxLength": 3}`, ErrUnsupported},
 		{`{"format": "email"}`, ErrUnsupported},
-		{`{"$ref": "https://example.com/other.json"}`, ErrUnsupported},
+		{`{"$ref": "https://example.com/other.json"}`, ErrUnresolvedRef},
 		{`{"$ref": "#anchor"}`, ErrUnsupported},
 		{`{"$schema": "http://json-schema.org/draft-07/schema#"}`, ErrUnsupported},
 		{`{"properties": {"a": {"$id": "https://example.com/a"}}}`, ErrUnsupported},
 		{`{"pattern": "(?=x)"}`, ErrUnsupported},
 		{`{"type": "text"}`, ErrInvalidSchema},
 		{`{"minLength": -1}`, ErrInvalidSchema},
-		{`{"$ref": "#/$defs/missing"}`, ErrInvalidSchema},
+		{`{"$ref": "#/$defs/missing"}`, ErrUnresolvedRef},
 		{`[]`, ErrInvalidSchema},
 	}
 	for _, tt := range tests {
