@@ -37,8 +37,8 @@ Windows, so **Go is not required** to use the command.
 | You want to | Method | Requires |
 |---|---|---|
 | From Go code | [`go get`](#2-add-the-go-package-to-a-module) | Go 1.25 or later |
-| Linux, macOS or Windows | [Release archive](#3-install-the-command-from-a-release-archive) | Nothing |
-| You already have Go | [`go install`](#4-install-the-command-with-go) | Go 1.25 or later |
+| Linux, macOS or Windows | [Release archive](#3-install-from-a-release-archive) | Nothing |
+| You already have Go | [`go install`](#4-install-with-go) | Go 1.25 or later |
 
 Package manager installs (Homebrew, WinGet, Scoop, `.deb`, `.rpm`) are
 not available yet.
@@ -48,11 +48,13 @@ not available yet.
 From the directory of your Go module:
 
 ```bash
-go get go.osirisjson.org/sdk@latest
+go get go.osirisjson.org/sdk@v0.2.0
 ```
 
-Then import `go.osirisjson.org/sdk/validation`. The [README](README.md#getting-started) has a complete example. To pin a
-release, replace `@latest` with a version such as `@v0.1.0`.
+Then import `go.osirisjson.org/sdk/validation`. The
+[README](README.md#getting-started) has a complete example.
+The commands in this guide target SDK `v0.2.0`. If you are installing
+another release, use its version throughout.
 
 The module uses the Go standard library only, so `go get` adds no
 other dependency to your `go.mod`.
@@ -77,7 +79,7 @@ architecture:
 | Windows | ARM64 | `osirisjson_<version>_windows_arm64.zip` |
 
 `<version>` is the release version without the leading `v`, for
-example `0.1.0`. Check your architecture with `uname -m` on Linux and
+example `0.2.0`. Check your architecture with `uname -m` on Linux and
 macOS (`x86_64` means `amd64`, `aarch64` or `arm64` means `arm64`).
 On Windows, open **Settings -> System -> About -> System type**.
 
@@ -96,14 +98,14 @@ on their own prove who published it.
 **Linux**
 
 ```bash
-VERSION=0.1.0
+VERSION=0.2.0
 sha256sum --check --ignore-missing "osirisjson_${VERSION}_checksums.txt"
 ```
 
 **macOS** (`shasum` is included with macOS)
 
 ```bash
-VERSION=0.1.0
+VERSION=0.2.0
 shasum -a 256 --check --ignore-missing "osirisjson_${VERSION}_checksums.txt"
 ```
 
@@ -111,7 +113,7 @@ shasum -a 256 --check --ignore-missing "osirisjson_${VERSION}_checksums.txt"
 matching line of the checksums file
 
 ```powershell
-$Version = '0.1.0'
+$Version = '0.2.0'
 (Get-FileHash ".\osirisjson_${Version}_windows_amd64.zip" -Algorithm SHA256).Hash.ToLower()
 Select-String "windows_amd64.zip" ".\osirisjson_${Version}_checksums.txt"
 ```
@@ -171,13 +173,12 @@ Open a new terminal for the permanent PATH change to take effect.
 With **Go 1.25 or later**
 
 ```bash
-go install go.osirisjson.org/sdk/cmd/osirisjson@latest
+go install go.osirisjson.org/sdk/cmd/osirisjson@v0.2.0
 ```
 
 The binary is placed in `GOBIN`, or in `$(go env GOPATH)/bin` if
 `GOBIN` is not set. Add that directory to your PATH if necessary.
-To reproduce an installation, replace `@latest` with a published
-version such as `@v0.1.0`.
+Keep the version pin to reproduce the installation.
 
 ## 5. Verify the installation
 
@@ -187,7 +188,7 @@ osirisjson --help
 ```
 
 The first command prints the installed SDK version, for example
-`osirisjson 0.1.0`. The second prints the command usage.
+`osirisjson 0.2.0`. The second prints the command usage.
 
 > [!NOTE]
 > **SDK version vs. OSIRIS JSON specification version:** the SDK
@@ -224,6 +225,10 @@ Rules
     Every resource id MUST be unique within the document.
     OSIRIS-1.0.0 chapter 9.3.2, https://osirisjson.org/en/specification#9-validation
 ```
+
+For the complete [flag reference](docs/guidelines/v1.0/OSIRIS-SDK-CLI.md#4-flags)
+and [CI examples](docs/guidelines/v1.0/OSIRIS-SDK-CLI.md#9-ci-usage),
+see the command line guide.
 
 | Flag | Values | Default | Meaning |
 |---|---|---|---|

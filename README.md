@@ -6,15 +6,14 @@
 [![Security Rating](https://sonarcloud.io/api/project_badges/measure?project=osirisjson_osiris-sdk&metric=security_rating)](https://sonarcloud.io/component_measures?metric=security_rating&id=osirisjson_osiris-sdk)
 
 > [!NOTE]
-> This SDK is in initial development (`v0.x`) and will supersede the
-> original `osirisjson/osiris-toolbox`, which will be deprecated after
-> the SDK `v0.3.0` release which introuduce full Level 3 validation.
-> Its functionality may change between minor releases; every change will
-> be listed in [CHANGELOG.md](CHANGELOG.md).
+> During `v0.x`, SDK behavior may change between minor releases.
+> We record changes in the [changelog](CHANGELOG.md). We plan to
+> deprecate `osirisjson/osiris-toolbox` after SDK `v0.3.0` introduces
+> Level 3 validation. See the [migration guide](docs/guidelines/v1.0/OSIRIS-SDK-MIGRATION.md)
+> if you use `@osirisjson/cli`.
 
-In its initial release the **OSIRIS JSON SDK** is the reference
-validation engine for [OSIRIS JSON](https://github.com/osirisjson/osiris)
-infrastructure documents.
+The **OSIRIS JSON SDK** is the reference validation engine for
+[OSIRIS JSON](https://github.com/osirisjson/osiris) documents.
 It ships as a Go package, `go.osirisjson.org/sdk/validation`, and as a
 command, `osirisjson`, that share the same rules, codes and results.
 
@@ -42,7 +41,7 @@ go mod init osirisjsonhello
 **Add the SDK dependency**
 
 ```bash
-go get go.osirisjson.org/sdk
+go get go.osirisjson.org/sdk@v0.2.0
 ```
 
 **Write the code** in `main.go`
@@ -53,7 +52,6 @@ package main
 import (
 	"context"
 	"fmt"
-	"log"
 	"os"
 
 	"go.osirisjson.org/sdk/validation"
@@ -62,20 +60,22 @@ import (
 func main() {
 	data, err := os.ReadFile("snapshot.json")
 	if err != nil {
-		log.Fatal(err)
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(2)
 	}
 
-	// Build the engine once, it is immutable and safe for concurrent use.
+	// Build the engine once and reuse it across documents.
 	eng, err := validation.New(validation.Config{})
 	if err != nil {
-		log.Fatal(err)
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(2)
 	}
 
 	rep, err := eng.Validate(context.Background(), data,
 		validation.Options{Profile: validation.ProfileDefault})
 	if err != nil {
-		// No verdict: malformed JSON, cancellation or an exceeded budget.
-		log.Fatal(err)
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(2)
 	}
 
 	if rep.Complete && rep.Conforms {
@@ -86,6 +86,11 @@ func main() {
 		info, _ := eng.LookupCode(d.Code)
 		fmt.Printf("%s %s %s: %s\n", d.Severity, d.Code, d.Pointer, info.Title)
 	}
+	if !rep.Complete {
+		fmt.Fprintln(os.Stderr, "validation incomplete")
+		os.Exit(2)
+	}
+	os.Exit(1)
 }
 ```
 
@@ -95,14 +100,30 @@ SHA-256 digest and the identities of the schema and registry that were
 used. `Counts` and the verdict always cover every finding, even when the
 diagnostic list is capped (see `validation.Limits`).
 
-**Compile and run** with an [OSIRIS JSON document](https://github.com/osirisjson/osiris-producers)
-renamed as `snapshot.json` in the project directory
+**Save a document** as `snapshot.json` in the project directory.
+You can use this minimal example or a snapshot from an
+[OSIRIS JSON producer](https://github.com/osirisjson/osiris-producers).
 
-```bash
-go run .
+```json
+{
+  "version": "1.0.0",
+  "metadata": { "timestamp": "2026-01-01T00:00:00Z" },
+  "topology": { "resources": [] }
+}
 ```
 
-**Example result**
+**Build and run** the program to check the document.
+
+```bash
+go build -o check .
+./check
+```
+
+The example prints `conforms` and exits with `0`. The program exits
+with `1` for an invalid document or `2` if it cannot reach a verdict.
+For example, saving the [duplicate ID fixture](testdata/conformance/v1.0/invalid-graph/duplicate-resource-id.json)
+as `snapshot.json` and running `./check` again produces this diagnostic
+and exits with `1`.
 
 ```text
 error V-ID-001 /topology/resources/1/id: Duplicate resource id
@@ -121,7 +142,7 @@ verify and how to use its flags and exit statuses.
 |---|---|---|---|---|
 | 1 Structural | Document guards, version routing, JSON Schema Draft 2020-12 with `date-time` and `uri` formats | Yes | Yes | Yes |
 | 2 Semantic | Unique ids per scope, connection endpoints, group members and children, group hierarchy cycles, custom type naming | - | Yes | Yes |
-| 3 Domain advice | Taxonomy-backed advice | - | - | Yes |
+| 3 Domain advice | Taxonomy-backed advice | - | - | Unavailable |
 
 Level 2 runs only when Level 1 found no errors.
 
@@ -130,10 +151,16 @@ Level 2 runs only when Level 1 found no errors.
 > as `default`, and its report lists Level 3 as unavailable
 > (`levelsUnavailable` in JSON output, a `note:` line in text output).
 
-A document whose `version` declares a newer minor of a supported major
-is validated against the newest bundled schema of that major and
-receives a `V-DOC-005` warning. An unsupported major stops validation
-with `V-DOC-004`.
+When [version routing](docs/guidelines/v1.0/OSIRIS-SDK-VALIDATION-ENGINE.md#5-version-routing)
+selects a newer minor of a supported major, the SDK uses the newest
+bundled schema of that major and reports `V-DOC-005`. An unsupported
+declared major stops validation with `V-DOC-004`.
+
+## Guidelines
+
+The [SDK guidelines](docs/guidelines/v1.0/README.md) describe the
+validation engine, the `osirisjson` command and how to migrate, pin a
+release and roll back.
 
 ## Opening issues
 
@@ -171,4 +198,5 @@ We welcome ideas and feedback, you can [start a discussion](https://github.com/o
 
 The OSIRIS JSON SDK is licensed under the [Apache License 2.0](LICENSE).
 The JSON Schema Test Suite files under `internal/schema/testdata` keep
-their MIT license.
+their MIT license. The guidelines under `docs/guidelines` are licensed
+under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
