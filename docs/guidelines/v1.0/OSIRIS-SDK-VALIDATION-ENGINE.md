@@ -455,22 +455,28 @@ A code the engine emits MUST be added to `level1Codes` or
 # 9 Schema evaluator
 
 Level 1 uses a JSON Schema Draft 2020-12 evaluator written with the Go
-standard library for the keyword subset the OSIRIS JSON schema uses.
+standard library for the keyword subset the OSIRIS JSON schemas use.
 The evaluator is closed: compiling a schema that uses a keyword,
 format or reference form outside the subset fails, so a schema change
 can never be ignored silently.
 
 | Group | Supported |
 |---|---|
-| Core | `$schema` and `$id` at the root, same-document `$ref`, `$defs`, `$comment` |
-| Applicators | `allOf`, `if`, `then`, `else`, `properties`, `additionalProperties`, `items`, `propertyNames` |
-| Validation | `type`, `enum`, `const`, `minLength`, `pattern`, `minItems`, `uniqueItems`, `required` |
-| Formats, asserted | `date-time` (RFC 3339), `uri` (RFC 3986) |
-| Annotations | `title`, `description`, `default`, `examples`, `deprecated`, `readOnly`, `writeOnly` |
+| Core | `$schema` and `$id` at the resource root, `$ref` with a JSON Pointer fragment, `$defs`, `$comment` |
+| Applicators | `allOf`, `anyOf`, `oneOf`, `not`, `if`, `then`, `else`, `properties`, `additionalProperties`, `items`, `propertyNames` |
+| Validation | `type`, `enum`, `const`, `minimum`, `maximum`, `minLength`, `pattern`, `minItems`, `uniqueItems`, `required` |
+| Formats, asserted | `date-time` (RFC 3339), `uri` (RFC 3986), `ipv4` (RFC 2673), `ipv6` (RFC 4291) |
+| Annotations | `title`, `description`, `default`, `examples`, `deprecated`, `readOnly`, `writeOnly`, `x_osiris_unit`, `x_osiris_suggested_values`, `x_osiris_replacement` |
 
 Patterns use Go RE2 syntax; a pattern RE2 cannot compile is rejected
-when the schema is compiled. The evaluator is tested against a
-vendored subset of the official JSON Schema Test Suite.
+when the schema is compiled. Level 1 compiles one schema document, so
+every `$ref` MUST be an RFC 6901 JSON Pointer to a schema location in
+that document, never to other data such as an `examples` entry;
+nothing is read from disk or the network. Every reference is resolved
+when the schema is compiled, including references in unused `$defs`, and
+a reference cycle that never descends into the instance is rejected.
+`minimum` and `maximum` compare exact decimal values. The evaluator is
+tested against a vendored subset of the official JSON Schema Test Suite.
 
 # 10 Compatibility and versioning
 
