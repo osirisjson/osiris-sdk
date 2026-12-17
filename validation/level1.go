@@ -5,15 +5,19 @@
 //  1. Document guards stop validation before the schema runs: the
 //     document must be an object (V-DOC-001), have a "version" member
 //     (V-DOC-002) that is a MAJOR.MINOR.PATCH string (V-DOC-003).
-//  2. Version routing picks the schema from, in order of precedence,
-//     Options.SchemaHint, a "/vMAJOR.MINOR/" segment of the "$schema"
-//     member, then "version". An unsupported MAJOR stops validation
+//  2. Version routing. A declared MAJOR other than 1 stops validation
+//     (V-DOC-004) whatever schema is selected. The schema is then
+//     picked from, in order of precedence, Options.SchemaHint, a
+//     "/vMAJOR.MINOR/" segment of the "$schema" member, then
+//     "version". An unsupported selected MAJOR also stops validation
 //     (V-DOC-004); a MINOR newer than the newest bundled schema of the
 //     same MAJOR falls back to that schema with a warning (V-DOC-005).
 //  3. Schema errors are classified into V-* codes by instance
 //     location, keyword and missing property name, with path prefix
-//     fallbacks. A resource, connection or group type that fails the
-//     naming pattern, an empty type included, is V-TYPE-006.
+//     fallbacks. A "$schema" member that is not a URI string is
+//     V-DOC-006. An empty resource, connection or group type is
+//     V-RES-004, V-CONN-006 or V-GRP-004; any other type that fails
+//     the naming pattern is V-TYPE-006.
 //
 // Every code emitted here must exist, undeprecated, in the embedded
 // diagnostic registry; [New] checks this through level1Codes.
@@ -22,6 +26,7 @@ package validation
 
 import (
 	"regexp"
+	"strconv"
 	"strings"
 
 	"go.osirisjson.org/sdk/internal/schema"
@@ -31,6 +36,7 @@ import (
 // V-DIAG-001 output cap notice.
 var level1Codes = []string{
 	"V-DOC-001", "V-DOC-002", "V-DOC-003", "V-DOC-004", "V-DOC-005",
+	"V-DOC-006",
 	"V-META-001", "V-META-002",
 	"V-TPGY-001", "V-TPGY-002", "V-TPGY-003", "V-TPGY-004",
 	"V-RES-001", "V-RES-004", "V-RES-007",
@@ -71,9 +77,16 @@ func (e *Engine) level1Guards(doc any, hint string) (diags []Diagnostic, run boo
 		return []Diagnostic{e.diagnostic("V-DOC-003", "/version",
 			`"version" must be a string`)}, false
 	}
-	if !semverPattern.MatchString(version) {
+	declared := semverPattern.FindStringSubmatch(version)
+	if declared == nil {
 		return []Diagnostic{e.diagnostic("V-DOC-003", "/version",
 			`"version" must follow SemVer MAJOR.MINOR.PATCH`)}, false
+	}
+	// A schema hint selects the schema but never hides the declared
+	// major version: a document is only an OSIRIS JSON v1 document
+	// when its own version says so.
+	if declared[1] != "1" {
+		return []Diagnostic{e.unsupportedMajor()}, false
 	}
 
 	routing := version
@@ -86,9 +99,7 @@ func (e *Engine) level1Guards(doc any, hint string) (diags []Diagnostic, run boo
 	}
 	m := semverPattern.FindStringSubmatch(routing)
 	if m == nil || strings.TrimLeft(m[1], "0") != "1" {
-		return []Diagnostic{e.diagnostic("V-DOC-004", "/version",
-			"unsupported OSIRIS JSON major version; this validator "+
-				"supports major version 1")}, false
+		return []Diagnostic{e.unsupportedMajor()}, false
 	}
 	if newerMinor(m[2], bundledSchemaMinor) {
 		diags = append(diags, e.diagnostic("V-DOC-005", "/version",
@@ -97,6 +108,14 @@ func (e *Engine) level1Guards(doc any, hint string) (diags []Diagnostic, run boo
 				"introduced later are not checked"))
 	}
 	return diags, true
+}
+
+// unsupportedMajor is the V-DOC-004 error for a declared or selected
+// major version other than 1.
+func (e *Engine) unsupportedMajor() Diagnostic {
+	return e.diagnostic("V-DOC-004", "/version",
+		"unsupported OSIRIS JSON major version; this validator "+
+			"supports major version 1")
 }
 
 // newerMinor reports whether the decimal digit string minor is greater
@@ -126,14 +145,21 @@ var (
 )
 
 // classifySchemaError assigns the V-* code for one schema error. The
-// first matching rule wins, path prefixes act as fallbacks.
-func classifySchemaError(e schema.Error) string {
+// first matching rule wins, path prefixes act as fallbacks. empty
+// reports whether the failing value is the empty string.
+func classifySchemaError(e schema.Error, empty bool) string {
 	p, kw := e.InstanceLocation, e.Keyword
 	isType := resourceType.MatchString(p) ||
 		connectionType.MatchString(p) || groupType.MatchString(p)
 	switch {
 	case (p == "" || p == "/") && kw == "required":
 		return "V-DOC-002"
+	case p == "/version":
+		// The guards accepted a MAJOR.MINOR.PATCH string with major 1,
+		// so a schema failure here is an unsupported version string.
+		return "V-DOC-004"
+	case p == "/$schema":
+		return "V-DOC-006"
 	case p == "/metadata" && kw == "required" && e.Detail == "timestamp":
 		return "V-META-001"
 	case p == "/metadata/timestamp" && (kw == "format" || kw == "pattern"):
@@ -148,22 +174,22 @@ func classifySchemaError(e schema.Error) string {
 		return "V-TPGY-003"
 	case p == "/topology/groups" && kw == "type":
 		return "V-TPGY-004"
+	case resourceType.MatchString(p) && kw == "pattern" && empty:
+		return "V-RES-004"
+	case connectionType.MatchString(p) && kw == "pattern" && empty:
+		return "V-CONN-006"
+	case groupType.MatchString(p) && kw == "pattern" && empty:
+		return "V-GRP-004"
 	case isType && kw == "pattern":
 		return "V-TYPE-006"
 	case resourcePattern.MatchString(p) && kw == "required":
 		return "V-RES-001"
-	case resourceType.MatchString(p) && kw == "minLength":
-		return "V-RES-004"
 	case resourceProvider.MatchString(p) && kw == "type":
 		return "V-RES-007"
 	case connectionPattern.MatchString(p) && kw == "required":
 		return "V-CONN-001"
-	case connectionType.MatchString(p) && kw == "minLength":
-		return "V-CONN-006"
 	case groupPattern.MatchString(p) && kw == "required":
 		return "V-GRP-001"
-	case groupType.MatchString(p) && kw == "minLength":
-		return "V-GRP-004"
 	case groupMembers.MatchString(p) && kw == "type":
 		return "V-GRP-006"
 	case groupChildren.MatchString(p) && kw == "type":
@@ -180,4 +206,32 @@ func classifySchemaError(e schema.Error) string {
 		return "V-META-001"
 	}
 	return "V-DOC-002"
+}
+
+// isEmptyString reports whether the RFC 6901 JSON Pointer resolves to
+// the empty string in doc.
+func isEmptyString(doc any, pointer string) bool {
+	v := doc
+	if pointer != "" {
+		if !strings.HasPrefix(pointer, "/") {
+			return false
+		}
+		for _, tok := range strings.Split(pointer[1:], "/") {
+			tok = strings.ReplaceAll(strings.ReplaceAll(tok, "~1", "/"), "~0", "~")
+			switch node := v.(type) {
+			case map[string]any:
+				v = node[tok]
+			case []any:
+				i, err := strconv.Atoi(tok)
+				if err != nil || i < 0 || i >= len(node) {
+					return false
+				}
+				v = node[i]
+			default:
+				return false
+			}
+		}
+	}
+	s, ok := v.(string)
+	return ok && s == ""
 }

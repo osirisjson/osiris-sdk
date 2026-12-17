@@ -7,6 +7,8 @@ import (
 	"context"
 	"strings"
 	"testing"
+
+	"go.osirisjson.org/sdk/internal/schema"
 )
 
 // diagCodes validates doc and returns the listed diagnostic codes.
@@ -45,6 +47,16 @@ func TestLevel1Codes(t *testing.T) {
 		{"non-semver version", `{"version":"1.0"}`, "/version", []string{"V-DOC-003"}},
 		{"unsupported major", `{"version":"2.0.0"}`, "/version", []string{"V-DOC-004"}},
 		{"major zero", `{"version":"0.9.0"}`, "/version", []string{"V-DOC-004"}},
+		{"major with leading zero", withTopology("01.0.0", `{"resources":[]}`),
+			"/version", []string{"V-DOC-004"}},
+		{"schema not a URI",
+			strings.Replace(withTopology("1.0.0", `{"resources":[]}`), `{"version"`,
+				`{"$schema":"not a uri","version"`, 1),
+			"/$schema", []string{"V-DOC-006"}},
+		{"schema not a string",
+			strings.Replace(withTopology("1.0.0", `{"resources":[]}`), `{"version"`,
+				`{"$schema":5,"version"`, 1),
+			"/$schema", []string{"V-DOC-006"}},
 		{"missing metadata and topology", `{"version":"1.0.0"}`, "",
 			[]string{"V-DOC-002", "V-DOC-002"}},
 		{"missing timestamp",
@@ -77,7 +89,13 @@ func TestLevel1Codes(t *testing.T) {
 			"/topology/resources/0/type", []string{"V-TYPE-006"}},
 		{"resource empty type",
 			withTopology("1.0.0", `{"resources":[{"id":"r1","type":"","provider":{"name":"cisco"}}]}`),
-			"/topology/resources/0/type", []string{"V-TYPE-006"}},
+			"/topology/resources/0/type", []string{"V-RES-004"}},
+		{"connection empty type",
+			withTopology("1.0.0", `{"resources":[`+okResource+`],"connections":[{"id":"c1","type":"","source":"r1","target":"r1"}]}`),
+			"/topology/connections/0/type", []string{"V-CONN-006"}},
+		{"group empty type",
+			withTopology("1.0.0", `{"resources":[],"groups":[{"id":"g1","type":""}]}`),
+			"/topology/groups/0/type", []string{"V-GRP-004"}},
 		{"connection bad type",
 			withTopology("1.0.0", `{"resources":[`+okResource+`],"connections":[{"id":"c1","type":"Link","source":"r1","target":"r1"}]}`),
 			"/topology/connections/0/type", []string{"V-TYPE-006"}},
@@ -145,10 +163,12 @@ func TestVersionRouting(t *testing.T) {
 			strings.Replace(withTopology("1.0.0", `{"resources":[]}`), `{"version"`,
 				`{"$schema":"https://osirisjson.org/schema/v2.0/osiris.schema.json","version"`, 1),
 			"", []string{"V-DOC-004"}, false},
-		{"schema URI hides bad major",
+		{"schema URI cannot hide bad major",
 			strings.Replace(withTopology("2.0.0", `{"resources":[]}`), `{"version"`,
 				`{"$schema":"https://osirisjson.org/schema/v1.0/osiris.schema.json","version"`, 1),
-			"", []string{"V-DOC-002"}, false},
+			"", []string{"V-DOC-004"}, false},
+		{"hint cannot hide bad major", withTopology("2.0.0", `{"resources":[]}`),
+			"1.0.0", []string{"V-DOC-004"}, false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -191,8 +211,8 @@ func TestEmittedCodesAreRegistered(t *testing.T) {
 	if _, ok := e.LookupCode("V-NOPE-001"); ok {
 		t.Error("unknown code found")
 	}
-	if n := len(e.Codes()); n != 73 {
-		t.Errorf("%d registered codes, want 73", n)
+	if n := len(e.Codes()); n != 74 {
+		t.Errorf("%d registered codes, want 74", n)
 	}
 }
 
@@ -209,6 +229,47 @@ func TestMessagesDoNotLeakValues(t *testing.T) {
 			if strings.Contains(d.Message, "SECRET") {
 				t.Errorf("message leaks input: %q", d.Message)
 			}
+		}
+	}
+}
+
+func TestIsEmptyString(t *testing.T) {
+	doc := map[string]any{
+		"a/b": "",
+		"m~n": map[string]any{"x": []any{"", "y"}},
+		"s":   "z",
+	}
+	tests := []struct {
+		pointer string
+		want    bool
+	}{
+		{"/a~1b", true},
+		{"/m~0n/x/0", true},
+		{"/m~0n/x/1", false},
+		{"/m~0n/x/2", false},
+		{"/m~0n/x/-1", false},
+		{"/m~0n/x/k", false},
+		{"/s", false},
+		{"/missing", false},
+		{"/s/deeper", false},
+		{"", false},
+		{"relative", false},
+	}
+	for _, tt := range tests {
+		if got := isEmptyString(doc, tt.pointer); got != tt.want {
+			t.Errorf("isEmptyString(%q) = %v, want %v", tt.pointer, got, tt.want)
+		}
+	}
+	if !isEmptyString("", "") {
+		t.Error("root empty string not found")
+	}
+}
+
+func TestClassifyVersionBackstop(t *testing.T) {
+	for _, kw := range []string{"pattern", "type"} {
+		got := classifySchemaError(schema.Error{InstanceLocation: "/version", Keyword: kw}, false)
+		if got != "V-DOC-004" {
+			t.Errorf("%s: got %s, want V-DOC-004", kw, got)
 		}
 	}
 }

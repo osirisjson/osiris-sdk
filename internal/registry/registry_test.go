@@ -22,7 +22,7 @@ func TestParseEmbedded(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Parse: %v", err)
 	}
-	if r.SpecVersion != "1.0" || len(r.Codes()) != 73 {
+	if r.SpecVersion != "1.0" || len(r.Codes()) != 74 {
 		t.Fatalf("spec %q, %d codes", r.SpecVersion, len(r.Codes()))
 	}
 	e, ok := r.Lookup("V-DOC-005")

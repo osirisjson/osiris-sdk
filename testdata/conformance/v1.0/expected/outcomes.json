@@ -112,6 +112,42 @@
       ]
     }
   },
+  "invalid-schema/empty-type.json": {
+    "basic": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "code": "V-CONN-006",
+          "pointer": "/topology/connections/0/type"
+        },
+        {
+          "code": "V-GRP-004",
+          "pointer": "/topology/groups/0/type"
+        },
+        {
+          "code": "V-RES-004",
+          "pointer": "/topology/resources/0/type"
+        }
+      ]
+    },
+    "default": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "code": "V-CONN-006",
+          "pointer": "/topology/connections/0/type"
+        },
+        {
+          "code": "V-GRP-004",
+          "pointer": "/topology/groups/0/type"
+        },
+        {
+          "code": "V-RES-004",
+          "pointer": "/topology/resources/0/type"
+        }
+      ]
+    }
+  },
   "invalid-schema/extension-bad-key.json": {
     "basic": {
       "conforms": false,
@@ -188,6 +224,46 @@
         {
           "code": "V-DOC-001",
           "pointer": ""
+        }
+      ]
+    }
+  },
+  "invalid-schema/schema-hint-hides-major.json": {
+    "basic": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "code": "V-DOC-004",
+          "pointer": "/version"
+        }
+      ]
+    },
+    "default": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "code": "V-DOC-004",
+          "pointer": "/version"
+        }
+      ]
+    }
+  },
+  "invalid-schema/schema-not-uri.json": {
+    "basic": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "code": "V-DOC-006",
+          "pointer": "/$schema"
+        }
+      ]
+    },
+    "default": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "code": "V-DOC-006",
+          "pointer": "/$schema"
         }
       ]
     }
