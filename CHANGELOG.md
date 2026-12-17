@@ -17,6 +17,48 @@ documents (excluding links, code examples and tables), we adhere to:
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-17
+
+This release changes results for some documents. `--profile strict`
+now exits `0` for a document without errors, and several findings are
+reported under more specific `V-*` codes. Programs that compare exit
+statuses or diagnostic codes with SDK v0.1.0 should review the
+Changed section below. The [migration guide](docs/guidelines/v1.0/OSIRIS-SDK-MIGRATION.md)
+lists the differences from `@osirisjson/cli` 0.1.0 and how to pin and
+roll back a release.
+
+### Added
+
+- [SDK guidelines](docs/guidelines/v1.0/README.md) for the validation
+  engine, the `osirisjson` command and migration from `@osirisjson/cli`,
+  including pinning and rollback instructions.
+- A [comparison script](scripts/compare-validators.sh) that saves both
+  validators reports and exit statuses for each file during migration.
+- Diagnostic code V-DOC-006 "Invalid $schema value" (error, Level 1)
+  for a `$schema` member that is not a string identifying a published
+  OSIRIS JSON core schema; a non-string `$schema` was reported as
+  V-DOC-002. The diagnostic registry now defines 74 V-* codes and its
+  digest changes accordingly.
+- `Report.LevelsUnavailable` and the json envelope member
+  `levelsUnavailable`: levels the profile selects that have no rules in
+  this release. Text output prints a `note:` line for each.
+- `Config.LocalSchema` replaces the embedded v1.0 schema with a
+  caller-supplied one, for drafts or mirrored copies. Reports name it
+  with the new `ArtifactIdentity.Local` (json `"local": true`) and are
+  not canonical OSIRIS JSON verdicts.
+- `osirisjson validate --schema`: a `MAJOR.MINOR.PATCH` value works as
+  `--schema-version`; any other value is the path of a local schema
+  file. Text output prints a `note:` line naming the local schema and
+  its digest.
+- `osirisjson validate --verbose`: text output adds the line and column
+  of each diagnostic and related location, and an excerpt of the
+  document lines around each diagnostic.
+- `osirisjson validate --color always|never|auto`: colors outcome and
+  severity words in text output. `auto`, the default, colors when
+  standard output is a terminal, `NO_COLOR` is empty and `TERM` is not
+  `dumb`.
+- `-v` for `--version`, also accepted after `validate`.
+
 ### Changed
 
 - `--profile strict` now reaches a verdict from Levels 1 and 2, since
@@ -52,49 +94,18 @@ documents (excluding links, code examples and tables), we adhere to:
   connections and groups; it was reported as V-RES-001, V-CONN-001 or
   V-GRP-001.
 - A `$schema` string that does not identify a published OSIRIS JSON
-  core schema, `https://osirisjson.org/schema/vMAJOR.MINOR/osiris.schema.json`,
-  is V-DOC-006, and only such an identifier takes part in version
-  routing; any other string is ignored and the declared `version`
-  routes. MAJOR and MINOR in the identifier have no leading zeros, so
-  `v01.0` or `v1.00` is V-DOC-006 too. `$schema` stays optional and is
-  never fetched.
+  core schema is V-DOC-006. Only an identifier of the form
+  `https://osirisjson.org/schema/vMAJOR.MINOR/osiris.schema.json`
+  takes part in version routing; for any other string the declared
+  `version` routes. MAJOR and MINOR in the identifier have no leading
+  zeros, so `v01.0` or `v1.00` is V-DOC-006 too. `$schema` stays
+  optional and is never fetched.
 - A JSON object holding none of `version`, `metadata` and `topology` is
   reported as V-DOC-002 with the message `expected an OSIRIS JSON
   document containing "version", "metadata" and "topology"`.
 - Pattern failure messages print the pattern as written in the schema,
   `value does not match pattern ^[a-z0-9]+(?:\.[a-z0-9]+)+$`, instead
   of a Go-quoted string that doubled every backslash.
-
-### Added
-
-- [SDK guidelines](docs/guidelines/v1.0/README.md) for the validation
-  engine, the `osirisjson` command and migration from `@osirisjson/cli`,
-  including pinning and rollback instructions. The guides are licensed
-  under CC BY 4.0.
-- A [comparison script](scripts/compare-validators.sh) that saves both
-  validators reports and exit statuses for each file during migration.
-- Diagnostic code V-DOC-006 "Invalid $schema value" (error, Level 1)
-  for a `$schema` member that is not a URI string; it was reported as
-  V-DOC-002. The diagnostic registry digest changes accordingly.
-- `Report.LevelsUnavailable` and the json envelope member
-  `levelsUnavailable`: levels the profile selects that have no rules in
-  this release. Text output prints a `note:` line for each.
-- `Config.LocalSchema` replaces the embedded v1.0 schema with a
-  caller-supplied one, for drafts or mirrored copies. Reports name it
-  with the new `ArtifactIdentity.Local` (json `"local": true`) and are
-  not canonical OSIRIS JSON verdicts.
-- `osirisjson validate --schema`: a `MAJOR.MINOR.PATCH` value works as
-  `--schema-version`; any other value is the path of a local schema
-  file. Text output prints a `note:` line naming the local schema and
-  its digest.
-- `osirisjson validate --verbose`: text output adds the line and column
-  of each diagnostic and related location, and an excerpt of the
-  document lines around each diagnostic.
-- `osirisjson validate --color always|never|auto`: colors outcome and
-  severity words in text output. `auto`, the default, colors when
-  standard output is a terminal, `NO_COLOR` is empty and `TERM` is not
-  `dumb`.
-- `-v` for `--version`, also accepted after `validate`.
 
 ## [0.1.0] - 2026-12-08
 
@@ -210,5 +221,6 @@ documents (excluding links, code examples and tables), we adhere to:
   invalid metadata" and also covers metadata values that fail the
   schema other than the timestamp format.
 
-[Unreleased]: https://github.com/osirisjson/osiris-sdk/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/osirisjson/osiris-sdk/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/osirisjson/osiris-sdk/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/osirisjson/osiris-sdk/releases/tag/v0.1.0
