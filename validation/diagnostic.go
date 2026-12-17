@@ -102,7 +102,9 @@ func schemaMessage(e schema.Error) string {
 	case "type":
 		return "expected type " + strings.ReplaceAll(e.Detail, ",", " or ")
 	case "pattern":
-		return fmt.Sprintf("value does not match pattern %q", e.Detail)
+		// The pattern is printed as written in the schema; quoting
+		// it with %q would double every backslash.
+		return "value does not match pattern " + e.Detail
 	case "format":
 		return fmt.Sprintf("value is not a valid %s", e.Detail)
 	case "enum":

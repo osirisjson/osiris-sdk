@@ -179,12 +179,8 @@ func (e *Engine) Validate(ctx context.Context, input []byte, opts Options) (Repo
 	if err := ctx.Err(); err != nil {
 		return Report{}, err
 	}
-	doc, err := schema.Decode(input)
+	doc, err := decodeInput(input)
 	if err != nil {
-		var se *schema.SyntaxError
-		if errors.As(err, &se) {
-			return Report{}, &SyntaxError{Offset: se.Offset, err: se}
-		}
 		return Report{}, err
 	}
 	sum := sha256.Sum256(input)
@@ -198,17 +194,9 @@ func (e *Engine) Validate(ctx context.Context, input []byte, opts Options) (Repo
 		Profile:         opts.Profile,
 	}
 
-	diags, run := e.level1Guards(doc, opts.SchemaHint)
-	if run {
-		errs, err := e.schema.Validate(ctx, doc,
-			schema.Limits{MaxSteps: opts.Limits.MaxSchemaSteps})
-		if err != nil {
-			if errors.Is(err, schema.ErrBudgetExceeded) {
-				return Report{}, ErrBudgetExceeded
-			}
-			return Report{}, err
-		}
-		diags = append(diags, e.schemaDiagnostics(doc, errs)...)
+	diags, err := e.level1(ctx, doc, opts)
+	if err != nil {
+		return Report{}, err
 	}
 	rep.LevelsRun = []int{1}
 
@@ -238,6 +226,34 @@ func (e *Engine) Validate(ctx context.Context, input []byte, opts Options) (Repo
 	rep.Diagnostics, rep.Truncated = e.capDiagnostics(diags,
 		opts.Limits.MaxPerCode, opts.Limits.MaxDiagnostics)
 	return rep, nil
+}
+
+// decodeInput decodes the document bytes, reporting malformed JSON as a
+// [*SyntaxError].
+func decodeInput(input []byte) (any, error) {
+	doc, err := schema.Decode(input)
+	var se *schema.SyntaxError
+	if errors.As(err, &se) {
+		return nil, &SyntaxError{Offset: se.Offset, err: se}
+	}
+	return doc, err
+}
+
+// level1 runs the document guards and, when they pass, the schema.
+func (e *Engine) level1(ctx context.Context, doc any, opts Options) ([]Diagnostic, error) {
+	diags, run := e.level1Guards(doc, opts.SchemaHint)
+	if !run {
+		return diags, nil
+	}
+	errs, err := e.schema.Validate(ctx, doc,
+		schema.Limits{MaxSteps: opts.Limits.MaxSchemaSteps})
+	if errors.Is(err, schema.ErrBudgetExceeded) {
+		return nil, ErrBudgetExceeded
+	}
+	if err != nil {
+		return nil, err
+	}
+	return append(diags, e.schemaDiagnostics(doc, errs)...), nil
 }
 
 // checkCodes verifies that every code is registered, current and

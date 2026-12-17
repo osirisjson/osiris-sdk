@@ -188,6 +188,42 @@
       ]
     }
   },
+  "invalid-schema/provider-name.json": {
+    "basic": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "code": "V-PROV-001",
+          "pointer": "/topology/resources/0/provider"
+        },
+        {
+          "code": "V-PROV-002",
+          "pointer": "/topology/resources/1/provider/name"
+        },
+        {
+          "code": "V-PROV-003",
+          "pointer": "/topology/resources/2/provider/name"
+        }
+      ]
+    },
+    "default": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "code": "V-PROV-001",
+          "pointer": "/topology/resources/0/provider"
+        },
+        {
+          "code": "V-PROV-002",
+          "pointer": "/topology/resources/1/provider/name"
+        },
+        {
+          "code": "V-PROV-003",
+          "pointer": "/topology/resources/2/provider/name"
+        }
+      ]
+    }
+  },
   "invalid-schema/provider-namespace-misuse.json": {
     "basic": {
       "conforms": false,

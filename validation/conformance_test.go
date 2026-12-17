@@ -42,32 +42,10 @@ type expectedOutcome struct {
 }
 
 func TestConformance(t *testing.T) {
-	data, err := os.ReadFile(filepath.Join(corpusDir, "expected", "outcomes.json"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	var outcomes map[string]expectedOutcome
-	if err := json.Unmarshal(data, &outcomes); err != nil {
-		t.Fatal(err)
-	}
-
+	outcomes := readOutcomes(t)
+	seen := corpusDocuments(t)
 	// Every corpus document needs an expectation and every expectation
 	// needs a document.
-	seen := make(map[string]bool)
-	err = filepath.WalkDir(corpusDir, func(path string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() || !strings.HasSuffix(path, ".json") {
-			return err
-		}
-		rel, err := filepath.Rel(corpusDir, path)
-		if err != nil || strings.HasPrefix(rel, "expected"+string(filepath.Separator)) {
-			return err
-		}
-		seen[filepath.ToSlash(rel)] = true
-		return nil
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
 	for name := range outcomes {
 		if !seen[name] {
 			t.Errorf("outcomes.json lists missing document %s", name)
@@ -90,33 +68,75 @@ func TestConformance(t *testing.T) {
 			want    *expectedProfile
 		}{{ProfileBasic, want.Basic}, {ProfileDefault, want.Default}} {
 			t.Run(name+"/"+string(pc.profile), func(t *testing.T) {
-				rep, err := e.Validate(context.Background(), doc,
-					Options{Profile: pc.profile})
-				if want.SyntaxError {
-					var se *SyntaxError
-					if !errors.As(err, &se) {
-						t.Fatalf("got err %v, want *SyntaxError", err)
-					}
-					return
-				}
-				if err != nil {
-					t.Fatal(err)
-				}
-				if pc.want == nil {
-					t.Fatalf("no expectation for profile %s", pc.profile)
-				}
-				if !rep.Complete || rep.Conforms != pc.want.Conforms {
-					t.Errorf("complete=%v conforms=%v, want conforms=%v",
-						rep.Complete, rep.Conforms, pc.want.Conforms)
-				}
-				got := make([]expectedDiagnostic, 0, len(rep.Diagnostics))
-				for _, d := range rep.Diagnostics {
-					got = append(got, expectedDiagnostic{d.Code, d.Pointer})
-				}
-				if !slices.Equal(got, pc.want.Diagnostics) {
-					t.Errorf("diagnostics %v, want %v", got, pc.want.Diagnostics)
-				}
+				checkOutcome(t, e, doc, pc.profile, want.SyntaxError, pc.want)
 			})
 		}
+	}
+}
+
+// readOutcomes reads expected/outcomes.json.
+func readOutcomes(t *testing.T) map[string]expectedOutcome {
+	t.Helper()
+	data, err := os.ReadFile(filepath.Join(corpusDir, "expected", "outcomes.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var outcomes map[string]expectedOutcome
+	if err := json.Unmarshal(data, &outcomes); err != nil {
+		t.Fatal(err)
+	}
+	return outcomes
+}
+
+// corpusDocuments returns the slash-separated paths of every corpus
+// document outside expected/.
+func corpusDocuments(t *testing.T) map[string]bool {
+	t.Helper()
+	seen := make(map[string]bool)
+	err := filepath.WalkDir(corpusDir, func(path string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() || !strings.HasSuffix(path, ".json") {
+			return err
+		}
+		rel, err := filepath.Rel(corpusDir, path)
+		if err != nil || strings.HasPrefix(rel, "expected"+string(filepath.Separator)) {
+			return err
+		}
+		seen[filepath.ToSlash(rel)] = true
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return seen
+}
+
+// checkOutcome validates doc under profile and compares the result
+// with the expectation.
+func checkOutcome(t *testing.T, e *Engine, doc []byte, profile Profile, syntaxError bool, want *expectedProfile) {
+	t.Helper()
+	rep, err := e.Validate(context.Background(), doc, Options{Profile: profile})
+	if syntaxError {
+		var se *SyntaxError
+		if !errors.As(err, &se) {
+			t.Fatalf("got err %v, want *SyntaxError", err)
+		}
+		return
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want == nil {
+		t.Fatalf("no expectation for profile %s", profile)
+	}
+	if !rep.Complete || rep.Conforms != want.Conforms {
+		t.Errorf("complete=%v conforms=%v, want conforms=%v",
+			rep.Complete, rep.Conforms, want.Conforms)
+	}
+	got := make([]expectedDiagnostic, 0, len(rep.Diagnostics))
+	for _, d := range rep.Diagnostics {
+		got = append(got, expectedDiagnostic{d.Code, d.Pointer})
+	}
+	if !slices.Equal(got, want.Diagnostics) {
+		t.Errorf("diagnostics %v, want %v", got, want.Diagnostics)
 	}
 }

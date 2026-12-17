@@ -39,6 +39,7 @@ that a correct validator MUST accept unchanged.
 | `empty-type.json` | V-CONN-006, V-GRP-004 and V-RES-004 for empty types |
 | `extension-bad-key.json` | V-RES-001 at the offending extension member |
 | `missing-version.json` | V-DOC-002 |
+| `provider-name.json` | V-PROV-001, V-PROV-002 and V-PROV-003 for a missing, empty and uppercase provider name |
 | `provider-namespace-misuse.json` | V-RES-001 |
 | `root-not-object.json` | V-DOC-001 at the root pointer `""` |
 | `schema-hint-hides-major.json` | V-DOC-004: declares `2.0.0` while `$schema` names v1.0 |

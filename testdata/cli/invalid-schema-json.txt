@@ -34,7 +34,7 @@ exit 1
       "severity": "error",
       "level": 1,
       "pointer": "/metadata/timestamp",
-      "message": "value does not match pattern \"^\\\\d{4}-\\\\d{2}-\\\\d{2}T\\\\d{2}:\\\\d{2}:\\\\d{2}(?:\\\\.\\\\d+)?(?:Z|[+-]\\\\d{2}:\\\\d{2})$\"",
+      "message": "value does not match pattern ^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$",
       "keyword": "pattern",
       "schemaPointer": "/$defs/metadata/properties/timestamp/pattern"
     }
@@ -60,7 +60,7 @@ exit 1
     "registry": {
       "kind": "diagnostics",
       "version": "1.0",
-      "sha256": "fbc719ec08a3d5ec6effab9ef86c569f233eb118a27f932d434baf4af384810a"
+      "sha256": "d5e081b527f04d664e0d0c206283bdd448368b2096fbf865dd64e4e8ae795c58"
     }
   }
 }

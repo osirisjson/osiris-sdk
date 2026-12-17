@@ -136,27 +136,35 @@ func TestLevel2Rules(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			rep, codes := diagCodes(t, e, tt.doc, Options{})
-			if !reflect.DeepEqual(codes, tt.want) && len(codes)+len(tt.want) > 0 {
-				t.Fatalf("codes = %v, want %v", codes, tt.want)
-			}
-			for i, p := range tt.pointers {
-				if rep.Diagnostics[i].Pointer != p {
-					t.Errorf("diagnostic %d pointer = %q, want %q",
-						i, rep.Diagnostics[i].Pointer, p)
-				}
-			}
-			for _, d := range rep.Diagnostics {
-				if d.Level != 2 || d.Severity != SeverityError {
-					t.Errorf("%s: level %d severity %s", d.Code, d.Level, d.Severity)
-				}
-			}
-			ok := len(tt.want) == 0
-			if !rep.Complete || rep.Conforms != ok ||
-				!reflect.DeepEqual(rep.LevelsRun, []int{1, 2}) {
-				t.Errorf("complete=%v conforms=%v levels=%v",
-					rep.Complete, rep.Conforms, rep.LevelsRun)
-			}
+			checkLevel2Report(t, rep, codes, tt.want, tt.pointers)
 		})
+	}
+}
+
+// checkLevel2Report compares the codes and leading pointers of a
+// report that ran Levels 1 and 2 with the expectation. Every
+// diagnostic must be a Level 2 error.
+func checkLevel2Report(t *testing.T, rep Report, codes, want, pointers []string) {
+	t.Helper()
+	if !reflect.DeepEqual(codes, want) && len(codes)+len(want) > 0 {
+		t.Fatalf("codes = %v, want %v", codes, want)
+	}
+	for i, p := range pointers {
+		if rep.Diagnostics[i].Pointer != p {
+			t.Errorf("diagnostic %d pointer = %q, want %q",
+				i, rep.Diagnostics[i].Pointer, p)
+		}
+	}
+	for _, d := range rep.Diagnostics {
+		if d.Level != 2 || d.Severity != SeverityError {
+			t.Errorf("%s: level %d severity %s", d.Code, d.Level, d.Severity)
+		}
+	}
+	ok := len(want) == 0
+	if !rep.Complete || rep.Conforms != ok ||
+		!reflect.DeepEqual(rep.LevelsRun, []int{1, 2}) {
+		t.Errorf("complete=%v conforms=%v levels=%v",
+			rep.Complete, rep.Conforms, rep.LevelsRun)
 	}
 }
 

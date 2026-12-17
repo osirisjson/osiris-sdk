@@ -1,0 +1,39 @@
+{
+  "$schema": "https://osirisjson.org/schema/v1.0/osiris.schema.json",
+  "version": "1.0.0",
+  "metadata": {
+    "timestamp": "2026-02-01T09:00:00Z",
+    "generator": {
+      "name": "manual",
+      "version": "1.0.0"
+    }
+  },
+  "topology": {
+    "resources": [
+      {
+        "id": "node-a",
+        "type": "compute.host",
+        "name": "LAB-HOST-01",
+        "provider": {
+          "native_id": "TST0000001"
+        }
+      },
+      {
+        "id": "node-b",
+        "type": "compute.host",
+        "name": "LAB-HOST-02",
+        "provider": {
+          "name": ""
+        }
+      },
+      {
+        "id": "node-c",
+        "type": "network.switch",
+        "name": "LAB-SW-01",
+        "provider": {
+          "name": "AWS"
+        }
+      }
+    ]
+  }
+}

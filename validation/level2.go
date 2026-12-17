@@ -40,9 +40,9 @@ import (
 
 // level2Codes lists every code Level 2 can emit.
 var level2Codes = []string{
-	"V-ID-001", "V-ID-002", "V-ID-003",
-	"V-REF-001", "V-REF-002", "V-REF-003", "V-REF-004", "V-REF-005",
-	"V-TYPE-007",
+	codeDuplicateResource, codeDuplicateConnection, codeDuplicateGroup,
+	codeRefSource, codeRefTarget, codeRefMember, codeRefChild, codeGroupCycle,
+	codeCustomType,
 }
 
 // A scope is one topology array: its JSON Pointer, the objects it
@@ -108,9 +108,9 @@ func (e *Engine) level2(ctx context.Context, doc any) ([]Diagnostic, error) {
 	var diags []Diagnostic
 	steps := []func(){
 		func() {
-			diags = append(diags, e.uniqueIDs(resources, "V-ID-001", "resource")...)
-			diags = append(diags, e.uniqueIDs(connections, "V-ID-002", "connection")...)
-			diags = append(diags, e.uniqueIDs(groups, "V-ID-003", "group")...)
+			diags = append(diags, e.uniqueIDs(resources, codeDuplicateResource, "resource")...)
+			diags = append(diags, e.uniqueIDs(connections, codeDuplicateConnection, "connection")...)
+			diags = append(diags, e.uniqueIDs(groups, codeDuplicateGroup, "group")...)
 		},
 		func() { diags = append(diags, e.connectionRefs(connections, resources)...) },
 		func() { diags = append(diags, e.groupRefs(groups, resources)...) },
@@ -158,12 +158,12 @@ func (e *Engine) connectionRefs(connections, resources *scope) []Diagnostic {
 	var diags []Diagnostic
 	for i, c := range connections.items {
 		if !resources.has(c["source"]) {
-			diags = append(diags, e.diagnostic("V-REF-001",
+			diags = append(diags, e.diagnostic(codeRefSource,
 				connections.at(i, "source"),
 				"connection source does not reference an existing resource id"))
 		}
 		if !resources.has(c["target"]) {
-			diags = append(diags, e.diagnostic("V-REF-002",
+			diags = append(diags, e.diagnostic(codeRefTarget,
 				connections.at(i, "target"),
 				"connection target does not reference an existing resource id"))
 		}
@@ -176,33 +176,41 @@ func (e *Engine) connectionRefs(connections, resources *scope) []Diagnostic {
 func (e *Engine) groupRefs(groups, resources *scope) []Diagnostic {
 	var diags []Diagnostic
 	for i, g := range groups.items {
-		id, hasID := groups.id(i)
 		children, _ := g["children"].([]any)
-		for _, c := range children {
-			if hasID && c == id {
-				diags = append(diags, e.diagnostic("V-REF-005",
-					groups.at(i, "children"),
-					"group lists its own id in children"))
-				break
-			}
+		if id, ok := groups.id(i); ok && containsValue(children, id) {
+			diags = append(diags, e.diagnostic(codeGroupCycle,
+				groups.at(i, "children"),
+				"group lists its own id in children"))
 		}
 		members, _ := g["members"].([]any)
-		for j, m := range members {
-			if !resources.has(m) {
-				diags = append(diags, e.diagnostic("V-REF-003",
-					groups.at(i, "members", j),
-					"group member does not reference an existing resource id"))
-			}
-		}
-		for j, c := range children {
-			if !groups.has(c) {
-				diags = append(diags, e.diagnostic("V-REF-004",
-					groups.at(i, "children", j),
-					"group child does not reference an existing group id"))
-			}
+		diags = e.unresolved(diags, members, resources, groups, i, "members",
+			codeRefMember, "group member does not reference an existing resource id")
+		diags = e.unresolved(diags, children, groups, groups, i, "children",
+			codeRefChild, "group child does not reference an existing group id")
+	}
+	return diags
+}
+
+// unresolved appends one diagnostic per entry of refs, the member
+// called field of group i, that names nothing in target.
+func (e *Engine) unresolved(diags []Diagnostic, refs []any, target, groups *scope,
+	i int, field, code, message string) []Diagnostic {
+	for j, r := range refs {
+		if !target.has(r) {
+			diags = append(diags, e.diagnostic(code, groups.at(i, field, j), message))
 		}
 	}
 	return diags
+}
+
+// containsValue reports whether list holds v.
+func containsValue(list []any, v any) bool {
+	for _, x := range list {
+		if x == v {
+			return true
+		}
+	}
+	return false
 }
 
 // Group states during the cycle search in groupCycles. The search
@@ -298,7 +306,7 @@ func (e *Engine) cycleDiagnostic(groups *scope, path []dfsFrame, start int) Diag
 		}
 	}
 	cycle := path[from:]
-	d := e.diagnostic("V-REF-005", groups.at(start, "children"), fmt.Sprintf(
+	d := e.diagnostic(codeGroupCycle, groups.at(start, "children"), fmt.Sprintf(
 		"group hierarchy cycle through %d groups; related locations "+
 			"list them in path order", len(cycle)))
 	for k, f := range cycle {
@@ -316,7 +324,7 @@ func (e *Engine) customTypes(s *scope) []Diagnostic {
 	for i, item := range s.items {
 		t, _ := item["type"].(string)
 		if strings.HasPrefix(t, "osiris.") && strings.Count(t, ".") < 2 {
-			diags = append(diags, e.diagnostic("V-TYPE-007", s.at(i, "type"),
+			diags = append(diags, e.diagnostic(codeCustomType, s.at(i, "type"),
 				"custom type uses the osiris. prefix with fewer than three "+
 					"segments; use osiris.<namespace>.<type>"))
 		}
