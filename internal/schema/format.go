@@ -79,31 +79,12 @@ func isFullTime(s string) bool {
 	if !ok1 || !ok2 || !ok3 || h > 23 || mi > 59 || sec > 60 {
 		return false
 	}
-	rest := s[8:]
-	if strings.HasPrefix(rest, ".") {
-		i := 1
-		for i < len(rest) && isDigit(rest[i]) {
-			i++
-		}
-		if i == 1 {
-			return false
-		}
-		rest = rest[i:]
+	rest, ok := skipFraction(s[8:])
+	if !ok {
+		return false
 	}
-	offset := 0 // minutes east of UTC
-	switch {
-	case rest == "Z" || rest == "z":
-	case len(rest) == 6 && (rest[0] == '+' || rest[0] == '-') && rest[3] == ':':
-		oh, ok1 := digits(rest[1:3])
-		om, ok2 := digits(rest[4:6])
-		if !ok1 || !ok2 || oh > 23 || om > 59 {
-			return false
-		}
-		offset = oh*60 + om
-		if rest[0] == '-' {
-			offset = -offset
-		}
-	default:
+	offset, ok := timeOffset(rest)
+	if !ok {
 		return false
 	}
 	if sec == 60 {
@@ -111,6 +92,40 @@ func isFullTime(s string) bool {
 		return utc == 23*60+59
 	}
 	return true
+}
+
+// skipFraction removes an optional time-secfrac ("." 1*DIGIT) from the
+// start of s. It reports false for a dot without digits.
+func skipFraction(s string) (string, bool) {
+	if !strings.HasPrefix(s, ".") {
+		return s, true
+	}
+	i := 1
+	for i < len(s) && isDigit(s[i]) {
+		i++
+	}
+	return s[i:], i > 1
+}
+
+// timeOffset parses time-offset ("Z" / ("+" / "-") HH ":" MM) and
+// returns it in minutes east of UTC.
+func timeOffset(s string) (int, bool) {
+	if s == "Z" || s == "z" {
+		return 0, true
+	}
+	if len(s) != 6 || (s[0] != '+' && s[0] != '-') || s[3] != ':' {
+		return 0, false
+	}
+	oh, ok1 := digits(s[1:3])
+	om, ok2 := digits(s[4:6])
+	if !ok1 || !ok2 || oh > 23 || om > 59 {
+		return 0, false
+	}
+	offset := oh*60 + om
+	if s[0] == '-' {
+		offset = -offset
+	}
+	return offset, true
 }
 
 func digits(s string) (int, bool) {
@@ -167,27 +182,16 @@ func validChars(s, extra string) bool {
 //	          / path-rootless / path-empty
 func isURI(s string) bool {
 	colon := strings.IndexByte(s, ':')
-	if colon < 1 || !isAlpha(s[0]) {
+	if colon < 1 || !isScheme(s[:colon]) {
 		return false
 	}
-	for i := 1; i < colon; i++ {
-		c := s[i]
-		if !isAlpha(c) && !isDigit(c) && c != '+' && c != '-' && c != '.' {
-			return false
-		}
+	rest, ok := cutComponent(s[colon+1:], '#')
+	if !ok {
+		return false
 	}
-	rest := s[colon+1:]
-	if i := strings.IndexByte(rest, '#'); i >= 0 {
-		if !validChars(rest[i+1:], ":@/?") {
-			return false
-		}
-		rest = rest[:i]
-	}
-	if i := strings.IndexByte(rest, '?'); i >= 0 {
-		if !validChars(rest[i+1:], ":@/?") {
-			return false
-		}
-		rest = rest[:i]
+	rest, ok = cutComponent(rest, '?')
+	if !ok {
+		return false
 	}
 	path := rest
 	if strings.HasPrefix(rest, "//") {
@@ -203,6 +207,30 @@ func isURI(s string) bool {
 	return validChars(path, ":@/")
 }
 
+// isScheme implements scheme = ALPHA *( ALPHA/DIGIT/ "+" / "-" / "." ).
+func isScheme(s string) bool {
+	if s == "" || !isAlpha(s[0]) {
+		return false
+	}
+	for i := 1; i < len(s); i++ {
+		c := s[i]
+		if !isAlpha(c) && !isDigit(c) && c != '+' && c != '-' && c != '.' {
+			return false
+		}
+	}
+	return true
+}
+
+// cutComponent removes a trailing query or fragment introduced by sep
+// from s and reports whether that component uses valid characters.
+func cutComponent(s string, sep byte) (string, bool) {
+	i := strings.IndexByte(s, sep)
+	if i < 0 {
+		return s, true
+	}
+	return s[:i], validChars(s[i+1:], ":@/?")
+}
+
 // isAuthority implements authority = [ userinfo "@" ] host [ ":" port ].
 func isAuthority(a string) bool {
 	if i := strings.IndexByte(a, '@'); i >= 0 {
@@ -211,21 +239,9 @@ func isAuthority(a string) bool {
 		}
 		a = a[i+1:]
 	}
-	host, port := a, ""
-	if strings.HasPrefix(a, "[") {
-		end := strings.IndexByte(a, ']')
-		if end < 0 || !isIPLiteral(a[1:end]) {
-			return false
-		}
-		host, port = "", a[end+1:]
-		if port != "" {
-			if port[0] != ':' {
-				return false
-			}
-			port = port[1:]
-		}
-	} else if i := strings.IndexByte(a, ':'); i >= 0 {
-		host, port = a[:i], a[i+1:]
+	host, port, ok := splitHostPort(a)
+	if !ok {
+		return false
 	}
 	for i := 0; i < len(port); i++ {
 		if !isDigit(port[i]) {
@@ -233,6 +249,27 @@ func isAuthority(a string) bool {
 		}
 	}
 	return validChars(host, "")
+}
+
+// splitHostPort splits host [ ":" port ]. An IP-literal host is checked
+// here and returned as the empty string.
+func splitHostPort(a string) (host, port string, ok bool) {
+	if !strings.HasPrefix(a, "[") {
+		host, port, _ = strings.Cut(a, ":")
+		return host, port, true
+	}
+	end := strings.IndexByte(a, ']')
+	if end < 0 || !isIPLiteral(a[1:end]) {
+		return "", "", false
+	}
+	port = a[end+1:]
+	if port == "" {
+		return "", "", true
+	}
+	if port[0] != ':' {
+		return "", "", false
+	}
+	return "", port[1:], true
 }
 
 // isIPLiteral accepts IPv6address and IPvFuture (RFC 3986 3.2.2).

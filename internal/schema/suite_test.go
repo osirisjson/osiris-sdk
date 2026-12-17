@@ -92,44 +92,66 @@ func runSuiteFile(t *testing.T, path string) (ran, skipped, tests int) {
 			slices.Contains(c.Tags, "format-annotation") {
 			continue
 		}
-		if len(c.ExternalSchemas) > 0 {
+		s, skip := compileSuiteCase(t, c)
+		if skip {
 			skipped++
-			t.Logf("skip %q: external schemas", c.Description)
 			continue
 		}
-		s, err := Compile(c.Schema)
-		if errors.Is(err, ErrUnsupported) {
-			skipped++
-			t.Logf("skip %q: %v", c.Description, err)
-			continue
-		}
-		if err != nil {
-			t.Errorf("case %q: compile: %v", c.Description, err)
+		if s == nil {
 			continue
 		}
 		ran++
-		for _, tc := range c.Tests {
-			inst, err := Decode(tc.Data)
-			if err != nil {
-				t.Errorf("%q / %q: decode data: %v",
-					c.Description, tc.Description, err)
-				continue
-			}
-			errs, err := s.Validate(context.Background(), inst, Limits{})
-			if err != nil {
-				t.Errorf("%q / %q: validate: %v",
-					c.Description, tc.Description, err)
-				continue
-			}
-			if got := len(errs) == 0; got != tc.Valid {
-				t.Errorf("%q / %q: valid = %v, want %v (errors %+v)",
-					c.Description, tc.Description, got, tc.Valid, errs)
-				continue
-			}
-			tests++
-		}
+		tests += runSuiteTests(t, s, c)
 	}
 	return ran, skipped, tests
+}
+
+// compileSuiteCase compiles the schema of case c. It reports skip for
+// a case outside the supported subset and returns a nil schema after
+// reporting a compile failure.
+func compileSuiteCase(t *testing.T, c suiteCase) (s *Schema, skip bool) {
+	t.Helper()
+	if len(c.ExternalSchemas) > 0 {
+		t.Logf("skip %q: external schemas", c.Description)
+		return nil, true
+	}
+	s, err := Compile(c.Schema)
+	if errors.Is(err, ErrUnsupported) {
+		t.Logf("skip %q: %v", c.Description, err)
+		return nil, true
+	}
+	if err != nil {
+		t.Errorf("case %q: compile: %v", c.Description, err)
+		return nil, false
+	}
+	return s, false
+}
+
+// runSuiteTests validates every test of case c against s and returns
+// how many passed.
+func runSuiteTests(t *testing.T, s *Schema, c suiteCase) (passed int) {
+	t.Helper()
+	for _, tc := range c.Tests {
+		inst, err := Decode(tc.Data)
+		if err != nil {
+			t.Errorf("%q / %q: decode data: %v",
+				c.Description, tc.Description, err)
+			continue
+		}
+		errs, err := s.Validate(context.Background(), inst, Limits{})
+		if err != nil {
+			t.Errorf("%q / %q: validate: %v",
+				c.Description, tc.Description, err)
+			continue
+		}
+		if got := len(errs) == 0; got != tc.Valid {
+			t.Errorf("%q / %q: valid = %v, want %v (errors %+v)",
+				c.Description, tc.Description, got, tc.Valid, errs)
+			continue
+		}
+		passed++
+	}
+	return passed
 }
 
 // compatible implements the upstream "Compatibility matching"
