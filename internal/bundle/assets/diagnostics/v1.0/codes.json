@@ -873,7 +873,7 @@
     },
     {
       "code": "V-EXT-001",
-      "stage": 2,
+      "stage": 1,
       "defaultSeverity": "error",
       "title": "Invalid extension namespace prefix",
       "description": "Extension namespaces MUST use 'osiris.<namespace>' prefix.",
@@ -886,10 +886,10 @@
     },
     {
       "code": "V-EXT-002",
-      "stage": 2,
+      "stage": 1,
       "defaultSeverity": "error",
       "title": "Invalid extension namespace format",
-      "description": "Extension namespaces MUST match ^osiris\\.[a-z][a-z0-9]*(\\.[a-z][a-z0-9]*)*$.",
+      "description": "Extension namespaces MUST match ^osiris\\.[a-z0-9]+(?:\\.[a-z0-9]+)*$.",
       "specUrl": "https://osirisjson.org/en/specification#9-validation",
       "specRef": "OSIRIS-1.0.0 chapter 9.3.6",
       "tags": [

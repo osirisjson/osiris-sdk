@@ -33,7 +33,7 @@ exit 0
     "registry": {
       "kind": "diagnostics",
       "version": "1.0",
-      "sha256": "d5e081b527f04d664e0d0c206283bdd448368b2096fbf865dd64e4e8ae795c58"
+      "sha256": "995c2b86ee9ba885b961c38ace21f7247c2c771a446858168f519048666a4d8d"
     }
   }
 }

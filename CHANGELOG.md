@@ -41,6 +41,13 @@ documents (excluding links, code examples and tables), we adhere to:
   segments, and one for connection types, which need one or more. It
   quoted a pattern the schema does not use. The diagnostic registry
   digest changes accordingly.
+- An extension namespace key without the `osiris.` prefix is V-EXT-001
+  and one with the prefix that fails the namespace pattern is V-EXT-002,
+  on resources, connections and groups; both were reported as V-RES-001,
+  V-CONN-001 or V-GRP-001. V-EXT-001 and V-EXT-002 move from registry
+  stage 2 to stage 1, where the schema enforces them, and the V-EXT-002
+  description now quotes the schema pattern. The diagnostic registry
+  digest changes accordingly.
 - Pattern failure messages print the pattern as written in the schema,
   `value does not match pattern ^[a-z0-9]+(?:\.[a-z0-9]+)+$`, instead
   of a Go-quoted string that doubled every backslash.

@@ -37,7 +37,8 @@ that a correct validator MUST accept unchanged.
 | `bad-timestamp.json` | V-META-002 |
 | `custom-provider-no-namespace.json` | V-RES-001 once, at the provider object |
 | `empty-type.json` | V-CONN-006, V-GRP-004 and V-RES-004 for empty types |
-| `extension-bad-key.json` | V-RES-001 at the offending extension member |
+| `extension-bad-key.json` | V-EXT-001 at the offending extension member |
+| `extension-namespace.json` | V-EXT-002 for a connection and a group namespace with the `osiris.` prefix but a malformed remainder, V-EXT-001 for a resource key containing `/` |
 | `missing-version.json` | V-DOC-002 |
 | `provider-name.json` | V-PROV-001, V-PROV-002 and V-PROV-003 for a missing, empty and uppercase provider name |
 | `provider-namespace-misuse.json` | V-RES-001 |
