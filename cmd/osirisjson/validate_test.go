@@ -17,6 +17,7 @@ import (
 	"flag"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -219,50 +220,63 @@ func TestAPIParity(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	files, err := filepath.Glob(filepath.Join(corpus, "*", "*.json"))
+	for _, file := range corpusFiles(t, "*") {
+		for _, p := range []validation.Profile{validation.ProfileBasic,
+			validation.ProfileDefault, validation.ProfileStrict} {
+			t.Run(filepath.Base(file)+"/"+string(p), func(t *testing.T) {
+				checkAPIParity(t, eng, file, p)
+			})
+		}
+	}
+}
+
+// corpusFiles returns the corpus documents in the directories matching
+// dir, leaving out expected/.
+func corpusFiles(t *testing.T, dir string) []string {
+	t.Helper()
+	files, err := filepath.Glob(filepath.Join(corpus, dir, "*.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, file := range files {
-		for _, p := range []validation.Profile{validation.ProfileBasic,
-			validation.ProfileDefault, validation.ProfileStrict} {
-			if filepath.Base(filepath.Dir(file)) == "expected" {
-				continue
-			}
-			t.Run(filepath.Base(file)+"/"+string(p), func(t *testing.T) {
-				data, err := os.ReadFile(file)
-				if err != nil {
-					t.Fatal(err)
-				}
-				rep, pkgErr := eng.Validate(context.Background(), data,
-					validation.Options{Profile: p})
-				stdout, _, _ := runCmd(t, "", true, "validate",
-					"--format", "json", "--profile", string(p), file)
-				var env envelope
-				if err := json.Unmarshal([]byte(stdout), &env); err != nil {
-					t.Fatal(err)
-				}
-				if pkgErr != nil {
-					if env.Status != statusOperational || env.Valid {
-						t.Errorf("package error %v, CLI status %q", pkgErr, env.Status)
-					}
-					return
-				}
-				if env.Valid != rep.Conforms || env.Complete != rep.Complete ||
-					env.Counts.Error != rep.Counts.Errors ||
-					env.Report.InputSHA256 != rep.InputSHA256 {
-					t.Errorf("CLI %+v disagrees with package %+v", env, rep)
-				}
-				if env.Diagnostics == nil || len(*env.Diagnostics) != len(rep.Diagnostics) {
-					t.Fatalf("CLI diagnostics %v, package %v", env.Diagnostics, rep.Diagnostics)
-				}
-				for i, d := range *env.Diagnostics {
-					a := rep.Diagnostics[i]
-					if d.Code != a.Code || d.Pointer != a.Pointer || d.Message != a.Message {
-						t.Errorf("diagnostic %d: CLI %+v, package %+v", i, d, a)
-					}
-				}
-			})
+	return slices.DeleteFunc(files, func(f string) bool {
+		return filepath.Base(filepath.Dir(f)) == "expected"
+	})
+}
+
+// checkAPIParity validates file under profile p through the package
+// and the json output and compares the results.
+func checkAPIParity(t *testing.T, eng *validation.Engine, file string, p validation.Profile) {
+	t.Helper()
+	data, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rep, pkgErr := eng.Validate(context.Background(), data,
+		validation.Options{Profile: p})
+	stdout, _, _ := runCmd(t, "", true, "validate",
+		"--format", "json", "--profile", string(p), file)
+	var env envelope
+	if err := json.Unmarshal([]byte(stdout), &env); err != nil {
+		t.Fatal(err)
+	}
+	if pkgErr != nil {
+		if env.Status != statusOperational || env.Valid {
+			t.Errorf("package error %v, CLI status %q", pkgErr, env.Status)
+		}
+		return
+	}
+	if env.Valid != rep.Conforms || env.Complete != rep.Complete ||
+		env.Counts.Error != rep.Counts.Errors ||
+		env.Report.InputSHA256 != rep.InputSHA256 {
+		t.Errorf("CLI %+v disagrees with package %+v", env, rep)
+	}
+	if env.Diagnostics == nil || len(*env.Diagnostics) != len(rep.Diagnostics) {
+		t.Fatalf("CLI diagnostics %v, package %v", env.Diagnostics, rep.Diagnostics)
+	}
+	for i, d := range *env.Diagnostics {
+		a := rep.Diagnostics[i]
+		if d.Code != a.Code || d.Pointer != a.Pointer || d.Message != a.Message {
+			t.Errorf("diagnostic %d: CLI %+v, package %+v", i, d, a)
 		}
 	}
 }
@@ -318,11 +332,7 @@ func TestDiagnosticsLocated(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	files, err := filepath.Glob(filepath.Join(corpus, "invalid-*", "*.json"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, file := range files {
+	for _, file := range corpusFiles(t, "invalid-*") {
 		data, err := os.ReadFile(file)
 		if err != nil {
 			t.Fatal(err)
@@ -332,16 +342,27 @@ func TestDiagnosticsLocated(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%s: %v", file, err)
 		}
-		for _, d := range rep.Diagnostics {
-			ptrs := []string{d.Pointer}
-			for _, r := range d.Related {
-				ptrs = append(ptrs, r.Pointer)
-			}
-			for _, p := range ptrs {
-				if _, ok := location.Offset(data, p); !ok {
-					t.Errorf("%s: %s pointer %q not located", file, d.Code, p)
-				}
+		for _, p := range reportPointers(rep) {
+			if _, ok := location.Offset(data, p.pointer); !ok {
+				t.Errorf("%s: %s pointer %q not located", file, p.code, p.pointer)
 			}
 		}
 	}
+}
+
+// codePointer is one location a report names and the code of its
+// diagnostic.
+type codePointer struct{ code, pointer string }
+
+// reportPointers lists the pointer and related pointers of every
+// diagnostic in rep.
+func reportPointers(rep validation.Report) []codePointer {
+	var out []codePointer
+	for _, d := range rep.Diagnostics {
+		out = append(out, codePointer{d.Code, d.Pointer})
+		for _, r := range d.Related {
+			out = append(out, codePointer{d.Code, r.Pointer})
+		}
+	}
+	return out
 }
