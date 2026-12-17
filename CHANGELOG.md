@@ -55,7 +55,9 @@ documents (excluding links, code examples and tables), we adhere to:
   core schema, `https://osirisjson.org/schema/vMAJOR.MINOR/osiris.schema.json`,
   is V-DOC-006, and only such an identifier takes part in version
   routing; any other string is ignored and the declared `version`
-  routes. `$schema` stays optional and is never fetched.
+  routes. MAJOR and MINOR in the identifier have no leading zeros, so
+  `v01.0` or `v1.00` is V-DOC-006 too. `$schema` stays optional and is
+  never fetched.
 - A JSON object holding none of `version`, `metadata` and `topology` is
   reported as V-DOC-002 with the message `expected an OSIRIS JSON
   document containing "version", "metadata" and "topology"`.

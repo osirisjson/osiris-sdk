@@ -64,9 +64,10 @@ const bundledSchemaMinor = 0
 var (
 	semverPattern = regexp.MustCompile(`^([0-9]+)\.([0-9]+)\.([0-9]+)$`)
 	// osirisSchemaURI matches the identifier of a published OSIRIS
-	// JSON core schema and captures its MAJOR.MINOR.
+	// JSON core schema and captures its MAJOR.MINOR. Version numbers
+	// have no leading zeros, so "v01.0" and "v1.00" do not match.
 	osirisSchemaURI = regexp.MustCompile(
-		`^https://osirisjson\.org/schema/v([0-9]+\.[0-9]+)/osiris\.schema\.json$`)
+		`^https://osirisjson\.org/schema/v((?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*))/osiris\.schema\.json$`)
 )
 
 // documentMembers are the required top-level members of an OSIRIS
