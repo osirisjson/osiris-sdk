@@ -152,35 +152,58 @@ func (e *evaluator) evalAssertions(n *node, v any, record bool) bool {
 	}
 	switch x := v.(type) {
 	case string:
-		if n.hasMinLength && utf8.RuneCountInString(x) < n.minLength {
-			ok = false
-			e.fail(record, loc(n.loc, "minLength"), "minLength",
-				strconv.Itoa(n.minLength))
-		}
-		if n.pattern != nil && !n.pattern.MatchString(x) {
-			ok = false
-			e.fail(record, loc(n.loc, "pattern"), "pattern", n.patternSrc)
-		}
-		if n.format != "" && !checkFormat(n.format, x) {
-			ok = false
-			e.fail(record, loc(n.loc, "format"), "format", n.format)
-		}
+		ok = e.evalString(n, x, record) && ok
 	case []any:
-		if n.hasMinItems && len(x) < n.minItems {
-			ok = false
-			e.fail(record, loc(n.loc, "minItems"), "minItems",
-				strconv.Itoa(n.minItems))
-		}
-		if n.uniqueItems && !unique(x) {
-			ok = false
-			e.fail(record, loc(n.loc, "uniqueItems"), "uniqueItems", "")
-		}
+		ok = e.evalArray(n, x, record) && ok
 	case map[string]any:
-		for _, name := range n.required {
-			if _, has := x[name]; !has {
-				ok = false
-				e.fail(record, loc(n.loc, "required"), "required", name)
-			}
+		ok = e.evalRequired(n, x, record) && ok
+	}
+	return ok
+}
+
+// evalString applies the string assertions minLength, pattern and
+// format.
+func (e *evaluator) evalString(n *node, x string, record bool) bool {
+	ok := true
+	if n.hasMinLength && utf8.RuneCountInString(x) < n.minLength {
+		ok = false
+		e.fail(record, loc(n.loc, "minLength"), "minLength",
+			strconv.Itoa(n.minLength))
+	}
+	if n.pattern != nil && !n.pattern.MatchString(x) {
+		ok = false
+		e.fail(record, loc(n.loc, "pattern"), "pattern", n.patternSrc)
+	}
+	if n.format != "" && !checkFormat(n.format, x) {
+		ok = false
+		e.fail(record, loc(n.loc, "format"), "format", n.format)
+	}
+	return ok
+}
+
+// evalArray applies the array assertions minItems and uniqueItems.
+func (e *evaluator) evalArray(n *node, x []any, record bool) bool {
+	ok := true
+	if n.hasMinItems && len(x) < n.minItems {
+		ok = false
+		e.fail(record, loc(n.loc, "minItems"), "minItems",
+			strconv.Itoa(n.minItems))
+	}
+	if n.uniqueItems && !unique(x) {
+		ok = false
+		e.fail(record, loc(n.loc, "uniqueItems"), "uniqueItems", "")
+	}
+	return ok
+}
+
+// evalRequired reports one failure per required property missing from
+// x.
+func (e *evaluator) evalRequired(n *node, x map[string]any, record bool) bool {
+	ok := true
+	for _, name := range n.required {
+		if _, has := x[name]; !has {
+			ok = false
+			e.fail(record, loc(n.loc, "required"), "required", name)
 		}
 	}
 	return ok
@@ -191,26 +214,41 @@ func (e *evaluator) evalApplicators(n *node, v any, record bool) bool {
 	for _, sub := range n.allOf {
 		ok = e.eval(sub, v, record) && ok
 	}
-	if n.ifN != nil {
-		if e.eval(n.ifN, v, false) {
-			if n.thenN != nil {
-				ok = e.eval(n.thenN, v, record) && ok
-			}
-		} else if n.elseN != nil {
-			ok = e.eval(n.elseN, v, record) && ok
-		}
-	}
+	ok = e.evalConditional(n, v, record) && ok
 	switch x := v.(type) {
 	case map[string]any:
 		ok = e.evalObject(n, x, record) && ok
 	case []any:
-		if n.items != nil {
-			for i, item := range x {
-				e.path = append(e.path, strconv.Itoa(i))
-				ok = e.eval(n.items, item, record) && ok
-				e.path = e.path[:len(e.path)-1]
-			}
-		}
+		ok = e.evalItems(n, x, record) && ok
+	}
+	return ok
+}
+
+// evalConditional applies if, then and else. The if outcome itself is
+// never recorded.
+func (e *evaluator) evalConditional(n *node, v any, record bool) bool {
+	if n.ifN == nil {
+		return true
+	}
+	branch := n.elseN
+	if e.eval(n.ifN, v, false) {
+		branch = n.thenN
+	}
+	if branch == nil {
+		return true
+	}
+	return e.eval(branch, v, record)
+}
+
+func (e *evaluator) evalItems(n *node, x []any, record bool) bool {
+	if n.items == nil {
+		return true
+	}
+	ok := true
+	for i, item := range x {
+		e.path = append(e.path, strconv.Itoa(i))
+		ok = e.eval(n.items, item, record) && ok
+		e.path = e.path[:len(e.path)-1]
 	}
 	return ok
 }

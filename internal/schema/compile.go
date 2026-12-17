@@ -190,111 +190,166 @@ func (c *compiler) compileObject(n *node, s map[string]any, isRoot bool) error {
 	}
 	sort.Strings(keys)
 	for _, k := range keys {
-		v := s[k]
-		kloc := loc(n.loc, k)
-		var err error
-		switch k {
-		case "$schema", "$id":
-			if !isRoot {
-				err = fmt.Errorf("%w: %s below the root", ErrUnsupported, k)
-			}
-		case "$defs":
-			err = c.compileMap(v, kloc, func(string, *node) {})
-		case "$ref":
-			r, ok := v.(string)
-			if !ok {
-				err = badKeyword(k, kloc)
-				break
-			}
-			n.ref = r
-			c.refs = append(c.refs, n)
-		case "type":
-			n.types, err = typesOf(v, kloc)
-		case "enum":
-			arr, ok := v.([]any)
-			if !ok {
-				err = badKeyword(k, kloc)
-			}
-			n.enum = arr
-		case "const":
-			n.hasConst, n.constVal = true, v
-		case "minLength":
-			n.minLength, err = nonNegInt(v, k, kloc)
-			n.hasMinLength = true
-		case "minItems":
-			n.minItems, err = nonNegInt(v, k, kloc)
-			n.hasMinItems = true
-		case "pattern":
-			src, ok := v.(string)
-			if !ok {
-				err = badKeyword(k, kloc)
-				break
-			}
-			n.patternSrc = src
-			n.pattern, err = regexp.Compile(src)
-			if err != nil {
-				err = fmt.Errorf("%w: pattern at %q is not RE2 compatible",
-					ErrUnsupported, displayLoc(kloc))
-			}
-		case "format":
-			f, ok := v.(string)
-			if !ok {
-				err = badKeyword(k, kloc)
-			} else if !supportedFormats[f] {
-				err = fmt.Errorf("%w: format %q", ErrUnsupported, f)
-			}
-			n.format = f
-		case "uniqueItems":
-			b, ok := v.(bool)
-			if !ok {
-				err = badKeyword(k, kloc)
-			}
-			n.uniqueItems = b
-		case "required":
-			n.required, err = stringSet(v, k, kloc)
-		case "properties":
-			n.properties = make(map[string]*node)
-			err = c.compileMap(v, kloc, func(name string, sub *node) {
-				n.properties[name] = sub
-				n.propNames = append(n.propNames, name)
-			})
-			sort.Strings(n.propNames)
-		case "additionalProperties":
-			n.additional, err = c.compile(v, kloc, false)
-		case "items":
-			n.items, err = c.compile(v, kloc, false)
-		case "propertyNames":
-			n.propertyNames, err = c.compile(v, kloc, false)
-		case "allOf":
-			arr, ok := v.([]any)
-			if !ok || len(arr) == 0 {
-				err = badKeyword(k, kloc)
-				break
-			}
-			for i, sub := range arr {
-				var sn *node
-				sn, err = c.compile(sub, loc(kloc, fmt.Sprint(i)), false)
-				if err != nil {
-					break
-				}
-				n.allOf = append(n.allOf, sn)
-			}
-		case "if":
-			n.ifN, err = c.compile(v, kloc, false)
-		case "then":
-			n.thenN, err = c.compile(v, kloc, false)
-		case "else":
-			n.elseN, err = c.compile(v, kloc, false)
-		default:
-			if !annotationKeywords[k] {
-				err = fmt.Errorf("%w: keyword %q at %q",
-					ErrUnsupported, k, displayLoc(n.loc))
-			}
-		}
-		if err != nil {
+		if err := c.compileKeyword(n, k, s[k], isRoot); err != nil {
 			return err
 		}
 	}
+	return nil
+}
+
+// compileKeyword compiles keyword k with value v into n. Core keywords
+// and applicators are handled here, assertions in [compileAssertion].
+func (c *compiler) compileKeyword(n *node, k string, v any, isRoot bool) error {
+	kloc := loc(n.loc, k)
+	switch k {
+	case "$schema", "$id":
+		if !isRoot {
+			return fmt.Errorf("%w: %s below the root", ErrUnsupported, k)
+		}
+		return nil
+	case "$defs":
+		return c.compileMap(v, kloc, discardNode)
+	case "$ref":
+		r, ok := v.(string)
+		if !ok {
+			return badKeyword(k, kloc)
+		}
+		n.ref = r
+		c.refs = append(c.refs, n)
+		return nil
+	case "properties":
+		return c.compileProperties(n, v, kloc)
+	case "allOf":
+		return c.compileAllOf(n, v, kloc)
+	case "additionalProperties", "items", "propertyNames",
+		"if", "then", "else":
+		return c.compileSubschema(n, k, v, kloc)
+	}
+	if annotationKeywords[k] {
+		return nil
+	}
+	return compileAssertion(n, k, v, kloc)
+}
+
+// discardNode is the add callback for $defs: definitions are compiled
+// for error checking and reached later through $ref, so nothing links
+// them to the parent node.
+func discardNode(string, *node) {
+	// Intentionally empty, see the doc comment.
+}
+
+// compileSubschema compiles an applicator keyword whose value is a
+// single schema.
+func (c *compiler) compileSubschema(n *node, k string, v any, kloc string) error {
+	sub, err := c.compile(v, kloc, false)
+	if err != nil {
+		return err
+	}
+	switch k {
+	case "additionalProperties":
+		n.additional = sub
+	case "items":
+		n.items = sub
+	case "propertyNames":
+		n.propertyNames = sub
+	case "if":
+		n.ifN = sub
+	case "then":
+		n.thenN = sub
+	case "else":
+		n.elseN = sub
+	}
+	return nil
+}
+
+func (c *compiler) compileProperties(n *node, v any, kloc string) error {
+	n.properties = make(map[string]*node)
+	err := c.compileMap(v, kloc, func(name string, sub *node) {
+		n.properties[name] = sub
+		n.propNames = append(n.propNames, name)
+	})
+	sort.Strings(n.propNames)
+	return err
+}
+
+func (c *compiler) compileAllOf(n *node, v any, kloc string) error {
+	arr, ok := v.([]any)
+	if !ok || len(arr) == 0 {
+		return badKeyword("allOf", kloc)
+	}
+	for i, sub := range arr {
+		sn, err := c.compile(sub, loc(kloc, fmt.Sprint(i)), false)
+		if err != nil {
+			return err
+		}
+		n.allOf = append(n.allOf, sn)
+	}
+	return nil
+}
+
+// compileAssertion compiles an assertion keyword into n and rejects any
+// keyword outside the supported subset.
+func compileAssertion(n *node, k string, v any, kloc string) error {
+	var err error
+	switch k {
+	case "type":
+		n.types, err = typesOf(v, kloc)
+	case "enum":
+		arr, ok := v.([]any)
+		if !ok {
+			return badKeyword(k, kloc)
+		}
+		n.enum = arr
+	case "const":
+		n.hasConst, n.constVal = true, v
+	case "minLength":
+		n.minLength, err = nonNegInt(v, k, kloc)
+		n.hasMinLength = true
+	case "minItems":
+		n.minItems, err = nonNegInt(v, k, kloc)
+		n.hasMinItems = true
+	case "pattern":
+		err = compilePattern(n, v, kloc)
+	case "format":
+		err = compileFormat(n, v, kloc)
+	case "uniqueItems":
+		b, ok := v.(bool)
+		if !ok {
+			return badKeyword(k, kloc)
+		}
+		n.uniqueItems = b
+	case "required":
+		n.required, err = stringSet(v, k, kloc)
+	default:
+		err = fmt.Errorf("%w: keyword %q at %q",
+			ErrUnsupported, k, displayLoc(n.loc))
+	}
+	return err
+}
+
+func compilePattern(n *node, v any, kloc string) error {
+	src, ok := v.(string)
+	if !ok {
+		return badKeyword("pattern", kloc)
+	}
+	re, err := regexp.Compile(src)
+	if err != nil {
+		return fmt.Errorf("%w: pattern at %q is not RE2 compatible",
+			ErrUnsupported, displayLoc(kloc))
+	}
+	n.patternSrc, n.pattern = src, re
+	return nil
+}
+
+func compileFormat(n *node, v any, kloc string) error {
+	f, ok := v.(string)
+	if !ok {
+		return badKeyword("format", kloc)
+	}
+	if !supportedFormats[f] {
+		return fmt.Errorf("%w: format %q", ErrUnsupported, f)
+	}
+	n.format = f
 	return nil
 }
 
