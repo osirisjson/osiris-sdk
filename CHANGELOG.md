@@ -31,6 +31,19 @@ documents (excluding links, code examples and tables), we adhere to:
 - An empty resource, connection or group `type` is V-RES-004,
   V-CONN-006 or V-GRP-004 instead of V-TYPE-006; other naming pattern
   failures stay V-TYPE-006.
+- A resource provider without `name` is V-PROV-001, an empty provider
+  name V-PROV-002 and any other name that fails the provider name
+  pattern V-PROV-003; all three were reported as V-RES-001. V-PROV-003
+  moves from registry stage 2 to stage 1, where the schema enforces it,
+  and the diagnostic registry digest changes accordingly.
+- The V-TYPE-006 description now quotes the patterns the v1.0 schema
+  applies: one for resource and group types, which need two or more
+  segments, and one for connection types, which need one or more. It
+  quoted a pattern the schema does not use. The diagnostic registry
+  digest changes accordingly.
+- Pattern failure messages print the pattern as written in the schema,
+  `value does not match pattern ^[a-z0-9]+(?:\.[a-z0-9]+)+$`, instead
+  of a Go-quoted string that doubled every backslash.
 
 ### Added
 

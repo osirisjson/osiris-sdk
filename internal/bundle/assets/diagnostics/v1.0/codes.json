@@ -299,7 +299,7 @@
     },
     {
       "code": "V-PROV-003",
-      "stage": 2,
+      "stage": 1,
       "defaultSeverity": "error",
       "title": "Invalid provider name format",
       "description": "Provider name MUST match ^[a-z0-9]+(\\.[a-z0-9]+)*$ (lowercase letters, digits, dots).",
@@ -837,7 +837,7 @@
       "stage": 1,
       "defaultSeverity": "error",
       "title": "Type does not match required pattern",
-      "description": "Type strings MUST match ^[a-z][a-z0-9]*(\\.[a-z][a-z0-9]*)+$.",
+      "description": "Resource and group types MUST match ^[a-z0-9]+(?:\\.[a-z0-9]+)+$; connection types MUST match ^[a-z0-9]+(?:\\.[a-z0-9]+)*$.",
       "specUrl": "https://osirisjson.org/en/specification#9-validation",
       "specRef": "OSIRIS-1.0.0 chapter 9.3.4",
       "tags": [

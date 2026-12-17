@@ -17,7 +17,9 @@
 //     fallbacks. A "$schema" member that is not a URI string is
 //     V-DOC-006. An empty resource, connection or group type is
 //     V-RES-004, V-CONN-006 or V-GRP-004; any other type that fails
-//     the naming pattern is V-TYPE-006.
+//     the naming pattern is V-TYPE-006. A resource provider without
+//     "name" is V-PROV-001, an empty name V-PROV-002 and any other name
+//     that fails the provider name pattern V-PROV-003.
 //
 // Every code emitted here must exist, undeprecated, in the embedded
 // diagnostic registry; [New] checks this through level1Codes.
@@ -35,19 +37,18 @@ import (
 // level1Codes lists every code Level 1 can emit, including the
 // V-DIAG-001 output cap notice.
 var level1Codes = []string{
-	"V-DOC-001", "V-DOC-002", "V-DOC-003", "V-DOC-004", "V-DOC-005",
-	"V-DOC-006",
-	"V-META-001", "V-META-002",
-	"V-TPGY-001", "V-TPGY-002", "V-TPGY-003", "V-TPGY-004",
-	"V-RES-001", "V-RES-004", "V-RES-007",
-	"V-CONN-001", "V-CONN-006",
-	"V-GRP-001", "V-GRP-004", "V-GRP-006", "V-GRP-008",
-	"V-TYPE-006",
+	codeDocNotObject, codeDocMissingField, codeDocVersionFormat,
+	codeDocUnsupportedMajor, codeDocNewerMinor, codeDocSchemaValue,
+	codeMetaInvalid, codeMetaTimestamp,
+	codeTopologyMissing, codeResourcesNotArray, codeConnectionsNotArray,
+	codeGroupsNotArray,
+	codeResourceFields, codeResourceTypeEmpty, codeResourceProvider,
+	codeProviderMissingName, codeProviderEmptyName, codeProviderNameFormat,
+	codeConnectionFields, codeConnectionTypeEmpty,
+	codeGroupFields, codeGroupTypeEmpty, codeGroupMembers, codeGroupChildren,
+	codeTypePattern,
 	codeOutputCapped,
 }
-
-// codeOutputCapped notes that the diagnostic list was capped.
-const codeOutputCapped = "V-DIAG-001"
 
 // bundledSchemaMinor is the newest bundled schema MINOR for MAJOR 1.
 const bundledSchemaMinor = 0
@@ -64,22 +65,22 @@ var (
 func (e *Engine) level1Guards(doc any, hint string) (diags []Diagnostic, run bool) {
 	obj, ok := doc.(map[string]any)
 	if !ok {
-		return []Diagnostic{e.diagnostic("V-DOC-001", "",
+		return []Diagnostic{e.diagnostic(codeDocNotObject, "",
 			"document must be a JSON object")}, false
 	}
 	raw, ok := obj["version"]
 	if !ok {
-		return []Diagnostic{e.diagnostic("V-DOC-002", "",
+		return []Diagnostic{e.diagnostic(codeDocMissingField, "",
 			`missing required top-level property "version"`)}, false
 	}
 	version, ok := raw.(string)
 	if !ok {
-		return []Diagnostic{e.diagnostic("V-DOC-003", "/version",
+		return []Diagnostic{e.diagnostic(codeDocVersionFormat, pointerVersion,
 			`"version" must be a string`)}, false
 	}
 	declared := semverPattern.FindStringSubmatch(version)
 	if declared == nil {
-		return []Diagnostic{e.diagnostic("V-DOC-003", "/version",
+		return []Diagnostic{e.diagnostic(codeDocVersionFormat, pointerVersion,
 			`"version" must follow SemVer MAJOR.MINOR.PATCH`)}, false
 	}
 	// A schema hint selects the schema but never hides the declared
@@ -102,7 +103,7 @@ func (e *Engine) level1Guards(doc any, hint string) (diags []Diagnostic, run boo
 		return []Diagnostic{e.unsupportedMajor()}, false
 	}
 	if newerMinor(m[2], bundledSchemaMinor) {
-		diags = append(diags, e.diagnostic("V-DOC-005", "/version",
+		diags = append(diags, e.diagnostic(codeDocNewerMinor, pointerVersion,
 			"document minor version is newer than the supported 1.0; "+
 				"validated with the 1.0 schema as a fallback, so fields "+
 				"introduced later are not checked"))
@@ -113,7 +114,7 @@ func (e *Engine) level1Guards(doc any, hint string) (diags []Diagnostic, run boo
 // unsupportedMajor is the V-DOC-004 error for a declared or selected
 // major version other than 1.
 func (e *Engine) unsupportedMajor() Diagnostic {
-	return e.diagnostic("V-DOC-004", "/version",
+	return e.diagnostic(codeDocUnsupportedMajor, pointerVersion,
 		"unsupported OSIRIS JSON major version; this validator "+
 			"supports major version 1")
 }
@@ -136,6 +137,7 @@ var (
 	resourcePattern   = regexp.MustCompile(`^/topology/resources/[0-9]+$`)
 	resourceType      = regexp.MustCompile(`^/topology/resources/[0-9]+/type$`)
 	resourceProvider  = regexp.MustCompile(`^/topology/resources/[0-9]+/provider$`)
+	providerName      = regexp.MustCompile(`^/topology/resources/[0-9]+/provider/name$`)
 	connectionPattern = regexp.MustCompile(`^/topology/connections/[0-9]+$`)
 	connectionType    = regexp.MustCompile(`^/topology/connections/[0-9]+/type$`)
 	groupPattern      = regexp.MustCompile(`^/topology/groups/[0-9]+$`)
@@ -145,67 +147,135 @@ var (
 )
 
 // classifySchemaError assigns the V-* code for one schema error. The
-// first matching rule wins, path prefixes act as fallbacks. empty
+// first matching rule wins: document rules, then rules for one
+// resource, connection or group, then path prefix fallbacks. empty
 // reports whether the failing value is the empty string.
 func classifySchemaError(e schema.Error, empty bool) string {
+	if code := classifyDocument(e); code != "" {
+		return code
+	}
+	if code := classifyItem(e, empty); code != "" {
+		return code
+	}
+	for _, f := range prefixFallbacks {
+		if strings.HasPrefix(e.InstanceLocation, f.prefix) {
+			return f.code
+		}
+	}
+	return codeDocMissingField
+}
+
+// prefixFallbacks code any schema error no specific rule matched by
+// the longest matching path prefix, listed first.
+var prefixFallbacks = []struct{ prefix, code string }{
+	{"/topology/resources", codeResourceFields},
+	{"/topology/connections", codeConnectionFields},
+	{"/topology/groups", codeGroupFields},
+	{"/topology", codeTopologyMissing},
+	{"/metadata", codeMetaInvalid},
+}
+
+// topologyArrayCodes code a topology member that is not an array.
+var topologyArrayCodes = map[string]string{
+	"/topology/resources":   codeResourcesNotArray,
+	"/topology/connections": codeConnectionsNotArray,
+	"/topology/groups":      codeGroupsNotArray,
+}
+
+// classifyDocument codes errors on the root, "version", "$schema",
+// "metadata" and "topology" members. It returns "" when no rule
+// matches.
+func classifyDocument(e schema.Error) string {
 	p, kw := e.InstanceLocation, e.Keyword
-	isType := resourceType.MatchString(p) ||
-		connectionType.MatchString(p) || groupType.MatchString(p)
-	switch {
-	case (p == "" || p == "/") && kw == "required":
-		return "V-DOC-002"
-	case p == "/version":
+	switch p {
+	case "", "/":
+		if kw == "required" {
+			return codeDocMissingField
+		}
+	case pointerVersion:
 		// The guards accepted a MAJOR.MINOR.PATCH string with major 1,
 		// so a schema failure here is an unsupported version string.
-		return "V-DOC-004"
-	case p == "/$schema":
-		return "V-DOC-006"
-	case p == "/metadata" && kw == "required" && e.Detail == "timestamp":
-		return "V-META-001"
-	case p == "/metadata/timestamp" && (kw == "format" || kw == "pattern"):
-		return "V-META-002"
-	case p == "/metadata/timestamp" && kw == "type":
-		return "V-META-001"
-	case p == "/topology" && kw == "required" && e.Detail == "resources":
-		return "V-TPGY-001"
-	case p == "/topology/resources" && kw == "type":
-		return "V-TPGY-002"
-	case p == "/topology/connections" && kw == "type":
-		return "V-TPGY-003"
-	case p == "/topology/groups" && kw == "type":
-		return "V-TPGY-004"
-	case resourceType.MatchString(p) && kw == "pattern" && empty:
-		return "V-RES-004"
-	case connectionType.MatchString(p) && kw == "pattern" && empty:
-		return "V-CONN-006"
-	case groupType.MatchString(p) && kw == "pattern" && empty:
-		return "V-GRP-004"
-	case isType && kw == "pattern":
-		return "V-TYPE-006"
-	case resourcePattern.MatchString(p) && kw == "required":
-		return "V-RES-001"
-	case resourceProvider.MatchString(p) && kw == "type":
-		return "V-RES-007"
-	case connectionPattern.MatchString(p) && kw == "required":
-		return "V-CONN-001"
-	case groupPattern.MatchString(p) && kw == "required":
-		return "V-GRP-001"
-	case groupMembers.MatchString(p) && kw == "type":
-		return "V-GRP-006"
-	case groupChildren.MatchString(p) && kw == "type":
-		return "V-GRP-008"
-	case strings.HasPrefix(p, "/topology/resources"):
-		return "V-RES-001"
-	case strings.HasPrefix(p, "/topology/connections"):
-		return "V-CONN-001"
-	case strings.HasPrefix(p, "/topology/groups"):
-		return "V-GRP-001"
-	case strings.HasPrefix(p, "/topology"):
-		return "V-TPGY-001"
-	case strings.HasPrefix(p, "/metadata"):
-		return "V-META-001"
+		return codeDocUnsupportedMajor
+	case "/$schema":
+		return codeDocSchemaValue
+	case "/metadata/timestamp":
+		if kw == "format" || kw == "pattern" {
+			return codeMetaTimestamp
+		}
+		return codeMetaInvalid
+	case "/topology":
+		if kw == "required" && e.Detail == "resources" {
+			return codeTopologyMissing
+		}
 	}
-	return "V-DOC-002"
+	if code, ok := topologyArrayCodes[p]; ok && kw == "type" {
+		return code
+	}
+	return ""
+}
+
+// classifyItem codes errors on one resource, connection or group. It
+// returns "" when no rule matches.
+func classifyItem(e schema.Error, empty bool) string {
+	p := e.InstanceLocation
+	switch e.Keyword {
+	case "pattern":
+		if providerName.MatchString(p) {
+			return classifyProviderName(empty)
+		}
+		return classifyType(p, empty)
+	case "required":
+		switch {
+		case resourceProvider.MatchString(p) && e.Detail == "name":
+			return codeProviderMissingName
+		case resourcePattern.MatchString(p):
+			return codeResourceFields
+		case connectionPattern.MatchString(p):
+			return codeConnectionFields
+		case groupPattern.MatchString(p):
+			return codeGroupFields
+		}
+	case "type":
+		switch {
+		case resourceProvider.MatchString(p):
+			return codeResourceProvider
+		case groupMembers.MatchString(p):
+			return codeGroupMembers
+		case groupChildren.MatchString(p):
+			return codeGroupChildren
+		}
+	}
+	return ""
+}
+
+// classifyProviderName codes a pattern failure on a resource
+// provider name: V-PROV-002 when it is empty, V-PROV-003 otherwise.
+func classifyProviderName(empty bool) string {
+	if empty {
+		return codeProviderEmptyName
+	}
+	return codeProviderNameFormat
+}
+
+// classifyType codes a pattern failure on a resource, connection or
+// group type: the empty type has a code per kind, any other value is
+// V-TYPE-006. It returns "" for other locations.
+func classifyType(p string, empty bool) string {
+	var emptyCode string
+	switch {
+	case resourceType.MatchString(p):
+		emptyCode = codeResourceTypeEmpty
+	case connectionType.MatchString(p):
+		emptyCode = codeConnectionTypeEmpty
+	case groupType.MatchString(p):
+		emptyCode = codeGroupTypeEmpty
+	default:
+		return ""
+	}
+	if empty {
+		return emptyCode
+	}
+	return codeTypePattern
 }
 
 // isEmptyString reports whether the RFC 6901 JSON Pointer resolves to

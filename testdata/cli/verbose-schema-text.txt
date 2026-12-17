@@ -8,7 +8,7 @@ testdata/conformance/v1.0/invalid-schema/bad-timestamp.json: invalid, 2 errors
     > 3 |   "metadata": { "timestamp": "sometime last tuesday" },
       4 |   "topology": { "resources": [] }
   error V-META-002 Invalid metadata.timestamp format
-    /metadata/timestamp: value does not match pattern "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+    /metadata/timestamp: value does not match pattern ^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$
     --> testdata/conformance/v1.0/invalid-schema/bad-timestamp.json:3:30
       2 |   "version": "1.0.0",
     > 3 |   "metadata": { "timestamp": "sometime last tuesday" },
