@@ -14,9 +14,9 @@ that a correct validator MUST accept unchanged.
 
 | Directory | Contract |
 |---|---|
-| `valid/` | Conforms under the `basic` and `default` profiles. |
+| `valid/` | Conforms under the `basic`, `default` and `strict` profiles. |
 | `invalid-schema/` | Fails Level 1 (document guards, version routing or the JSON Schema) under every profile. |
-| `invalid-graph/` | Passes Level 1 but fails Level 2 (ids and references), so it conforms under `basic` only. |
+| `invalid-graph/` | Passes Level 1 but fails Level 2 (ids and references), so it conforms under `basic` only. `strict` reaches the `default` outcome. |
 | `malformed/` | Not exactly one well-formed JSON value; refused before validation runs. |
 | `expected/` | `outcomes.json`: the verdict and the ordered diagnostic codes and JSON Pointers per document and profile. |
 
@@ -38,13 +38,16 @@ that a correct validator MUST accept unchanged.
 | `custom-provider-no-namespace.json` | V-RES-001 once, at the provider object |
 | `empty-type.json` | V-CONN-006, V-GRP-004 and V-RES-004 for empty types |
 | `extension-bad-key.json` | V-EXT-001 at the offending extension member |
+| `extension-empty-key.json` | V-EXT-001 for an empty extension namespace key on a connection, a group and a resource |
 | `extension-namespace.json` | V-EXT-002 for a connection and a group namespace with the `osiris.` prefix but a malformed remainder, V-EXT-001 for a resource key containing `/` |
 | `missing-version.json` | V-DOC-002 |
+| `not-osiris-document.json` | V-DOC-002 at the root pointer `""` for a JSON object holding none of `version`, `metadata` and `topology` |
 | `provider-name.json` | V-PROV-001, V-PROV-002 and V-PROV-003 for a missing, empty and uppercase provider name |
 | `provider-namespace-misuse.json` | V-RES-001 |
 | `root-not-object.json` | V-DOC-001 at the root pointer `""` |
 | `schema-hint-hides-major.json` | V-DOC-004: declares `2.0.0` while `$schema` names v1.0 |
 | `schema-not-uri.json` | V-DOC-006 |
+| `schema-unrelated.json` | V-DOC-006: an otherwise valid document whose `$schema` names an unrelated schema |
 | `several-errors.json` | V-META-002, V-CONN-001, V-GRP-006 and V-TYPE-006 in pointer order |
 | `type-pattern.json` | V-TYPE-006 for a resource, a connection and a group type |
 | `wrong-major-semver.json` | V-DOC-004 |

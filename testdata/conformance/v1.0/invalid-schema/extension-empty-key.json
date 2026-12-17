@@ -1,0 +1,56 @@
+{
+  "$schema": "https://osirisjson.org/schema/v1.0/osiris.schema.json",
+  "version": "1.0.0",
+  "metadata": {
+    "timestamp": "2026-02-01T09:00:00Z"
+  },
+  "topology": {
+    "resources": [
+      {
+        "id": "node-a",
+        "type": "compute.host",
+        "name": "LAB-HOST-01",
+        "provider": {
+          "name": "custom",
+          "namespace": "osiris.example.lab"
+        },
+        "extensions": {
+          "": {}
+        }
+      },
+      {
+        "id": "node-b",
+        "type": "network.switch",
+        "name": "LAB-SW-01",
+        "provider": {
+          "name": "custom",
+          "namespace": "osiris.example.lab"
+        }
+      }
+    ],
+    "connections": [
+      {
+        "id": "link-ab",
+        "type": "network",
+        "source": "node-a",
+        "target": "node-b",
+        "extensions": {
+          "": {}
+        }
+      }
+    ],
+    "groups": [
+      {
+        "id": "grp-rack",
+        "type": "logical.location.rack",
+        "members": [
+          "node-a",
+          "node-b"
+        ],
+        "extensions": {
+          "": {}
+        }
+      }
+    ]
+  }
+}

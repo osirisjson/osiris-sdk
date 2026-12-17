@@ -48,6 +48,17 @@ documents (excluding links, code examples and tables), we adhere to:
   stage 2 to stage 1, where the schema enforces them, and the V-EXT-002
   description now quotes the schema pattern. The diagnostic registry
   digest changes accordingly.
+- An empty extension namespace key is V-EXT-001 on resources,
+  connections and groups; it was reported as V-RES-001, V-CONN-001 or
+  V-GRP-001.
+- A `$schema` string that does not identify a published OSIRIS JSON
+  core schema, `https://osirisjson.org/schema/vMAJOR.MINOR/osiris.schema.json`,
+  is V-DOC-006, and only such an identifier takes part in version
+  routing; any other string is ignored and the declared `version`
+  routes. `$schema` stays optional and is never fetched.
+- A JSON object holding none of `version`, `metadata` and `topology` is
+  reported as V-DOC-002 with the message `expected an OSIRIS JSON
+  document containing "version", "metadata" and "topology"`.
 - Pattern failure messages print the pattern as written in the schema,
   `value does not match pattern ^[a-z0-9]+(?:\.[a-z0-9]+)+$`, instead
   of a Go-quoted string that doubled every backslash.

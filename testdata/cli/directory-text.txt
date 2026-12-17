@@ -21,6 +21,13 @@ testdata/conformance/v1.0/invalid-schema/empty-type.json: invalid, 3 errors
 testdata/conformance/v1.0/invalid-schema/extension-bad-key.json: invalid, 1 error
   error V-EXT-001 Invalid extension namespace prefix
     /topology/resources/0/extensions/vendor: property name is not allowed
+testdata/conformance/v1.0/invalid-schema/extension-empty-key.json: invalid, 3 errors
+  error V-EXT-001 Invalid extension namespace prefix
+    /topology/connections/0/extensions/: property name is not allowed
+  error V-EXT-001 Invalid extension namespace prefix
+    /topology/groups/0/extensions/: property name is not allowed
+  error V-EXT-001 Invalid extension namespace prefix
+    /topology/resources/0/extensions/: property name is not allowed
 testdata/conformance/v1.0/invalid-schema/extension-namespace.json: invalid, 3 errors
   error V-EXT-002 Invalid extension namespace format
     /topology/connections/0/extensions/osiris.Example: property name is not allowed
@@ -31,6 +38,9 @@ testdata/conformance/v1.0/invalid-schema/extension-namespace.json: invalid, 3 er
 testdata/conformance/v1.0/invalid-schema/missing-version.json: invalid, 1 error
   error V-DOC-002 Missing required top-level fields
     (root): missing required top-level property "version"
+testdata/conformance/v1.0/invalid-schema/not-osiris-document.json: invalid, 1 error
+  error V-DOC-002 Missing required top-level fields
+    (root): expected an OSIRIS JSON document containing "version", "metadata" and "topology"
 testdata/conformance/v1.0/invalid-schema/provider-name.json: invalid, 3 errors
   error V-PROV-001 Missing provider.name
     /topology/resources/0/provider: missing required property "name"
@@ -49,7 +59,10 @@ testdata/conformance/v1.0/invalid-schema/schema-hint-hides-major.json: invalid, 
     /version: unsupported OSIRIS JSON major version; this validator supports major version 1
 testdata/conformance/v1.0/invalid-schema/schema-not-uri.json: invalid, 1 error
   error V-DOC-006 Invalid $schema value
-    /$schema: value is not a valid uri
+    /$schema: "$schema" does not identify an OSIRIS JSON schema; expected https://osirisjson.org/schema/vMAJOR.MINOR/osiris.schema.json
+testdata/conformance/v1.0/invalid-schema/schema-unrelated.json: invalid, 1 error
+  error V-DOC-006 Invalid $schema value
+    /$schema: "$schema" does not identify an OSIRIS JSON schema; expected https://osirisjson.org/schema/vMAJOR.MINOR/osiris.schema.json
 testdata/conformance/v1.0/invalid-schema/several-errors.json: invalid, 5 errors
   error V-META-002 Invalid metadata.timestamp format
     /metadata/timestamp: value is not a valid date-time
@@ -128,7 +141,7 @@ Rules
     Resource and group types MUST match ^[a-z0-9]+(?:\.[a-z0-9]+)+$; connection types MUST match ^[a-z0-9]+(?:\.[a-z0-9]+)*$.
     OSIRIS-1.0.0 chapter 9.3.4, https://osirisjson.org/en/specification#9-validation
 
-17 inputs: 0 valid, 15 invalid, 0 no verdict, 2 not validated
+20 inputs: 0 valid, 18 invalid, 0 no verdict, 2 not validated
 -- stderr --
 testdata/conformance/v1.0/malformed/malformed-json.json: not validated: json syntax error at byte 2: malformed JSON (line 1, column 3)
 testdata/conformance/v1.0/malformed/trailing-json.json: not validated: json syntax error at byte 97: unexpected data after top-level value (line 2, column 2)

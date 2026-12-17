@@ -168,6 +168,42 @@
       ]
     }
   },
+  "invalid-schema/extension-empty-key.json": {
+    "basic": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "code": "V-EXT-001",
+          "pointer": "/topology/connections/0/extensions/"
+        },
+        {
+          "code": "V-EXT-001",
+          "pointer": "/topology/groups/0/extensions/"
+        },
+        {
+          "code": "V-EXT-001",
+          "pointer": "/topology/resources/0/extensions/"
+        }
+      ]
+    },
+    "default": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "code": "V-EXT-001",
+          "pointer": "/topology/connections/0/extensions/"
+        },
+        {
+          "code": "V-EXT-001",
+          "pointer": "/topology/groups/0/extensions/"
+        },
+        {
+          "code": "V-EXT-001",
+          "pointer": "/topology/resources/0/extensions/"
+        }
+      ]
+    }
+  },
   "invalid-schema/extension-namespace.json": {
     "basic": {
       "conforms": false,
@@ -205,6 +241,26 @@
     }
   },
   "invalid-schema/missing-version.json": {
+    "basic": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "code": "V-DOC-002",
+          "pointer": ""
+        }
+      ]
+    },
+    "default": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "code": "V-DOC-002",
+          "pointer": ""
+        }
+      ]
+    }
+  },
+  "invalid-schema/not-osiris-document.json": {
     "basic": {
       "conforms": false,
       "diagnostics": [
@@ -321,6 +377,26 @@
     }
   },
   "invalid-schema/schema-not-uri.json": {
+    "basic": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "code": "V-DOC-006",
+          "pointer": "/$schema"
+        }
+      ]
+    },
+    "default": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "code": "V-DOC-006",
+          "pointer": "/$schema"
+        }
+      ]
+    }
+  },
+  "invalid-schema/schema-unrelated.json": {
     "basic": {
       "conforms": false,
       "diagnostics": [
