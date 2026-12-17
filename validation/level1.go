@@ -19,7 +19,9 @@
 //     V-RES-004, V-CONN-006 or V-GRP-004; any other type that fails
 //     the naming pattern is V-TYPE-006. A resource provider without
 //     "name" is V-PROV-001, an empty name V-PROV-002 and any other name
-//     that fails the provider name pattern V-PROV-003.
+//     that fails the provider name pattern V-PROV-003. An extension
+//     namespace key without the "osiris." prefix is V-EXT-001; one with
+//     the prefix that fails the namespace pattern is V-EXT-002.
 //
 // Every code emitted here must exist, undeprecated, in the embedded
 // diagnostic registry; [New] checks this through level1Codes.
@@ -44,6 +46,7 @@ var level1Codes = []string{
 	codeGroupsNotArray,
 	codeResourceFields, codeResourceTypeEmpty, codeResourceProvider,
 	codeProviderMissingName, codeProviderEmptyName, codeProviderNameFormat,
+	codeExtensionPrefix, codeExtensionFormat,
 	codeConnectionFields, codeConnectionTypeEmpty,
 	codeGroupFields, codeGroupTypeEmpty, codeGroupMembers, codeGroupChildren,
 	codeTypePattern,
@@ -138,6 +141,7 @@ var (
 	resourceType      = regexp.MustCompile(`^/topology/resources/[0-9]+/type$`)
 	resourceProvider  = regexp.MustCompile(`^/topology/resources/[0-9]+/provider$`)
 	providerName      = regexp.MustCompile(`^/topology/resources/[0-9]+/provider/name$`)
+	extensionKey      = regexp.MustCompile(`^/topology/(?:resources|connections|groups)/[0-9]+/extensions/[^/]+$`)
 	connectionPattern = regexp.MustCompile(`^/topology/connections/[0-9]+$`)
 	connectionType    = regexp.MustCompile(`^/topology/connections/[0-9]+/type$`)
 	groupPattern      = regexp.MustCompile(`^/topology/groups/[0-9]+$`)
@@ -235,6 +239,10 @@ func classifyItem(e schema.Error, empty bool) string {
 		case groupPattern.MatchString(p):
 			return codeGroupFields
 		}
+	case "propertyNames":
+		if extensionKey.MatchString(p) {
+			return classifyExtensionKey(p)
+		}
 	case "type":
 		switch {
 		case resourceProvider.MatchString(p):
@@ -255,6 +263,20 @@ func classifyProviderName(empty bool) string {
 		return codeProviderEmptyName
 	}
 	return codeProviderNameFormat
+}
+
+// classifyExtensionKey codes an extension namespace key that fails the
+// namespace pattern. The schema reports both failures as one
+// propertyNames error, so the key itself, the last token of pointer p,
+// decides: without the "osiris." prefix it is V-EXT-001, with the
+// prefix but a malformed remainder V-EXT-002.
+func classifyExtensionKey(p string) string {
+	key := p[strings.LastIndexByte(p, '/')+1:]
+	key = strings.ReplaceAll(strings.ReplaceAll(key, "~1", "/"), "~0", "~")
+	if strings.HasPrefix(key, "osiris.") {
+		return codeExtensionFormat
+	}
+	return codeExtensionPrefix
 }
 
 // classifyType codes a pattern failure on a resource, connection or

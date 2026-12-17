@@ -47,6 +47,12 @@ const (
 	codeCustomType          = "V-TYPE-007"
 )
 
+// Extension codes.
+const (
+	codeExtensionPrefix = "V-EXT-001"
+	codeExtensionFormat = "V-EXT-002"
+)
+
 // Level 2 identity and reference codes.
 const (
 	codeDuplicateResource   = "V-ID-001"

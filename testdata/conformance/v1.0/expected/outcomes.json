@@ -153,7 +153,7 @@
       "conforms": false,
       "diagnostics": [
         {
-          "code": "V-RES-001",
+          "code": "V-EXT-001",
           "pointer": "/topology/resources/0/extensions/vendor"
         }
       ]
@@ -162,8 +162,44 @@
       "conforms": false,
       "diagnostics": [
         {
-          "code": "V-RES-001",
+          "code": "V-EXT-001",
           "pointer": "/topology/resources/0/extensions/vendor"
+        }
+      ]
+    }
+  },
+  "invalid-schema/extension-namespace.json": {
+    "basic": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "code": "V-EXT-002",
+          "pointer": "/topology/connections/0/extensions/osiris.Example"
+        },
+        {
+          "code": "V-EXT-002",
+          "pointer": "/topology/groups/0/extensions/osiris."
+        },
+        {
+          "code": "V-EXT-001",
+          "pointer": "/topology/resources/0/extensions/acme~1lab"
+        }
+      ]
+    },
+    "default": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "code": "V-EXT-002",
+          "pointer": "/topology/connections/0/extensions/osiris.Example"
+        },
+        {
+          "code": "V-EXT-002",
+          "pointer": "/topology/groups/0/extensions/osiris."
+        },
+        {
+          "code": "V-EXT-001",
+          "pointer": "/topology/resources/0/extensions/acme~1lab"
         }
       ]
     }

@@ -19,8 +19,15 @@ testdata/conformance/v1.0/invalid-schema/empty-type.json: invalid, 3 errors
   error V-RES-004 Resource type is empty
     /topology/resources/0/type: value does not match pattern ^[a-z0-9]+(?:\.[a-z0-9]+)+$
 testdata/conformance/v1.0/invalid-schema/extension-bad-key.json: invalid, 1 error
-  error V-RES-001 Missing required resource fields
+  error V-EXT-001 Invalid extension namespace prefix
     /topology/resources/0/extensions/vendor: property name is not allowed
+testdata/conformance/v1.0/invalid-schema/extension-namespace.json: invalid, 3 errors
+  error V-EXT-002 Invalid extension namespace format
+    /topology/connections/0/extensions/osiris.Example: property name is not allowed
+  error V-EXT-002 Invalid extension namespace format
+    /topology/groups/0/extensions/osiris.: property name is not allowed
+  error V-EXT-001 Invalid extension namespace prefix
+    /topology/resources/0/extensions/acme~1lab: property name is not allowed
 testdata/conformance/v1.0/invalid-schema/missing-version.json: invalid, 1 error
   error V-DOC-002 Missing required top-level fields
     (root): missing required top-level property "version"
@@ -87,6 +94,12 @@ Rules
   V-DOC-006 Invalid $schema value
     If present, '$schema' MUST be a string holding a valid URI that references the OSIRIS JSON schema.
     OSIRIS-1.0.0 chapter 9.1.2, https://osirisjson.org/en/specification#9-validation
+  V-EXT-001 Invalid extension namespace prefix
+    Extension namespaces MUST use 'osiris.<namespace>' prefix.
+    OSIRIS-1.0.0 chapter 9.3.6, https://osirisjson.org/en/specification#9-validation
+  V-EXT-002 Invalid extension namespace format
+    Extension namespaces MUST match ^osiris\.[a-z0-9]+(?:\.[a-z0-9]+)*$.
+    OSIRIS-1.0.0 chapter 9.3.6, https://osirisjson.org/en/specification#9-validation
   V-GRP-004 Group type is empty
     Group type MUST be a non-empty string.
     OSIRIS-1.0.0 chapter 9.2.6, https://osirisjson.org/en/specification#9-validation
@@ -115,7 +128,7 @@ Rules
     Resource and group types MUST match ^[a-z0-9]+(?:\.[a-z0-9]+)+$; connection types MUST match ^[a-z0-9]+(?:\.[a-z0-9]+)*$.
     OSIRIS-1.0.0 chapter 9.3.4, https://osirisjson.org/en/specification#9-validation
 
-16 inputs: 0 valid, 14 invalid, 0 no verdict, 2 not validated
+17 inputs: 0 valid, 15 invalid, 0 no verdict, 2 not validated
 -- stderr --
 testdata/conformance/v1.0/malformed/malformed-json.json: not validated: json syntax error at byte 2: malformed JSON (line 1, column 3)
 testdata/conformance/v1.0/malformed/trailing-json.json: not validated: json syntax error at byte 97: unexpected data after top-level value (line 2, column 2)
