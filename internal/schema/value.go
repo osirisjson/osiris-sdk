@@ -5,7 +5,8 @@
 // are equal; 1.0 is an integer). Numbers are reduced to a canonical
 // decimal form (sign, significant digits, exponent) instead of being
 // parsed into float64 or big.Rat, so huge exponents such as 1e999999
-// cost no more than their text length.
+// cost no more than their text length, both for equality and for the
+// ordering used by minimum and maximum.
 
 package schema
 
@@ -69,6 +70,71 @@ func canonicalNumber(s string) string {
 		sign = "-"
 	}
 	return sign + trimmed + "e" + exp.String()
+}
+
+// compareCanonical compares two canonical numbers from
+// canonicalNumber by value and returns -1, 0 or +1.
+func compareCanonical(a, b string) int {
+	if a == b {
+		return 0
+	}
+	sa, sb := signOf(a), signOf(b)
+	if sa != sb {
+		return cmpInt(sa, sb)
+	}
+	if sa == 0 {
+		return 0
+	}
+	c := compareMagnitude(strings.TrimPrefix(a, "-"),
+		strings.TrimPrefix(b, "-"))
+	return c * sa
+}
+
+func signOf(c string) int {
+	switch {
+	case c == "0":
+		return 0
+	case strings.HasPrefix(c, "-"):
+		return -1
+	}
+	return 1
+}
+
+func cmpInt(a, b int) int {
+	switch {
+	case a < b:
+		return -1
+	case a > b:
+		return 1
+	}
+	return 0
+}
+
+// compareMagnitude compares two positive canonical numbers
+// "<digits>e<exp>". The digits have no leading or trailing zeros, so
+// the order of magnitude is exp + len(digits); equal magnitudes are
+// ordered by their digits read from the left.
+func compareMagnitude(a, b string) int {
+	da, ea := splitCanonical(a)
+	db, eb := splitCanonical(b)
+	ma := ea.Add(ea, big.NewInt(int64(len(da))))
+	mb := eb.Add(eb, big.NewInt(int64(len(db))))
+	if c := ma.Cmp(mb); c != 0 {
+		return c
+	}
+	n := min(len(da), len(db))
+	if c := strings.Compare(da[:n], db[:n]); c != 0 {
+		return c
+	}
+	return cmpInt(len(da), len(db))
+}
+
+// splitCanonical splits a positive canonical number into its digits
+// and exponent.
+func splitCanonical(c string) (string, *big.Int) {
+	i := strings.IndexByte(c, 'e')
+	exp, _ := new(big.Int).SetString(c[i+1:], 10)
+	return c[:i], exp
 }
 
 // isInteger reports whether the JSON number n has no fractional part.

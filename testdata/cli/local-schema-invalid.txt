@@ -1,4 +1,4 @@
 exit 2
 -- stdout --
 -- stderr --
-osirisjson: validation: compile local schema: unsupported schema feature: dialect "https://osirisjson.org/schema/v1.0/osiris.schema.json"
+osirisjson: validation: compile local schema: unsupported schema feature: dialect "https://osirisjson.org/schema/v1.0/osiris.schema.json" at #/$schema

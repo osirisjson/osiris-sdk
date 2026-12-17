@@ -27,25 +27,32 @@ func pointerOf(tokens []string) string {
 	return b.String()
 }
 
-// splitPointer returns the unescaped reference tokens of ptr.
-func splitPointer(ptr string) []string {
+// parsePointer returns the unescaped reference tokens of the RFC 6901
+// JSON Pointer ptr. It reports false when ptr does not start with "/"
+// (unless empty) or uses "~" other than in "~0" and "~1".
+func parsePointer(ptr string) ([]string, bool) {
 	if ptr == "" {
-		return nil
+		return nil, true
+	}
+	if ptr[0] != '/' {
+		return nil, false
 	}
 	parts := strings.Split(ptr[1:], "/")
 	for i, p := range parts {
+		for j := 0; j < len(p); j++ {
+			if p[j] == '~' && (j+1 == len(p) || (p[j+1] != '0' && p[j+1] != '1')) {
+				return nil, false
+			}
+		}
 		parts[i] = pointerUnescaper.Replace(p)
 	}
-	return parts
+	return parts, true
 }
 
-// lookup resolves the JSON Pointer ptr against doc.
-func lookup(doc any, ptr string) (any, bool) {
-	if ptr != "" && !strings.HasPrefix(ptr, "/") {
-		return nil, false
-	}
+// lookup resolves the reference tokens of a JSON Pointer against doc.
+func lookup(doc any, tokens []string) (any, bool) {
 	cur := doc
-	for _, tok := range splitPointer(ptr) {
+	for _, tok := range tokens {
 		switch x := cur.(type) {
 		case map[string]any:
 			v, ok := x[tok]
@@ -66,10 +73,16 @@ func lookup(doc any, ptr string) (any, bool) {
 	return cur, true
 }
 
-// arrayIndex parses an RFC 6901 array index token (no leading zeros).
+// arrayIndex parses an RFC 6901 array index token: ASCII digits only,
+// without sign or leading zeros.
 func arrayIndex(tok string, n int) (int, bool) {
 	if tok == "" || (len(tok) > 1 && tok[0] == '0') {
 		return 0, false
+	}
+	for i := 0; i < len(tok); i++ {
+		if !isDigit(tok[i]) {
+			return 0, false
+		}
 	}
 	i, err := strconv.Atoi(tok)
 	if err != nil || i < 0 || i >= n {

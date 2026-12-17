@@ -1,47 +1,100 @@
 // Package schema implements Level 1 structural validation of OSIRIS
-// JSON documents: a JSON Schema Draft 2020-12 evaluator, written with
-// the standard library only, for the keyword subset the OSIRIS JSON
-// schemas use.
+// JSON documents and of the OSIRIS JSON taxonomy schemas: a JSON Schema
+// Draft 2020-12 evaluator, written with the standard library only, for
+// the keyword subset the OSIRIS JSON schemas use.
 //
-// The evaluator is deliberately closed. [Compile] rejects any keyword,
+// The evaluator is deliberately closed. Compilation rejects any keyword
 // format or reference form it does not implement, so a future schema
 // change can never be silently ignored; the schema must be supported
 // here first. Supported keywords:
 //
-//	core:        $schema (root), $id (root), $ref (same document),
-//	             $defs, $comment
-//	applicators: allOf, if, then, else, properties,
-//	             additionalProperties, items, propertyNames
-//	validation:  type, enum, const, minLength, pattern, minItems,
-//	             uniqueItems, required
-//	format:      date-time (RFC 3339), uri (RFC 3986), asserted
+//	core:        $schema and $id (resource root only), $ref (JSON
+//	             Pointer fragments into the same or another registered
+//				 resource), $defs, $comment
+//	applicators: allOf, anyOf, oneOf, not, if, then, else, properties,
+//				 additionalProperties, items, propertyNames
+//	validation:  type, enum, const, minimum, maximum, minLength,
+//	             pattern, minItems, uniqueItems, required
+//	format:      date-time (RFC 3339), uri (RFC 3986), ipv4 (RFC 2673),
+//				 ipv6 (RFC 4291), asserted
 //	annotations: title, description, default, examples, deprecated,
-//	             readOnly, writeOnly
+//	             readOnly, writeOnly, x_osiris_unit,
+//	             x_osiris_suggested_values, x_osiris_replacement
+//
+// A schema made of one document is compiled with [Compile]. Schemas
+// that reference each other are registered with a [Compiler] and
+// compiled from an entry reference such as
+// "https://example.com/a.json#/$defs/b". Compilation never reads
+// files or contacts the network: a reference resolves only against
+// resources registered with the Compiler. Every reference of every
+// registered resource is resolved at compile time, including
+// references in unused $defs, and a reference cycle that would
+// evaluate the same instance value forever is rejected.
+//
+// Compilation errors are [*CompileError] values whose category is one
+// of [ErrInvalidSchema], [ErrUnsupported], [ErrUnresolvedRef] or
+// [ErrRefCycle], tested with [errors.Is].
 //
 // Conformance is verified against the official JSON Schema Test Suite
 // in testdata. Patterns use Go RE2 syntax; a pattern RE2 cannot compile
-// is rejected at Compile time.
+// is rejected at compile time.
 package schema
 
 import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"net/url"
 	"regexp"
 	"sort"
-	"strings"
 )
 
 // Dialect is the only JSON Schema dialect the evaluator accepts.
 const Dialect = "https://json-schema.org/draft/2020-12/schema"
 
-// ErrUnsupported is wrapped by Compile errors for schemas that use a
-// keyword, format or reference form outside the supported subset.
+// ErrUnsupported is the category of compile errors for schemas that
+// use a keyword, format or reference form outside the supported subset.
 var ErrUnsupported = errors.New("unsupported schema feature")
 
-// ErrInvalidSchema is wrapped by Compile errors for malformed schemas.
+// ErrInvalidSchema is the category of compile errors for malformed
+// schemas.
 var ErrInvalidSchema = errors.New("invalid schema")
+
+// ErrUnresolvedRef is the category of compile errors for a $ref whose
+// target is not a registered resource or does not exist in it.
+var ErrUnresolvedRef = errors.New("unresolved schema reference")
+
+// A CompileError reports why a schema could not be compiled. It never
+// contains instance data; Detail holds schema text only.
+type CompileError struct {
+	// Err is the category: ErrInvalidSchema, ErrUnsupported,
+	// ErrUnresolvedRef or ErrRefCycle.
+	Err error
+	// Resource is the URI the schema resource was registered under,
+	// or "" for a document compiled with [Compile].
+	Resource string
+	// Location is the JSON Pointer of the offending schema within
+	// the resource.
+	Location string
+	// Keyword is the offending keyword, if any.
+	Keyword string
+	// Detail describes the problem.
+	Detail string
+}
+
+func (e *CompileError) Error() string {
+	s := e.Err.Error()
+	if e.Detail != "" {
+		s += ": " + e.Detail
+	}
+	where := e.Location
+	if e.Keyword != "" {
+		where = loc(where, e.Keyword)
+	}
+	return s + " at " + e.Resource + displayLoc(where)
+}
+
+// Unwrap returns the error category.
+func (e *CompileError) Unwrap() error { return e.Err }
 
 // A Schema is a compiled schema. It is immutable and safe for
 // concurrent use.
@@ -51,7 +104,8 @@ type Schema struct {
 
 // node is one compiled schema object or boolean schema.
 type node struct {
-	loc string // JSON Pointer of this schema within the document
+	res *resource // resource holding this schema
+	loc string    // JSON Pointer of this schema within res
 
 	boolean *bool // set for true/false schemas
 
@@ -59,6 +113,8 @@ type node struct {
 	enum          []any
 	hasConst      bool
 	constVal      any
+	minimum       *bound
+	maximum       *bound
 	minLength     int
 	hasMinLength  bool
 	pattern       *regexp.Regexp
@@ -74,123 +130,95 @@ type node struct {
 	items         *node
 	propertyNames *node
 	allOf         []*node
+	anyOf         []*node
+	oneOf         []*node
+	not           *node
 	ifN           *node
 	thenN         *node
 	elseN         *node
 
+	hasRef bool   // the schema has a $ref, possibly ""
 	ref    string // raw $ref value
-	refLoc string // resolved JSON Pointer target
-	target *node  // resolved target, set after compilation
+	target *node  // resolved $ref target, set after compilation
+}
+
+// bound is a minimum or maximum: the schema text and its canonical
+// decimal form.
+type bound struct {
+	src string
+	num string
 }
 
 var annotationKeywords = map[string]bool{
 	"$comment": true, "title": true, "description": true,
 	"default": true, "examples": true, "deprecated": true,
 	"readOnly": true, "writeOnly": true,
+	// OSIRIS JSON taxonomy annotations. They never affect validity.
+	"x_osiris_unit": true, "x_osiris_suggested_values": true,
+	"x_osiris_replacement": true,
 }
 
-var supportedFormats = map[string]bool{"date-time": true, "uri": true}
+var supportedFormats = map[string]bool{
+	"date-time": true, "uri": true, "ipv4": true, "ipv6": true,
+}
 
 var typeNames = map[string]bool{
 	"null": true, "boolean": true, "object": true, "array": true,
 	"number": true, "integer": true, "string": true,
 }
 
-// compiler holds per-Compile state.
-type compiler struct {
-	doc    any              // decoded schema document
-	baseID string           // root $id without fragment, may be ""
-	nodes  map[string]*node // compiled nodes by location
-	refs   []*node          // nodes whose $ref awaits resolution
-}
-
-// Compile compiles a schema document. The document must declare the
-// Draft 2020-12 dialect or no dialect at all.
+// Compile compiles a single schema document. The document must
+// declare the Draft 2020-12 dialect or no dialect at all, and may
+// reference only itself.
 func Compile(data []byte) (*Schema, error) {
-	doc, err := Decode(data)
-	if err != nil {
-		return nil, fmt.Errorf("%w: %v", ErrInvalidSchema, err)
-	}
-	return compileValue(doc)
-}
-
-// compileValue compiles an already decoded schema document.
-func compileValue(doc any) (*Schema, error) {
-	c := &compiler{doc: doc, nodes: make(map[string]*node)}
-	if obj, ok := doc.(map[string]any); ok {
-		if err := c.readRootKeywords(obj); err != nil {
-			return nil, err
-		}
-	}
-	root, err := c.compile(doc, "", true)
-	if err != nil {
+	c := NewCompiler()
+	if err := c.AddResource("", data); err != nil {
 		return nil, err
 	}
-	for len(c.refs) > 0 {
-		n := c.refs[0]
-		c.refs = c.refs[1:]
-		if err := c.resolve(n); err != nil {
-			return nil, err
-		}
-	}
-	return &Schema{root: root}, nil
+	return c.Compile("")
 }
 
-func (c *compiler) readRootKeywords(obj map[string]any) error {
-	if v, ok := obj["$schema"]; ok {
-		s, ok := v.(string)
-		if !ok {
-			return fmt.Errorf("%w: $schema must be a string",
-				ErrInvalidSchema)
-		}
-		if strings.TrimSuffix(s, "#") != Dialect {
-			return fmt.Errorf("%w: dialect %q", ErrUnsupported, s)
-		}
-	}
-	if v, ok := obj["$id"]; ok {
-		s, ok := v.(string)
-		if !ok {
-			return fmt.Errorf("%w: $id must be a string", ErrInvalidSchema)
-		}
-		u, err := url.Parse(s)
-		if err != nil || !u.IsAbs() || (u.Fragment != "" && u.Fragment != "#") {
-			return fmt.Errorf("%w: root $id must be an absolute URI "+
-				"without fragment", ErrUnsupported)
-		}
-		u.Fragment = ""
-		c.baseID = u.String()
-	}
-	return nil
+// compileState holds the state of one Compiler.Compile call.
+type compileState struct {
+	byKey map[string]*resource // registration URIs and root $id aliases
+	nodes map[nodeKey]*node
+	refs  []*node // nodes whose $ref awaits resolution
 }
 
-func (c *compiler) compile(v any, loc string, isRoot bool) (*node, error) {
-	if n, ok := c.nodes[loc]; ok {
+type nodeKey struct {
+	res *resource
+	loc string
+}
+
+// compile compiles the schema v found at loc in resource r.
+func (st *compileState) compile(r *resource, v any, ptr string) (*node, error) {
+	if n, ok := st.nodes[nodeKey{r, ptr}]; ok {
 		return n, nil
 	}
-	n := &node{loc: loc}
-	c.nodes[loc] = n
+	n := &node{res: r, loc: ptr}
+	st.nodes[nodeKey{r, ptr}] = n
 	switch s := v.(type) {
 	case bool:
 		n.boolean = &s
 		return n, nil
 	case map[string]any:
-		if err := c.compileObject(n, s, isRoot); err != nil {
+		if err := st.compileObject(n, s); err != nil {
 			return nil, err
 		}
 		return n, nil
 	}
-	return nil, fmt.Errorf("%w: schema at %q must be an object or boolean",
-		ErrInvalidSchema, displayLoc(loc))
+	return nil, n.errorf(ErrInvalidSchema, "",
+		"schema must be an object or boolean")
 }
 
-func (c *compiler) compileObject(n *node, s map[string]any, isRoot bool) error {
+func (st *compileState) compileObject(n *node, s map[string]any) error {
 	keys := make([]string, 0, len(s))
 	for k := range s {
 		keys = append(keys, k)
 	}
 	sort.Strings(keys)
 	for _, k := range keys {
-		if err := c.compileKeyword(n, k, s[k], isRoot); err != nil {
+		if err := st.compileKeyword(n, k, s[k]); err != nil {
 			return err
 		}
 	}
@@ -199,36 +227,36 @@ func (c *compiler) compileObject(n *node, s map[string]any, isRoot bool) error {
 
 // compileKeyword compiles keyword k with value v into n. Core keywords
 // and applicators are handled here, assertions in [compileAssertion].
-func (c *compiler) compileKeyword(n *node, k string, v any, isRoot bool) error {
+func (st *compileState) compileKeyword(n *node, k string, v any) error {
 	kloc := loc(n.loc, k)
 	switch k {
 	case "$schema", "$id":
-		if !isRoot {
-			return fmt.Errorf("%w: %s below the root", ErrUnsupported, k)
+		if n.loc != "" {
+			return n.errorf(ErrUnsupported, k, "%s below the resource root", k)
 		}
-		return nil
+		return nil // checked when the resource is registered
 	case "$defs":
-		return c.compileMap(v, kloc, discardNode)
+		return st.compileMap(n, k, v, discardNode)
 	case "$ref":
 		r, ok := v.(string)
 		if !ok {
-			return badKeyword(k, kloc)
+			return n.badKeyword(k)
 		}
-		n.ref = r
-		c.refs = append(c.refs, n)
+		n.hasRef, n.ref = true, r
+		st.refs = append(st.refs, n)
 		return nil
 	case "properties":
-		return c.compileProperties(n, v, kloc)
-	case "allOf":
-		return c.compileAllOf(n, v, kloc)
-	case "additionalProperties", "items", "propertyNames",
+		return st.compileProperties(n, v)
+	case "allOf", "anyOf", "oneOf":
+		return st.compileList(n, k, v)
+	case "additionalProperties", "items", "propertyNames", "not",
 		"if", "then", "else":
-		return c.compileSubschema(n, k, v, kloc)
+		return st.compileSubschema(n, k, v, kloc)
 	}
 	if annotationKeywords[k] {
 		return nil
 	}
-	return compileAssertion(n, k, v, kloc)
+	return compileAssertion(n, k, v)
 }
 
 // discardNode is the add callback for $defs: definitions are compiled
@@ -240,8 +268,8 @@ func discardNode(string, *node) {
 
 // compileSubschema compiles an applicator keyword whose value is a
 // single schema.
-func (c *compiler) compileSubschema(n *node, k string, v any, kloc string) error {
-	sub, err := c.compile(v, kloc, false)
+func (st *compileState) compileSubschema(n *node, k string, v any, kloc string) error {
+	sub, err := st.compile(n.res, v, kloc)
 	if err != nil {
 		return err
 	}
@@ -252,6 +280,8 @@ func (c *compiler) compileSubschema(n *node, k string, v any, kloc string) error
 		n.items = sub
 	case "propertyNames":
 		n.propertyNames = sub
+	case "not":
+		n.not = sub
 	case "if":
 		n.ifN = sub
 	case "then":
@@ -262,9 +292,9 @@ func (c *compiler) compileSubschema(n *node, k string, v any, kloc string) error
 	return nil
 }
 
-func (c *compiler) compileProperties(n *node, v any, kloc string) error {
+func (st *compileState) compileProperties(n *node, v any) error {
 	n.properties = make(map[string]*node)
-	err := c.compileMap(v, kloc, func(name string, sub *node) {
+	err := st.compileMap(n, "properties", v, func(name string, sub *node) {
 		n.properties[name] = sub
 		n.propNames = append(n.propNames, name)
 	})
@@ -272,100 +302,114 @@ func (c *compiler) compileProperties(n *node, v any, kloc string) error {
 	return err
 }
 
-func (c *compiler) compileAllOf(n *node, v any, kloc string) error {
+// compileList compiles allOf, anyOf or oneOf: a non-empty array of
+// schemas.
+func (st *compileState) compileList(n *node, k string, v any) error {
 	arr, ok := v.([]any)
 	if !ok || len(arr) == 0 {
-		return badKeyword("allOf", kloc)
+		return n.badKeyword(k)
 	}
+	subs := make([]*node, 0, len(arr))
 	for i, sub := range arr {
-		sn, err := c.compile(sub, loc(kloc, fmt.Sprint(i)), false)
+		sn, err := st.compile(n.res, sub, loc(loc(n.loc, k), fmt.Sprint(i)))
 		if err != nil {
 			return err
 		}
-		n.allOf = append(n.allOf, sn)
+		subs = append(subs, sn)
+	}
+	switch k {
+	case "allOf":
+		n.allOf = subs
+	case "anyOf":
+		n.anyOf = subs
+	case "oneOf":
+		n.oneOf = subs
 	}
 	return nil
 }
 
 // compileAssertion compiles an assertion keyword into n and rejects any
 // keyword outside the supported subset.
-func compileAssertion(n *node, k string, v any, kloc string) error {
+func compileAssertion(n *node, k string, v any) error {
 	var err error
 	switch k {
 	case "type":
-		n.types, err = typesOf(v, kloc)
+		n.types, err = typesOf(n, v)
 	case "enum":
 		arr, ok := v.([]any)
 		if !ok {
-			return badKeyword(k, kloc)
+			return n.badKeyword(k)
 		}
 		n.enum = arr
 	case "const":
 		n.hasConst, n.constVal = true, v
+	case "minimum":
+		n.minimum, err = boundOf(n, k, v)
+	case "maximum":
+		n.maximum, err = boundOf(n, k, v)
 	case "minLength":
-		n.minLength, err = nonNegInt(v, k, kloc)
+		n.minLength, err = nonNegInt(n, k, v)
 		n.hasMinLength = true
 	case "minItems":
-		n.minItems, err = nonNegInt(v, k, kloc)
+		n.minItems, err = nonNegInt(n, k, v)
 		n.hasMinItems = true
 	case "pattern":
-		err = compilePattern(n, v, kloc)
+		err = compilePattern(n, v)
 	case "format":
-		err = compileFormat(n, v, kloc)
+		err = compileFormat(n, v)
 	case "uniqueItems":
 		b, ok := v.(bool)
 		if !ok {
-			return badKeyword(k, kloc)
+			return n.badKeyword(k)
 		}
 		n.uniqueItems = b
 	case "required":
-		n.required, err = stringSet(v, k, kloc)
+		n.required, err = stringSet(n, k, v)
 	default:
-		err = fmt.Errorf("%w: keyword %q at %q",
-			ErrUnsupported, k, displayLoc(n.loc))
+		err = n.errorf(ErrUnsupported, k, "keyword %q", k)
 	}
 	return err
 }
 
-func compilePattern(n *node, v any, kloc string) error {
+func compilePattern(n *node, v any) error {
 	src, ok := v.(string)
 	if !ok {
-		return badKeyword("pattern", kloc)
+		return n.badKeyword("pattern")
 	}
 	re, err := regexp.Compile(src)
 	if err != nil {
-		return fmt.Errorf("%w: pattern at %q is not RE2 compatible",
-			ErrUnsupported, displayLoc(kloc))
+		return n.errorf(ErrUnsupported, "pattern",
+			"pattern is not RE2 compatible")
 	}
 	n.patternSrc, n.pattern = src, re
 	return nil
 }
 
-func compileFormat(n *node, v any, kloc string) error {
+func compileFormat(n *node, v any) error {
 	f, ok := v.(string)
 	if !ok {
-		return badKeyword("format", kloc)
+		return n.badKeyword("format")
 	}
 	if !supportedFormats[f] {
-		return fmt.Errorf("%w: format %q", ErrUnsupported, f)
+		return n.errorf(ErrUnsupported, "format", "format %q", f)
 	}
 	n.format = f
 	return nil
 }
 
-func (c *compiler) compileMap(v any, kloc string, add func(string, *node)) error {
+func (st *compileState) compileMap(n *node, k string, v any, add func(string, *node)) error {
 	m, ok := v.(map[string]any)
 	if !ok {
-		return fmt.Errorf("%w: %q must be an object", ErrInvalidSchema,
-			displayLoc(kloc))
+		return n.errorf(ErrInvalidSchema, k, "%q must be an object", k)
 	}
 	names := make([]string, 0, len(m))
 	for name := range m {
 		names = append(names, name)
 	}
 	sort.Strings(names)
+	kloc := loc(n.loc, k)
 	for _, name := range names {
-		sub, err := c.compile(m[name], loc(kloc, name), false)
+		sub, err := st.compile(n.res, m[name], loc(kloc, name))
 		if err != nil {
 			return err
 		}
@@ -374,72 +418,11 @@ func (c *compiler) compileMap(v any, kloc string, add func(string, *node)) error
 	return nil
 }
 
-// resolve binds a $ref to its target. Only references into the same
-// document are supported: "#<json-pointer>" or "<root $id>#<pointer>".
-func (c *compiler) resolve(n *node) error {
-	ref := n.ref
-	if c.baseID != "" && strings.HasPrefix(ref, c.baseID) {
-		ref = ref[len(c.baseID):]
-	}
-	if ref == "" {
-		ref = "#"
-	}
-	if !strings.HasPrefix(ref, "#") {
-		return fmt.Errorf("%w: $ref %q is not a same-document reference",
-			ErrUnsupported, n.ref)
-	}
-	frag, err := url.PathUnescape(ref[1:])
-	if err != nil {
-		return fmt.Errorf("%w: $ref %q", ErrInvalidSchema, n.ref)
-	}
-	if frag != "" && !strings.HasPrefix(frag, "/") {
-		return fmt.Errorf("%w: $ref %q uses an anchor", ErrUnsupported, n.ref)
-	}
-	target, ok := lookup(c.doc, frag)
-	if !ok {
-		return fmt.Errorf("%w: $ref %q does not resolve", ErrInvalidSchema,
-			n.ref)
-	}
-	if err := checkNoEmbeddedResource(c.doc, frag); err != nil {
-		return err
-	}
-	tn, err := c.compile(target, frag, frag == "")
-	if err != nil {
-		return err
-	}
-	n.refLoc, n.target = frag, tn
-	return nil
-}
-
-// checkNoEmbeddedResource rejects references that pass through a
-// subschema declaring its own $id, which would change the base URI.
-func checkNoEmbeddedResource(doc any, ptr string) error {
-	cur := doc
-	for i, tok := range splitPointer(ptr) {
-		if m, ok := cur.(map[string]any); ok && i > 0 {
-			if _, has := m["$id"]; has {
-				return fmt.Errorf("%w: embedded $id", ErrUnsupported)
-			}
-		}
-		switch x := cur.(type) {
-		case map[string]any:
-			cur = x[tok]
-		case []any:
-			idx, ok := arrayIndex(tok, len(x))
-			if !ok {
-				return nil
-			}
-			cur = x[idx]
-		}
-	}
-	return nil
-}
-
-func typesOf(v any, kloc string) ([]string, error) {
+func typesOf(n *node, v any) ([]string, error) {
 	switch t := v.(type) {
 	case string:
 		if !typeNames[t] {
-			return nil, badKeyword("type", kloc)
+			return nil, n.badKeyword("type")
 		}
 		return []string{t}, nil
 	case []any:
@@ -447,46 +430,59 @@ func typesOf(v any, kloc string) ([]string, error) {
 		for _, e := range t {
 			s, ok := e.(string)
 			if !ok || !typeNames[s] {
-				return nil, badKeyword("type", kloc)
+				return nil, n.badKeyword("type")
 			}
 			out = append(out, s)
 		}
 		return out, nil
 	}
-	return nil, badKeyword("type", kloc)
+	return nil, n.badKeyword("type")
 }
 
-func nonNegInt(v any, k, kloc string) (int, error) {
+func boundOf(n *node, k string, v any) (*bound, error) {
+	num, ok := v.(json.Number)
+	if !ok {
+		return nil, n.badKeyword(k)
+	}
+	return &bound{src: string(num), num: canonicalNumber(string(num))}, nil
+}
+
+func nonNegInt(n *node, k string, v any) (int, error) {
 	num, ok := v.(json.Number)
 	if !ok || !isInteger(num) {
-		return 0, badKeyword(k, kloc)
+		return 0, n.badKeyword(k)
 	}
 	f, err := num.Float64()
 	if err != nil || f < 0 || f > 1<<31 {
-		return 0, badKeyword(k, kloc)
+		return 0, n.badKeyword(k)
 	}
 	return int(f), nil
 }
 
-func stringSet(v any, k, kloc string) ([]string, error) {
+func stringSet(n *node, k string, v any) ([]string, error) {
 	arr, ok := v.([]any)
 	if !ok {
-		return nil, badKeyword(k, kloc)
+		return nil, n.badKeyword(k)
 	}
 	out := make([]string, 0, len(arr))
 	for _, e := range arr {
 		s, ok := e.(string)
 		if !ok {
-			return nil, badKeyword(k, kloc)
+			return nil, n.badKeyword(k)
 		}
 		out = append(out, s)
 	}
 	return out, nil
 }
 
-func badKeyword(k, kloc string) error {
-	return fmt.Errorf("%w: malformed %q at %q", ErrInvalidSchema, k,
-		displayLoc(kloc))
+// errorf returns a CompileError of category cat for keyword k of n.
+func (n *node) errorf(cat error, k, format string, args ...any) error {
+	return &CompileError{Err: cat, Resource: n.res.uri, Location: n.loc,
+		Keyword: k, Detail: fmt.Sprintf(format, args...)}
+}
+
+func (n *node) badKeyword(k string) error {
+	return n.errorf(ErrInvalidSchema, k, "malformed %q", k)
 }
 
 func displayLoc(l string) string {

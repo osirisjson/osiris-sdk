@@ -3,8 +3,9 @@
 // Runs the vendored subset of the JSON Schema Test Suite (see
 // testdata/JSON-Schema-Test-Suite/SOURCE.md) for dialect 2020-12
 // with format assertion enabled, following the upstream runner
-// algorithm: filter by "compatibility" and "tags", compile the case
-// schema, then check every test's expected validity.
+// algorithm: filter by "compatibility" and "tags", register the case's
+// inline "externalSchemas" with a Compiler created for that case only,
+// compile the case schema, then check every test's expected validity.
 //
 // A case whose schema uses a feature outside the supported subset
 // (Compile returns ErrUnsupported) is skipped and listed with -v.
@@ -36,12 +37,12 @@ type suiteFile struct {
 }
 
 type suiteCase struct {
-	Description     string          `json:"description"`
-	Compatibility   string          `json:"compatibility"`
-	Tags            []string        `json:"tags"`
-	ExternalSchemas json.RawMessage `json:"externalSchemas"`
-	Schema          json.RawMessage `json:"schema"`
-	Tests           []suiteTest     `json:"tests"`
+	Description     string                     `json:"description"`
+	Compatibility   string                     `json:"compatibility"`
+	Tags            []string                   `json:"tags"`
+	ExternalSchemas map[string]json.RawMessage `json:"externalSchemas"`
+	Schema          json.RawMessage            `json:"schema"`
+	Tests           []suiteTest                `json:"tests"`
 }
 
 type suiteTest struct {
@@ -111,11 +112,19 @@ func runSuiteFile(t *testing.T, path string) (ran, skipped, tests int) {
 // reporting a compile failure.
 func compileSuiteCase(t *testing.T, c suiteCase) (s *Schema, skip bool) {
 	t.Helper()
-	if len(c.ExternalSchemas) > 0 {
-		t.Logf("skip %q: external schemas", c.Description)
-		return nil, true
+	comp := NewCompiler()
+	err := comp.AddResource("", c.Schema)
+	for uri, raw := range c.ExternalSchemas {
+		if err != nil {
+			break
+		}
+		err = comp.AddResource(uri, raw)
 	}
-	s, err := Compile(c.Schema)
+	if err != nil {
+		t.Errorf("case %q: register: %v", c.Description, err)
+		return nil, false
+	}
+	s, err = comp.Compile("")
 	if errors.Is(err, ErrUnsupported) {
 		t.Logf("skip %q: %v", c.Description, err)
 		return nil, true

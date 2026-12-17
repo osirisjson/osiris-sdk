@@ -10,7 +10,9 @@ license reproduced in `LICENSE`.
 - Upstream path: `validation/tests/`
 - Dialect under test: Draft 2020-12, format assertion enabled
 
-Only files for keywords and formats that the OSIRIS JSON v1.0 schema
-uses are copied, plus optional numeric and regex fidelity files. To
+Only files for keywords and formats that the OSIRIS JSON schemas use
+are copied, plus optional numeric and regex fidelity files. Cases with
+inline `externalSchemas` register those schemas with a compiler
+created for that case only. To
 update, sync the same file names from a newer upstream revision,
 record the revision above and rerun `go test ./internal/schema/`.
