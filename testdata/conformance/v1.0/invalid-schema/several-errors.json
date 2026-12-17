@@ -1,0 +1,58 @@
+{
+  "$schema": "https://osirisjson.org/schema/v1.0/osiris.schema.json",
+  "version": "1.0.0",
+  "metadata": {
+    "timestamp": "x",
+    "generator": {
+      "name": "manual",
+      "version": "1.0.0"
+    },
+    "scope": {
+      "name": "generic lab",
+      "purpose": "audit",
+      "sites": [
+        "lab-00"
+      ]
+    }
+  },
+  "topology": {
+    "resources": [
+      {
+        "id": "node-a",
+        "type": "compute.host",
+        "name": "LAB-HOST-01",
+        "provider": {
+          "name": "custom",
+          "namespace": "osiris.example.lab"
+        },
+        "status": "active"
+      },
+      {
+        "id": "node-b",
+        "type": "X",
+        "name": "LAB-SW-01",
+        "provider": {
+          "name": "custom",
+          "namespace": "osiris.example.lab"
+        },
+        "status": "active"
+      }
+    ],
+    "connections": [
+      {
+        "id": "link-ab",
+        "type": "network",
+        "target": "node-b",
+        "direction": "bidirectional"
+      }
+    ],
+    "groups": [
+      {
+        "id": "grp-rack",
+        "type": "logical.location.rack",
+        "name": "Rack 1",
+        "members": "x"
+      }
+    ]
+  }
+}

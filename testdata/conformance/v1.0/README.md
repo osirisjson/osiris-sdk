@@ -35,8 +35,13 @@ that a correct validator MUST accept unchanged.
 |---|---|
 | `bad-semver.json` | V-DOC-003 |
 | `bad-timestamp.json` | V-META-002 |
+| `custom-provider-no-namespace.json` | V-RES-001 once, at the provider object |
+| `extension-bad-key.json` | V-RES-001 at the offending extension member |
 | `missing-version.json` | V-DOC-002 |
 | `provider-namespace-misuse.json` | V-RES-001 |
+| `root-not-object.json` | V-DOC-001 at the root pointer `""` |
+| `several-errors.json` | V-META-002, V-CONN-001, V-GRP-006 and V-TYPE-006 in pointer order |
+| `type-pattern.json` | V-TYPE-006 for a resource, a connection and a group type |
 | `wrong-major-semver.json` | V-DOC-004 |
 
 ### invalid-graph/
@@ -45,6 +50,7 @@ that a correct validator MUST accept unchanged.
 |---|---|
 | `dangling-connection.json` | V-REF-002 |
 | `duplicate-resource-id.json` | V-ID-001 |
+| `group-self-child.json` | V-REF-005 once for a group that is its own child |
 
 ### malformed/
 

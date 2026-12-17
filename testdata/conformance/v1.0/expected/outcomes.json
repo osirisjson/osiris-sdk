@@ -29,6 +29,21 @@
       ]
     }
   },
+  "invalid-graph/group-self-child.json": {
+    "basic": {
+      "conforms": true,
+      "diagnostics": []
+    },
+    "default": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "code": "V-REF-005",
+          "pointer": "/topology/groups/0/children"
+        }
+      ]
+    }
+  },
   "invalid-schema/bad-semver.json": {
     "basic": {
       "conforms": false,
@@ -77,6 +92,46 @@
       ]
     }
   },
+  "invalid-schema/custom-provider-no-namespace.json": {
+    "basic": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "code": "V-RES-001",
+          "pointer": "/topology/resources/0/provider"
+        }
+      ]
+    },
+    "default": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "code": "V-RES-001",
+          "pointer": "/topology/resources/0/provider"
+        }
+      ]
+    }
+  },
+  "invalid-schema/extension-bad-key.json": {
+    "basic": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "code": "V-RES-001",
+          "pointer": "/topology/resources/0/extensions/vendor"
+        }
+      ]
+    },
+    "default": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "code": "V-RES-001",
+          "pointer": "/topology/resources/0/extensions/vendor"
+        }
+      ]
+    }
+  },
   "invalid-schema/missing-version.json": {
     "basic": {
       "conforms": false,
@@ -113,6 +168,114 @@
         {
           "code": "V-RES-001",
           "pointer": "/topology/resources/0/provider/namespace"
+        }
+      ]
+    }
+  },
+  "invalid-schema/root-not-object.json": {
+    "basic": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "code": "V-DOC-001",
+          "pointer": ""
+        }
+      ]
+    },
+    "default": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "code": "V-DOC-001",
+          "pointer": ""
+        }
+      ]
+    }
+  },
+  "invalid-schema/several-errors.json": {
+    "basic": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "code": "V-META-002",
+          "pointer": "/metadata/timestamp"
+        },
+        {
+          "code": "V-META-002",
+          "pointer": "/metadata/timestamp"
+        },
+        {
+          "code": "V-CONN-001",
+          "pointer": "/topology/connections/0"
+        },
+        {
+          "code": "V-GRP-006",
+          "pointer": "/topology/groups/0/members"
+        },
+        {
+          "code": "V-TYPE-006",
+          "pointer": "/topology/resources/1/type"
+        }
+      ]
+    },
+    "default": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "code": "V-META-002",
+          "pointer": "/metadata/timestamp"
+        },
+        {
+          "code": "V-META-002",
+          "pointer": "/metadata/timestamp"
+        },
+        {
+          "code": "V-CONN-001",
+          "pointer": "/topology/connections/0"
+        },
+        {
+          "code": "V-GRP-006",
+          "pointer": "/topology/groups/0/members"
+        },
+        {
+          "code": "V-TYPE-006",
+          "pointer": "/topology/resources/1/type"
+        }
+      ]
+    }
+  },
+  "invalid-schema/type-pattern.json": {
+    "basic": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "code": "V-TYPE-006",
+          "pointer": "/topology/connections/0/type"
+        },
+        {
+          "code": "V-TYPE-006",
+          "pointer": "/topology/groups/0/type"
+        },
+        {
+          "code": "V-TYPE-006",
+          "pointer": "/topology/resources/0/type"
+        }
+      ]
+    },
+    "default": {
+      "conforms": false,
+      "diagnostics": [
+        {
+          "code": "V-TYPE-006",
+          "pointer": "/topology/connections/0/type"
+        },
+        {
+          "code": "V-TYPE-006",
+          "pointer": "/topology/groups/0/type"
+        },
+        {
+          "code": "V-TYPE-006",
+          "pointer": "/topology/resources/0/type"
         }
       ]
     }
