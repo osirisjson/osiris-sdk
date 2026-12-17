@@ -208,28 +208,37 @@ func (s *scanner) skip() bool {
 	case '"':
 		return s.skipString()
 	case '{', '[':
-		depth := 0
-		for s.pos < len(s.data) {
-			switch s.data[s.pos] {
-			case '"':
-				if !s.skipString() {
-					return false
-				}
-				continue
-			case '{', '[':
-				depth++
-			case '}', ']':
-				depth--
-				if depth == 0 {
-					s.pos++
-					return true
-				}
-			}
-			s.pos++
-		}
-		return false
+		return s.skipComposite()
 	}
-	// A number, true, false or null ends at a delimiter.
+	return s.skipLiteral()
+}
+
+// skipComposite moves past the object or array starting at pos.
+func (s *scanner) skipComposite() bool {
+	depth := 0
+	for s.pos < len(s.data) {
+		switch s.data[s.pos] {
+		case '"':
+			if !s.skipString() {
+				return false
+			}
+			continue
+		case '{', '[':
+			depth++
+		case '}', ']':
+			depth--
+		}
+		s.pos++
+		if depth == 0 {
+			return true
+		}
+	}
+	return false
+}
+
+// skipLiteral moves past the number, true, false or null starting at
+// pos. A literal ends at a delimiter.
+func (s *scanner) skipLiteral() bool {
 	start := s.pos
 	for s.pos < len(s.data) {
 		switch s.data[s.pos] {

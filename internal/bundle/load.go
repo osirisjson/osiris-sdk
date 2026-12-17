@@ -73,45 +73,58 @@ func load(fsys fs.FS) (*Bundle, error) {
 		diagnostics: make(map[string]artifact),
 	}
 	for _, e := range m.Artifacts {
-		data, err := fs.ReadFile(fsys, path.Clean(e.Path))
-		if err != nil {
-			return nil, fmt.Errorf("bundle: read %s %s: %w",
-				e.Kind, e.Version, err)
+		if err := b.add(fsys, e); err != nil {
+			return nil, err
 		}
-		sum := sha256.Sum256(data)
-		got := hex.EncodeToString(sum[:])
-		if got != e.SHA256 {
-			return nil, fmt.Errorf("bundle: %s %s digest mismatch: "+
-				"manifest %s, content %s",
-				e.Kind, e.Version, e.SHA256, got)
-		}
-		id := ArtifactIdentity{Kind: e.Kind, Version: e.Version, SHA256: got}
-		var set map[string]artifact
-		switch e.Kind {
-		case "schema":
-			if e.Source == nil {
-				return nil, fmt.Errorf("bundle: schema %s has no "+
-					"source URL", e.Version)
-			}
-			id.Source = e.Source.URL
-			if err := checkSchemaID(data, e.Source.URL); err != nil {
-				return nil, fmt.Errorf("bundle: schema %s: %w",
-					e.Version, err)
-			}
-			set = b.schemas
-		case "diagnostics":
-			set = b.diagnostics
-		default:
-			return nil, fmt.Errorf("bundle: unsupported artifact "+
-				"kind %q", e.Kind)
-		}
-		if _, dup := set[e.Version]; dup {
-			return nil, fmt.Errorf("bundle: duplicate %s version %s",
-				e.Kind, e.Version)
-		}
-		set[e.Version] = artifact{id: id, data: data}
 	}
 	return b, nil
+}
+
+// add reads and verifies the artifact described by manifest entry e
+// and adds it to b.
+func (b *Bundle) add(fsys fs.FS, e manifestEntry) error {
+	data, err := fs.ReadFile(fsys, path.Clean(e.Path))
+	if err != nil {
+		return fmt.Errorf("bundle: read %s %s: %w", e.Kind, e.Version, err)
+	}
+	sum := sha256.Sum256(data)
+	got := hex.EncodeToString(sum[:])
+	if got != e.SHA256 {
+		return fmt.Errorf("bundle: %s %s digest mismatch: "+
+			"manifest %s, content %s", e.Kind, e.Version, e.SHA256, got)
+	}
+	id := ArtifactIdentity{Kind: e.Kind, Version: e.Version, SHA256: got}
+	var set map[string]artifact
+	switch e.Kind {
+	case "schema":
+		if err := checkSchemaSource(e, data); err != nil {
+			return err
+		}
+		id.Source = e.Source.URL
+		set = b.schemas
+	case "diagnostics":
+		set = b.diagnostics
+	default:
+		return fmt.Errorf("bundle: unsupported artifact kind %q", e.Kind)
+	}
+	if _, dup := set[e.Version]; dup {
+		return fmt.Errorf("bundle: duplicate %s version %s",
+			e.Kind, e.Version)
+	}
+	set[e.Version] = artifact{id: id, data: data}
+	return nil
+}
+
+// checkSchemaSource checks that a schema entry names its source URL and
+// that the schema's $id matches it.
+func checkSchemaSource(e manifestEntry, data []byte) error {
+	if e.Source == nil {
+		return fmt.Errorf("bundle: schema %s has no source URL", e.Version)
+	}
+	if err := checkSchemaID(data, e.Source.URL); err != nil {
+		return fmt.Errorf("bundle: schema %s: %w", e.Version, err)
+	}
+	return nil
 }
 
 // Schema returns the bytes and identity of the topology schema with

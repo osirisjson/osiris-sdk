@@ -68,47 +68,63 @@ func Parse(data []byte) (*Registry, error) {
 		entries:     make(map[string]Entry, len(f.Codes)),
 	}
 	for _, e := range f.Codes {
-		if !codePattern.MatchString(e.Code) {
-			return nil, fmt.Errorf("registry: malformed code %q", e.Code)
-		}
 		if _, dup := r.entries[e.Code]; dup {
 			return nil, fmt.Errorf("registry: duplicate code %s", e.Code)
 		}
-		if e.Stage < 1 || e.Stage > 3 {
-			return nil, fmt.Errorf("registry: %s: stage %d out of range",
-				e.Code, e.Stage)
-		}
-		switch e.DefaultSeverity {
-		case "error", "warning", "info":
-		default:
-			return nil, fmt.Errorf("registry: %s: unknown severity %q",
-				e.Code, e.DefaultSeverity)
-		}
-		if e.Title == "" {
-			return nil, fmt.Errorf("registry: %s: missing title", e.Code)
-		}
-		if e.SpecURL != "" && !strings.HasPrefix(e.SpecURL, "https://") {
-			return nil, fmt.Errorf("registry: %s: specUrl must be https",
-				e.Code)
-		}
-		if e.Deprecated != (e.ReplacedBy != "") {
-			return nil, fmt.Errorf("registry: %s: deprecated and "+
-				"replacedBy must be set together", e.Code)
+		if err := checkEntry(e); err != nil {
+			return nil, err
 		}
 		r.entries[e.Code] = e
 		r.order = append(r.order, e.Code)
 	}
+	if err := r.checkReplacements(); err != nil {
+		return nil, err
+	}
+	return r, nil
+}
+
+// checkEntry checks the fields of one entry on their own.
+func checkEntry(e Entry) error {
+	if !codePattern.MatchString(e.Code) {
+		return fmt.Errorf("registry: malformed code %q", e.Code)
+	}
+	if e.Stage < 1 || e.Stage > 3 {
+		return fmt.Errorf("registry: %s: stage %d out of range",
+			e.Code, e.Stage)
+	}
+	switch e.DefaultSeverity {
+	case "error", "warning", "info":
+	default:
+		return fmt.Errorf("registry: %s: unknown severity %q",
+			e.Code, e.DefaultSeverity)
+	}
+	if e.Title == "" {
+		return fmt.Errorf("registry: %s: missing title", e.Code)
+	}
+	if e.SpecURL != "" && !strings.HasPrefix(e.SpecURL, "https://") {
+		return fmt.Errorf("registry: %s: specUrl must be https", e.Code)
+	}
+	if e.Deprecated != (e.ReplacedBy != "") {
+		return fmt.Errorf("registry: %s: deprecated and "+
+			"replacedBy must be set together", e.Code)
+	}
+	return nil
+}
+
+// checkReplacements checks that every deprecated code names a
+// registered, non-deprecated replacement other than itself.
+func (r *Registry) checkReplacements() error {
 	for _, e := range r.entries {
 		if !e.Deprecated {
 			continue
 		}
 		rep, ok := r.entries[e.ReplacedBy]
 		if !ok || rep.Deprecated || rep.Code == e.Code {
-			return nil, fmt.Errorf("registry: %s: invalid replacement %q",
+			return fmt.Errorf("registry: %s: invalid replacement %q",
 				e.Code, e.ReplacedBy)
 		}
 	}
-	return r, nil
+	return nil
 }
 
 // Lookup returns the entry for code.
