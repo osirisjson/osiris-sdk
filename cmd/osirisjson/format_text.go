@@ -8,7 +8,7 @@
 //	snapshot.json: invalid, 1 error
 //	  note: Level 3 has no rules in this release and ran no checks
 //	  error V-TYPE-006 Type does not match required pattern
-//	    /topology/resources/0/type: value does not match pattern "..."
+//	    /topology/resources/0/type: value does not match pattern ^...$
 //
 // With --verbose each diagnostic also shows its 1-based line and byte
 // column and the document lines around it, the located line marked
@@ -80,81 +80,99 @@ func (f textFormat) severity(s validation.Severity) string {
 func writeText(stdout, stderr io.Writer, eng *validation.Engine, f textFormat, results []result) error {
 	var b strings.Builder
 	seen := make(map[string]bool)
-	var counted [4]int // success, invalid, incomplete, operational
+	counted := make(map[string]int) // inputs per status
 	for _, r := range results {
 		name := r.file
 		if name == "-" {
 			name = "<stdin>"
 		}
-		switch r.status() {
-		case statusOperational:
-			counted[3]++
+		status := r.status()
+		counted[status]++
+		if status == statusOperational {
 			printf(stderr, "%s: not validated: %s\n", name, r.opErr.Message)
 			continue
-		case statusInvalid:
-			counted[1]++
-			fmt.Fprintf(&b, "%s: %s%s\n", name, f.paint(sgrRed, "invalid"),
-				countSuffix(r.report.Counts))
-		case statusIncomplete:
-			counted[2]++
-			fmt.Fprintf(&b, "%s: %s, profile %s needs a validation "+
-				"level this release does not provide%s\n",
-				name, f.paint(sgrYellow, "no verdict"), r.report.Profile,
-				countSuffix(r.report.Counts))
-		default:
-			counted[0]++
-			fmt.Fprintf(&b, "%s: %s%s\n", name, f.paint(sgrGreen, "valid"),
-				countSuffix(r.report.Counts))
 		}
-		if s := r.report.Schema; s.Local {
-			fmt.Fprintf(&b, "  note: checked against local schema %s "+
-				"(sha256 %s), not a canonical OSIRIS JSON verdict\n",
-				s.Source, s.SHA256)
-		}
-		for _, l := range r.report.LevelsUnavailable {
-			fmt.Fprintf(&b, "  note: Level %d has no rules in this "+
-				"release and ran no checks\n", l)
-		}
+		f.writeHeader(&b, name, status, r.report)
 		for _, d := range r.report.Diagnostics {
-			info, _ := eng.LookupCode(d.Code)
 			seen[d.Code] = true
-			fmt.Fprintf(&b, "  %s %s %s\n", f.severity(d.Severity), d.Code, info.Title)
-			fmt.Fprintf(&b, "    %s: %s\n", displayPointer(d.Pointer), d.Message)
-			if f.verbose {
-				writeExcerpt(&b, name, r.data, d.Pointer)
-			}
-			for _, rel := range d.Related {
-				fmt.Fprintf(&b, "    related %s: %s\n",
-					displayPointer(rel.Pointer), rel.Message)
-				if f.verbose {
-					writeLocation(&b, name, r.data, rel.Pointer)
-				}
-			}
+			f.writeDiagnostic(&b, eng, name, r.data, d)
 		}
 	}
-
-	if len(seen) > 0 {
-		codes := make([]string, 0, len(seen))
-		for c := range seen {
-			codes = append(codes, c)
-		}
-		sort.Strings(codes)
-		b.WriteString("\nRules\n")
-		for _, c := range codes {
-			info, _ := eng.LookupCode(c)
-			fmt.Fprintf(&b, "  %s %s\n    %s\n", c, info.Title, info.Description)
-			if ref := joinNonEmpty(", ", info.SpecRef, info.SpecURL); ref != "" {
-				fmt.Fprintf(&b, "    %s\n", ref)
-			}
-		}
-	}
+	writeRules(&b, eng, seen)
 	if len(results) > 1 {
 		fmt.Fprintf(&b, "\n%d inputs: %d valid, %d invalid, %d no verdict, "+
 			"%d not validated\n", len(results),
-			counted[0], counted[1], counted[2], counted[3])
+			counted[statusSuccess], counted[statusInvalid],
+			counted[statusIncomplete], counted[statusOperational])
 	}
 	_, err := io.WriteString(stdout, b.String())
 	return err
+}
+
+// writeHeader writes the outcome line of one validated input and its
+// notes.
+func (f textFormat) writeHeader(b *strings.Builder, name, status string, rep *validation.Report) {
+	switch status {
+	case statusInvalid:
+		fmt.Fprintf(b, "%s: %s%s\n", name, f.paint(sgrRed, "invalid"),
+			countSuffix(rep.Counts))
+	case statusIncomplete:
+		fmt.Fprintf(b, "%s: %s, profile %s needs a validation "+
+			"level this release does not provide%s\n",
+			name, f.paint(sgrYellow, "no verdict"), rep.Profile,
+			countSuffix(rep.Counts))
+	default:
+		fmt.Fprintf(b, "%s: %s%s\n", name, f.paint(sgrGreen, "valid"),
+			countSuffix(rep.Counts))
+	}
+	if s := rep.Schema; s.Local {
+		fmt.Fprintf(b, "  note: checked against local schema %s "+
+			"(sha256 %s), not a canonical OSIRIS JSON verdict\n",
+			s.Source, s.SHA256)
+	}
+	for _, l := range rep.LevelsUnavailable {
+		fmt.Fprintf(b, "  note: Level %d has no rules in this "+
+			"release and ran no checks\n", l)
+	}
+}
+
+// writeDiagnostic writes one diagnostic and its related locations,
+// with --verbose locations and excerpts.
+func (f textFormat) writeDiagnostic(b *strings.Builder, eng *validation.Engine, name string, data []byte, d validation.Diagnostic) {
+	info, _ := eng.LookupCode(d.Code)
+	fmt.Fprintf(b, "  %s %s %s\n", f.severity(d.Severity), d.Code, info.Title)
+	fmt.Fprintf(b, "    %s: %s\n", displayPointer(d.Pointer), d.Message)
+	if f.verbose {
+		writeExcerpt(b, name, data, d.Pointer)
+	}
+	for _, rel := range d.Related {
+		fmt.Fprintf(b, "    related %s: %s\n",
+			displayPointer(rel.Pointer), rel.Message)
+		if f.verbose {
+			writeLocation(b, name, data, rel.Pointer)
+		}
+	}
+}
+
+// writeRules writes the "Rules" section: the description and
+// specification reference of every code in seen, once per code.
+func writeRules(b *strings.Builder, eng *validation.Engine, seen map[string]bool) {
+	if len(seen) == 0 {
+		return
+	}
+	codes := make([]string, 0, len(seen))
+	for c := range seen {
+		codes = append(codes, c)
+	}
+	sort.Strings(codes)
+	b.WriteString("\nRules\n")
+	for _, c := range codes {
+		info, _ := eng.LookupCode(c)
+		fmt.Fprintf(b, "  %s %s\n    %s\n", c, info.Title, info.Description)
+		if ref := joinNonEmpty(", ", info.SpecRef, info.SpecURL); ref != "" {
+			fmt.Fprintf(b, "    %s\n", ref)
+		}
+	}
 }
 
 // countSuffix renders non-zero counts, such as ", 2 errors, 1 warning".

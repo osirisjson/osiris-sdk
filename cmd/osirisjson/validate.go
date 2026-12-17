@@ -17,6 +17,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 
@@ -170,37 +171,12 @@ func runValidate(ctx context.Context, args []string, e env) int {
 		cfg.inputs = []string{"-"}
 	}
 
-	var ecfg validation.Config
-	if cfg.schemaFile != "" {
-		data, err := os.ReadFile(cfg.schemaFile)
-		if err != nil {
-			printf(stderr, "osirisjson: --schema: %s\n", readError(err).Message)
-			return exitOperational
-		}
-		ecfg.LocalSchema = &validation.LocalSchema{
-			Data: data, Source: filepath.ToSlash(cfg.schemaFile)}
-	}
-	eng, err := validation.New(ecfg)
+	eng, err := newEngine(cfg)
 	if err != nil {
 		printf(stderr, "osirisjson: %v\n", err)
 		return exitOperational
 	}
-	opts := validation.Options{
-		Profile:    cfg.profile,
-		SchemaHint: cfg.schemaVersion,
-	}
-	var results []result
-	for _, in := range expandInputs(cfg.inputs) {
-		if in.opErr != nil {
-			results = append(results, result{file: in.file, opErr: in.opErr})
-			continue
-		}
-		r := validateInput(ctx, eng, in.file, in.path, e.stdin, opts)
-		if !cfg.verbose {
-			r.data = nil
-		}
-		results = append(results, r)
-	}
+	results := validateAll(ctx, eng, cfg, e.stdin)
 
 	if cfg.format == "json" {
 		err = writeJSON(stdout, eng, cfg.profile, results)
@@ -218,6 +194,42 @@ func runValidate(ctx context.Context, args []string, e env) int {
 		code = max(code, r.exitCode())
 	}
 	return code
+}
+
+// newEngine builds the validation engine, with the local schema named
+// by --schema when given.
+func newEngine(cfg config) (*validation.Engine, error) {
+	var ecfg validation.Config
+	if cfg.schemaFile != "" {
+		data, err := os.ReadFile(cfg.schemaFile)
+		if err != nil {
+			return nil, fmt.Errorf("--schema: %s", readError(err).Message)
+		}
+		ecfg.LocalSchema = &validation.LocalSchema{
+			Data: data, Source: filepath.ToSlash(cfg.schemaFile)}
+	}
+	return validation.New(ecfg)
+}
+
+// validateAll validates every input in output order.
+func validateAll(ctx context.Context, eng *validation.Engine, cfg config, stdin io.Reader) []result {
+	opts := validation.Options{
+		Profile:    cfg.profile,
+		SchemaHint: cfg.schemaVersion,
+	}
+	var results []result
+	for _, in := range expandInputs(cfg.inputs) {
+		if in.opErr != nil {
+			results = append(results, result{file: in.file, opErr: in.opErr})
+			continue
+		}
+		r := validateInput(ctx, eng, in.file, in.path, stdin, opts)
+		if !cfg.verbose {
+			r.data = nil
+		}
+		results = append(results, r)
+	}
+	return results
 }
 
 // useColor resolves the --color mode for standard output.
@@ -258,76 +270,92 @@ func parseFlags(args []string) (cfg config, act early, err error) {
 	schemaArg := fs.String("schema", "", "")
 	version := fs.Bool("version", false, "")
 	fs.BoolVar(version, "v", false, "")
+	cfg.inputs, err = parseInterleaved(fs, args)
+	if errors.Is(err, flag.ErrHelp) {
+		return cfg, earlyHelp, nil
+	}
+	if err != nil {
+		return cfg, earlyNone, err
+	}
+	if *version {
+		return cfg, earlyVersion, nil
+	}
+
+	cfg.profile = validation.Profile(*profile)
+	cfg.format, cfg.color = *format, *color
+	cfg.verbose = *verbose
+	cfg.schemaVersion = *schemaVersion
+	if err := checkChoice("--profile", *profile, "basic, default or strict",
+		string(validation.ProfileBasic), string(validation.ProfileDefault),
+		string(validation.ProfileStrict)); err != nil {
+		return cfg, earlyNone, err
+	}
+	if err := checkChoice("--format", *format, "text or json",
+		"text", "json"); err != nil {
+		return cfg, earlyNone, err
+	}
+	if err := checkChoice("--color", *color, "always, never or auto",
+		colorAlways, colorNever, colorAuto); err != nil {
+		return cfg, earlyNone, err
+	}
+	if err := cfg.setSchema(*schemaArg); err != nil {
+		return cfg, earlyNone, err
+	}
+	if i := slices.Index(cfg.inputs, "-"); i >= 0 &&
+		slices.Contains(cfg.inputs[i+1:], "-") {
+		return cfg, earlyNone, errors.New(`standard input "-" given more than once`)
+	}
+	return cfg, earlyNone, nil
+}
+
+// parseInterleaved parses args with fs, allowing flags and inputs to
+// be interleaved, and returns the inputs. "--" ends flag parsing.
+func parseInterleaved(fs *flag.FlagSet, args []string) ([]string, error) {
+	var inputs []string
 	for len(args) > 0 {
 		if err := fs.Parse(args); err != nil {
-			if errors.Is(err, flag.ErrHelp) {
-				return cfg, earlyHelp, nil
-			}
-			return cfg, earlyNone, err
+			return nil, err
 		}
 		rest := fs.Args()
 		// Parse stops at the first input or after "--"; after "--"
 		// every remaining argument is an input.
 		if used := len(args) - len(rest); used > 0 && args[used-1] == "--" {
-			cfg.inputs = append(cfg.inputs, rest...)
-			break
+			return append(inputs, rest...), nil
 		}
 		if len(rest) == 0 {
 			break
 		}
-		cfg.inputs = append(cfg.inputs, rest[0])
+		inputs = append(inputs, rest[0])
 		args = rest[1:]
 	}
+	return inputs, nil
+}
 
-	if *version {
-		return cfg, earlyVersion, nil
+// checkChoice reports an error unless value is one of allowed. want
+// lists the allowed values for the message.
+func checkChoice(name, value, want string, allowed ...string) error {
+	if slices.Contains(allowed, value) {
+		return nil
 	}
+	return fmt.Errorf("invalid %s %q: want %s", name, value, want)
+}
 
-	switch p := validation.Profile(*profile); p {
-	case validation.ProfileBasic, validation.ProfileDefault,
-		validation.ProfileStrict:
-		cfg.profile = p
-	default:
-		return cfg, earlyNone, fmt.Errorf("invalid --profile %q: "+
-			"want basic, default or strict", *profile)
-	}
-	switch *format {
-	case "text", "json":
-		cfg.format = *format
-	default:
-		return cfg, earlyNone, fmt.Errorf("invalid --format %q: "+
-			"want text or json", *format)
-	}
-	switch *color {
-	case colorAlways, colorNever, colorAuto:
-		cfg.color = *color
-	default:
-		return cfg, earlyNone, fmt.Errorf("invalid --color %q: "+
-			"want always, never or auto", *color)
-	}
-	cfg.verbose = *verbose
-	cfg.schemaVersion = *schemaVersion
+// setSchema applies the --schema value: a SemVer value is a version
+// hint like --schema-version, any other value names a local schema
+// file.
+func (cfg *config) setSchema(arg string) error {
 	switch {
-	case *schemaArg == "":
-	case semverValue.MatchString(*schemaArg):
-		if cfg.schemaVersion != "" && cfg.schemaVersion != *schemaArg {
-			return cfg, earlyNone, errors.New(
+	case arg == "":
+	case semverValue.MatchString(arg):
+		if cfg.schemaVersion != "" && cfg.schemaVersion != arg {
+			return errors.New(
 				"--schema and --schema-version name different versions")
 		}
-		cfg.schemaVersion = *schemaArg
+		cfg.schemaVersion = arg
 	default:
-		cfg.schemaFile = *schemaArg
+		cfg.schemaFile = arg
 	}
-	stdinCount := 0
-	for _, in := range cfg.inputs {
-		if in == "-" {
-			stdinCount++
-		}
-	}
-	if stdinCount > 1 {
-		return cfg, earlyNone, errors.New(`standard input "-" given more than once`)
-	}
-	return cfg, earlyNone, nil
+	return nil
 }
 
 // An input is one document source after directory expansion.
@@ -349,43 +377,46 @@ func expandInputs(args []string) []input {
 			stdin = true
 			continue
 		}
-		display := filepath.ToSlash(arg)
-		fi, err := os.Stat(arg)
-		if err != nil {
-			files = append(files, input{file: display, opErr: readError(err)})
-			continue
-		}
-		if !fi.IsDir() {
-			files = append(files, input{file: display, path: arg})
-			continue
-		}
-		entries, err := os.ReadDir(arg)
-		if err != nil {
-			files = append(files, input{file: display, opErr: readError(err)})
-			continue
-		}
-		n := 0
-		for _, e := range entries {
-			if e.IsDir() || !strings.HasSuffix(e.Name(), ".json") {
-				continue
-			}
-			p := filepath.Join(arg, e.Name())
-			files = append(files, input{file: filepath.ToSlash(p), path: p})
-			n++
-		}
-		// An empty directory must not pass silently in CI.
-		if n == 0 {
-			files = append(files, input{file: display, opErr: &opError{
-				Kind:    kindNoInputs,
-				Message: "directory contains no .json files",
-			}})
-		}
+		files = append(files, expandArg(arg)...)
 	}
 	sort.SliceStable(files, func(i, j int) bool {
 		return files[i].file < files[j].file
 	})
 	if stdin {
 		files = append(files, input{file: "-"})
+	}
+	return files
+}
+
+// expandArg turns one file or directory argument into document
+// sources.
+func expandArg(arg string) []input {
+	display := filepath.ToSlash(arg)
+	fi, err := os.Stat(arg)
+	if err != nil {
+		return []input{{file: display, opErr: readError(err)}}
+	}
+	if !fi.IsDir() {
+		return []input{{file: display, path: arg}}
+	}
+	entries, err := os.ReadDir(arg)
+	if err != nil {
+		return []input{{file: display, opErr: readError(err)}}
+	}
+	var files []input
+	for _, e := range entries {
+		if e.IsDir() || !strings.HasSuffix(e.Name(), ".json") {
+			continue
+		}
+		p := filepath.Join(arg, e.Name())
+		files = append(files, input{file: filepath.ToSlash(p), path: p})
+	}
+	// An empty directory must not pass silently in CI.
+	if len(files) == 0 {
+		return []input{{file: display, opErr: &opError{
+			Kind:    kindNoInputs,
+			Message: "directory contains no .json files",
+		}}}
 	}
 	return files
 }
