@@ -145,11 +145,14 @@ go test -count=1 ./...
 Each test binary stops itself with exit status 2 and a
 `testguard: memory use ...` message, followed by the goroutine stacks,
 once the memory it holds passes 1 GiB. The stacks show which walk or
-evaluation ran away. Set `OSIRIS_TEST_MEMORY_MIB` to another number of
-MiB to change the limit, or to `0` while profiling. A new test package
-must call `testguard.Start` from its `TestMain`; copy the `main_test.go`
-of an existing package. To bound the whole run, compiler included, as
-continuous integration does:
+evaluation ran away. The limit applies to each test binary on its own:
+`go test ./...` runs several package binaries at once, so the whole run
+can hold several times the limit. A lower `GOMEMLIMIT` you set is kept.
+Set `OSIRIS_TEST_MEMORY_MIB` to another number of MiB to change the
+limit, or to `0` while profiling. A new test package must call
+`testguard.Start` from its `TestMain`; copy the `main_test.go` of an
+existing package. To bound the whole run on Linux, compiler included,
+as continuous integration does:
 
 ```bash
 (ulimit -v 8388608; go test -count=1 -timeout 5m ./...)

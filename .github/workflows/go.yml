@@ -49,12 +49,16 @@ jobs:
       - name: Build
         run: go build ./...
 
-      # Every test binary stops itself above 1 GiB; ulimit also bounds
-      # the compiler and caps the address space of each process, and
-      # -timeout bounds each test binary.
+      # Every test binary stops itself above 1 GiB and -timeout bounds
+      # each test binary on every runner. On Linux, ulimit also caps the
+      # address space of each process, the compiler included; macOS
+      # does not enforce it and Windows has no ulimit.
       - name: Test
+        shell: bash
         run: |
-          ulimit -v 8388608
+          if [ "$RUNNER_OS" = Linux ]; then
+            ulimit -v 8388608
+          fi
           go test -count=1 -timeout 5m ./...
 
   checks:
