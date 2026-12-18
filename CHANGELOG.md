@@ -52,6 +52,22 @@ documents (excluding links, code examples and tables), we adhere to:
   and verified by digest alongside the `V-*` registry. `T-*` codes
   report problems in OSIRIS JSON taxonomy sources; `V-*` codes remain
   reserved for OSIRIS JSON documents.
+- An internal checker for the OSIRIS JSON v1.1 taxonomy sources in
+  `log/`, `naming/` and `resources/<family>/`, with resource families
+  discovered by convention. It reports invalid JSON and duplicate
+  member names, naming schemas and property profiles that do not
+  compile, inconsistent module metadata, duplicate or misspelled
+  types, profile properties without a naming definition or whose
+  declared type or unit disagrees with it, property examples at any
+  depth and example resources that fail the naming schema, their
+  profile or the core resource schema, and unresolved names in the
+  log contract, including attributes named in conditions and
+  constraints. A source holding `null` is reported, and a broken
+  naming schema disables only the checks that depend on it.
+  Documented mode is the default; draft mode checks values and
+  declarations against the family proposals together with the shared
+  proposals of `naming/properties.json`. The `osirisjson` command does
+  not expose it yet.
 
 ### Changed
 
