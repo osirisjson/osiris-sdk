@@ -434,10 +434,17 @@ func (dc *declCheck) compare(decl, want []schemaRef, wc constraint, at string, d
 		dc.compare(di, wi, dc.names.all(wi), sub, depth+1)
 	}
 	for _, key := range dc.prof.propKeys(decl) {
-		if wk := dc.names.keyDefs(want, key); len(wk) > 0 {
-			dk := dc.prof.keyDefs(decl, key)
-			dc.compare(dk, wk, dc.names.all(wk), dc.psAt+dk[0].ptr, depth+1)
+		wk := dc.names.keyDefs(want, key)
+		if len(wk) == 0 {
+			continue
 		}
+		// propKeys found key, but the budget can run out before
+		// keyDefs reaches its definition again.
+		dk := dc.prof.keyDefs(decl, key)
+		if len(dk) == 0 {
+			return
+		}
+		dc.compare(dk, wk, dc.names.all(wk), dc.psAt+dk[0].ptr, depth+1)
 	}
 }
 
@@ -475,17 +482,22 @@ func (r *run) checkDeclaration(fn *familyNames, file, at, key string, ps map[str
 		}
 		return out
 	}
+	// A comparison cut short by the walk budget reports nothing: Check
+	// returns the budget error instead of findings.
 	var found []problem
 	if r.opts.Mode == Draft && fn.draftRefs != nil {
 		found = problems(fn.draftRefs)
 	} else {
 		found = problems([]schemaRef{fn.docRef})
 		if len(found) > 0 && r.opts.Mode == Documented && fn.draftRefs != nil &&
-			len(problems(fn.draftRefs)) == 0 {
+			!r.stopped() && len(problems(fn.draftRefs)) == 0 && !r.stopped() {
 			r.report("T-NAM-002", file, at,
 				"declaration matches only the proposed naming definition")
 			return
 		}
+	}
+	if r.stopped() {
+		return
 	}
 	for _, p := range found {
 		r.report(p.code, file, p.at, p.msg)

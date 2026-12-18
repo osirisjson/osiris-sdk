@@ -27,7 +27,7 @@ import (
 // checkProfiles checks the profile and example of every entry.
 func (r *run) checkProfiles(*source) {
 	for _, e := range r.entries {
-		if r.err != nil {
+		if r.stopped() {
 			return
 		}
 		fn := r.names.families[e.family]
@@ -68,6 +68,9 @@ func (r *run) checkProfiles(*source) {
 		}
 		props := object(ps["properties"])
 		for _, key := range sortedKeys(props) {
+			if r.stopped() {
+				return
+			}
 			at := psAt + ptr("properties", key)
 			if fn != nil && fn.defined != nil && !fn.defined[key] {
 				r.report("T-NAM-001", e.file, at, "property "+quote(key)+
@@ -80,6 +83,9 @@ func (r *run) checkProfiles(*source) {
 		}
 		defs := object(ps["$defs"])
 		for _, k := range sortedKeys(defs) {
+			if r.stopped() {
+				return
+			}
 			ew := r.exampleWalk(ps, r.visit(fn, e, psAt, profile))
 			ew.walk(defs[k], ptr("$defs", k), nil, "", 0)
 		}
@@ -93,6 +99,9 @@ func (r *run) checkProfiles(*source) {
 func (r *run) visit(fn *familyNames, e *entry, psAt string, profile *profile) exampleVisitor {
 	return func(rel string, examples []any, wrap func(any) any, inst string) {
 		for i, v := range examples {
+			if r.stopped() {
+				return
+			}
 			vAt := psAt + rel + ptr("examples", i)
 			if s := profile.sub(r, e.file, psAt, rel); s != nil {
 				for _, se := range r.validate(s, v) {

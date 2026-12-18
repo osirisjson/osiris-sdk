@@ -240,7 +240,7 @@ func (r *run) checkValue(fn *familyNames, file, at, strip string, v any) {
 // passesAll reports whether v passes every schema of checks.
 func (r *run) passesAll(checks []*schema.Schema, v any) bool {
 	for _, s := range checks {
-		if len(r.validate(s, v)) != 0 || r.err != nil {
+		if len(r.validate(s, v)) != 0 || r.stopped() {
 			return false
 		}
 	}

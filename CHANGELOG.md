@@ -71,8 +71,9 @@ documents (excluding links, code examples and tables), we adhere to:
 - The taxonomy checker bounds the schema walks of its declaration and
   example checks: at most 1000 nesting levels, and in total the step
   budget of `Limits.MaxSteps`. A walk past either bound, or a canceled
-  context, stops the check with an error that wraps the evaluation
-  budget error, so a large or recursive profile cannot exhaust memory.
+  context, stops the check at once with an error that wraps the
+  evaluation budget error and no findings, wherever the budget runs
+  out, so a large or recursive profile cannot exhaust memory.
 - Every test binary of the module stops itself with exit status 2 and
   the stacks of its goroutines once the memory it holds passes 1 GiB,
   and caps the goroutine stack at 256 MiB. `OSIRIS_TEST_MEMORY_MIB`

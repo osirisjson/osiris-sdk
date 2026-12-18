@@ -153,10 +153,7 @@ func (c *Checker) Check(ctx context.Context, fsys fs.FS, opts Options) ([]Findin
 			return nil, err
 		}
 		step(src)
-		if r.err == nil {
-			r.err = r.walk.err
-		}
-		if r.err != nil {
+		if r.stopped() {
 			return nil, r.err
 		}
 	}
@@ -196,11 +193,23 @@ func (r *run) add(f Finding) {
 	r.findings = append(r.findings, f)
 }
 
+// stopped reports whether the check must stop: an evaluation could
+// not complete, or the schema walks spent their budget or saw the
+// context canceled. It moves the walk error into r.err, so Check
+// returns the first cause.
+func (r *run) stopped() bool {
+	if r.err == nil && r.walk.err != nil {
+		r.err = r.walk.err
+	}
+	return r.err != nil
+}
+
 // validate evaluates v against s and returns the failed assertions.
 // An evaluation that cannot complete is recorded in r.err, which aborts
-// the check after the current step, and returns no assertion.
+// the check after the current step, and returns no assertion. After
+// the check has stopped it evaluates nothing.
 func (r *run) validate(s *schema.Schema, v any) []schema.Error {
-	if r.err != nil {
+	if r.stopped() {
 		return nil
 	}
 	errs, err := s.Validate(r.ctx, v, r.opts.Limits)
