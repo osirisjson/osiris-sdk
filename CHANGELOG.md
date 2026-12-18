@@ -68,6 +68,11 @@ documents (excluding links, code examples and tables), we adhere to:
   declarations against the family proposals together with the shared
   proposals of `naming/properties.json`. The `osirisjson` command does
   not expose it yet.
+- The taxonomy checker bounds the schema walks of its declaration and
+  example checks: at most 1000 nesting levels, and in total the step
+  budget of `Limits.MaxSteps`. A walk past either bound, or a canceled
+  context, stops the check with an error that wraps the evaluation
+  budget error, so a large or recursive profile cannot exhaust memory.
 
 ### Changed
 

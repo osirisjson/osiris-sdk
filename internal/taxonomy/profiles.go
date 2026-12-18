@@ -75,13 +75,13 @@ func (r *run) checkProfiles(*source) {
 			}
 			r.checkDeclaration(fn, e.file, at, key, ps)
 			wrap := func(v any) any { return map[string]any{key: v} }
-			walkExamples(ps, props[key], ptr("properties", key), wrap, ptr(key),
-				r.visit(fn, e, psAt, profile), map[string]bool{})
+			ew := r.exampleWalk(ps, r.visit(fn, e, psAt, profile))
+			ew.walk(props[key], ptr("properties", key), wrap, ptr(key), 0)
 		}
 		defs := object(ps["$defs"])
 		for _, k := range sortedKeys(defs) {
-			walkExamples(ps, defs[k], ptr("$defs", k), nil, "",
-				r.visit(fn, e, psAt, profile), map[string]bool{})
+			ew := r.exampleWalk(ps, r.visit(fn, e, psAt, profile))
+			ew.walk(defs[k], ptr("$defs", k), nil, "", 0)
 		}
 	}
 }
@@ -108,39 +108,50 @@ func (r *run) visit(fn *familyNames, e *entry, psAt string, profile *profile) ex
 }
 
 // An exampleVisitor receives the examples array at rel, a JSON Pointer
-// in the profile, with the wrap and inst of [walkExamples].
+// in the profile, with the wrap and inst of [exampleWalk.walk].
 type exampleVisitor func(rel string, examples []any, wrap func(any) any, inst string)
 
-// walkExamples calls visit for every examples array in node, the
-// definition at rel, a JSON Pointer in the profile ps, and in its
-// subschemas, following a "$ref" within the profile. wrap places an
-// example value at its position in a properties object, and inst is
-// that position as a JSON Pointer, so the value can be checked against
-// the naming schemas; wrap is nil where no position exists, such as
-// under additionalProperties or in $defs reached without a "$ref". The
-// subschemas of "not" and "if" are skipped: their examples need not
-// be valid values. seen holds the references being followed on the
-// current path, so a recursive schema is walked once around its cycle
-// and ends; a definition referenced from several places is still
-// walked once for each.
-func walkExamples(ps map[string]any, node any, rel string, wrap func(any) any, inst string,
-	visit exampleVisitor, seen map[string]bool) {
+// An exampleWalk finds the examples arrays of one property profile.
+type exampleWalk struct {
+	prof  resolver // the profile, as its only document
+	visit exampleVisitor
+	seen  map[string]bool // references followed on the current path
+}
+
+// exampleWalk returns a walk of the profile ps that calls visit and
+// takes its steps from the walk budget of r.
+func (r *run) exampleWalk(ps map[string]any, visit exampleVisitor) *exampleWalk {
+	return &exampleWalk{prof: resolver{docs: map[string]any{"": ps}, w: r.walk},
+		visit: visit, seen: make(map[string]bool)}
+}
+
+// walk calls visit for every examples array in node, the definition at
+// rel, a JSON Pointer in the profile, and in its subschemas, following
+// a "$ref" within the profile. wrap places an example value at its
+// position in a properties object, and inst is that position as a JSON
+// Pointer, so the value can be checked against the naming schemas; wrap
+// is nil where no position exists, such as under additionalProperties
+// or in $defs reached without a "$ref". The subschemas of "not" and
+// "if" are skipped: their examples need not be valid values. A
+// reference is followed once on each path, so a recursive schema is
+// walked once around its cycle and ends; a definition referenced from
+// several places is still walked once for each. depth is the nesting
+// of node, bounded by the walk budget.
+func (x *exampleWalk) walk(node any, rel string, wrap func(any) any, inst string, depth int) {
 	m := object(node)
-	if m == nil {
+	if m == nil || !x.prof.w.step(depth) {
 		return
 	}
 	if ref, ok := m["$ref"].(string); ok {
-		target, ok := resolver{}.resolve(schemaRef{}, ref)
-		if ok && target.file == "" && !seen[target.ptr] {
-			seen[target.ptr] = true
-			prof := resolver{docs: map[string]any{"": ps}}
-			walkExamples(ps, prof.node(target), target.ptr, wrap, inst,
-				visit, seen)
-			delete(seen, target.ptr)
+		target, ok := x.prof.resolve(schemaRef{}, ref)
+		if ok && target.file == "" && !x.seen[target.ptr] {
+			x.seen[target.ptr] = true
+			x.walk(x.prof.node(target), target.ptr, wrap, inst, depth+1)
+			delete(x.seen, target.ptr)
 		}
 	}
 	if ex, ok := m["examples"].([]any); ok {
-		visit(rel, ex, wrap, inst)
+		x.visit(rel, ex, wrap, inst)
 	}
 	props := object(m["properties"])
 	for _, k := range sortedKeys(props) {
@@ -148,27 +159,26 @@ func walkExamples(ps map[string]any, node any, rel string, wrap func(any) any, i
 		if wrap != nil {
 			w = func(v any) any { return wrap(map[string]any{k: v}) }
 		}
-		walkExamples(ps, props[k], rel+ptr("properties", k), w,
-			inst+ptr(k), visit, seen)
+		x.walk(props[k], rel+ptr("properties", k), w, inst+ptr(k), depth+1)
 	}
 	if items := object(m["items"]); items != nil {
 		var w func(any) any
 		if wrap != nil {
 			w = func(v any) any { return wrap([]any{v}) }
 		}
-		walkExamples(ps, items, rel+"/items", w, inst+"/0", visit, seen)
+		x.walk(items, rel+"/items", w, inst+"/0", depth+1)
 	}
 	for _, k := range []string{"allOf", "anyOf", "oneOf"} {
 		list, _ := m[k].([]any)
 		for i, sub := range list {
-			walkExamples(ps, sub, rel+ptr(k, i), wrap, inst, visit, seen)
+			x.walk(sub, rel+ptr(k, i), wrap, inst, depth+1)
 		}
 	}
 	for _, k := range []string{"then", "else"} {
-		walkExamples(ps, m[k], rel+ptr(k), wrap, inst, visit, seen)
+		x.walk(m[k], rel+ptr(k), wrap, inst, depth+1)
 	}
-	walkExamples(ps, m["additionalProperties"], rel+"/additionalProperties",
-		nil, "", visit, seen)
+	x.walk(m["additionalProperties"], rel+"/additionalProperties", nil, "",
+		depth+1)
 }
 
 // A profile is a compiled properties_schema.

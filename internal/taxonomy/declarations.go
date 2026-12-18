@@ -110,9 +110,11 @@ func (s typeSet) String() string {
 	return strings.Join(out, " or ")
 }
 
-// A resolver reads schemas from decoded documents by path.
+// A resolver reads schemas from decoded documents by path. Its walks
+// take steps from w, which may be nil.
 type resolver struct {
 	docs map[string]any
+	w    *walk
 }
 
 // node returns the schema at ref, or nil.
@@ -164,7 +166,7 @@ type constraint struct {
 // value derives the constraint of the value schema at ref.
 func (rv resolver) value(ref schemaRef, seen map[schemaRef]bool) constraint {
 	m := object(rv.node(ref))
-	if m == nil || seen[ref] {
+	if m == nil || seen[ref] || !rv.w.step(len(seen)) {
 		return constraint{}
 	}
 	seen[ref] = true
@@ -208,7 +210,7 @@ func (rv resolver) value(ref schemaRef, seen map[schemaRef]bool) constraint {
 // property key, and whether any definition of key was found.
 func (rv resolver) key(ref schemaRef, key string, seen map[schemaRef]bool) (constraint, bool) {
 	m := object(rv.node(ref))
-	if m == nil || seen[ref] {
+	if m == nil || seen[ref] || !rv.w.step(len(seen)) {
 		return constraint{}, false
 	}
 	seen[ref] = true
@@ -279,25 +281,25 @@ func listLen(v any) int {
 func (rv resolver) applying(locs []schemaRef) []schemaRef {
 	var out []schemaRef
 	seen := make(map[schemaRef]bool)
-	var visit func(ref schemaRef)
-	visit = func(ref schemaRef) {
+	var visit func(ref schemaRef, depth int)
+	visit = func(ref schemaRef, depth int) {
 		m := object(rv.node(ref))
-		if m == nil || seen[ref] {
+		if m == nil || seen[ref] || !rv.w.step(depth) {
 			return
 		}
 		seen[ref] = true
 		out = append(out, ref)
 		if s, ok := m["$ref"].(string); ok {
 			if target, ok := rv.resolve(ref, s); ok {
-				visit(target)
+				visit(target, depth+1)
 			}
 		}
 		for i := range listLen(m["allOf"]) {
-			visit(ref.child("allOf", i))
+			visit(ref.child("allOf", i), depth+1)
 		}
 	}
 	for _, l := range locs {
-		visit(l)
+		visit(l, 0)
 	}
 	return out
 }
@@ -394,11 +396,12 @@ type declCheck struct {
 // profile, disagrees with the naming definition at want, locations in
 // the naming documents whose combined constraint is wc. at is the file
 // pointer reported. The comparison continues into "items" and into
-// the nested properties the declaration defines.
-func (dc *declCheck) compare(decl, want []schemaRef, wc constraint, at string) {
+// the nested properties the declaration defines. depth is the nesting
+// of the comparison, which takes steps from the profile resolver.
+func (dc *declCheck) compare(decl, want []schemaRef, wc constraint, at string, depth int) {
 	k := fmt.Sprint(decl, want)
-	if dc.seen[k] {
-		return // a recursive schema
+	if dc.seen[k] || !dc.prof.w.step(depth) {
+		return // a recursive schema, or the walk budget is spent
 	}
 	dc.seen[k] = true
 	parts := dc.prof.typeParts(decl)
@@ -428,12 +431,12 @@ func (dc *declCheck) compare(decl, want []schemaRef, wc constraint, at string) {
 		if len(di) > 0 {
 			sub = dc.psAt + di[0].ptr
 		}
-		dc.compare(di, wi, dc.names.all(wi), sub)
+		dc.compare(di, wi, dc.names.all(wi), sub, depth+1)
 	}
 	for _, key := range dc.prof.propKeys(decl) {
 		if wk := dc.names.keyDefs(want, key); len(wk) > 0 {
 			dk := dc.prof.keyDefs(decl, key)
-			dc.compare(dk, wk, dc.names.all(wk), dc.psAt+dk[0].ptr)
+			dc.compare(dk, wk, dc.names.all(wk), dc.psAt+dk[0].ptr, depth+1)
 		}
 	}
 }
@@ -444,8 +447,8 @@ func (r *run) checkDeclaration(fn *familyNames, file, at, key string, ps map[str
 	if fn == nil || fn.documented == nil {
 		return
 	}
-	prof := resolver{docs: map[string]any{"": ps}}
-	names := resolver{docs: r.names.docs}
+	prof := resolver{docs: map[string]any{"": ps}, w: r.walk}
+	names := resolver{docs: r.names.docs, w: r.walk}
 	decl := []schemaRef{{"", ptr("properties", key)}}
 	psAt := strings.TrimSuffix(at, ptr("properties", key))
 	// problems lists the first incompatibility of each kind at each
@@ -468,7 +471,7 @@ func (r *run) checkDeclaration(fn *familyNames, file, at, key string, ps map[str
 			}
 			dc.file = ref.file
 			clear(dc.seen)
-			dc.compare(decl, names.keyDefs([]schemaRef{ref}, key), wc, at)
+			dc.compare(decl, names.keyDefs([]schemaRef{ref}, key), wc, at, 0)
 		}
 		return out
 	}
