@@ -29,9 +29,9 @@ package testguard
 import (
 	"fmt"
 	"os"
+	"runtime"
 	"runtime/debug"
 	"runtime/metrics"
-	"runtime/pprof"
 	"strconv"
 	"sync"
 	"time"
@@ -102,9 +102,22 @@ func watch(limit uint64) {
 			fmt.Fprintf(os.Stderr, "testguard: memory use %d MiB exceeds the "+
 				"limit of %d MiB; set %s to change it\n",
 				used>>20, limit>>20, EnvLimit)
-			_ = pprof.Lookup("goroutine").WriteTo(os.Stderr, 2)
+			_, _ = os.Stderr.Write(allStacks())
 			os.Exit(2)
 		}
+	}
+}
+
+// allStacks returns the stacks of all goroutines in the format of an
+// unrecovered panic, growing its buffer until the trace fits.
+func allStacks() []byte {
+	buf := make([]byte, 64<<10)
+	for {
+		n := runtime.Stack(buf, true)
+		if n < len(buf) {
+			return buf[:n]
+		}
+		buf = make([]byte, 2*len(buf))
 	}
 }
 

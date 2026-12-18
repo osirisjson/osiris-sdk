@@ -91,6 +91,20 @@ func TestGuardStops(t *testing.T) {
 	if !strings.Contains(string(out), "testguard: memory use") {
 		t.Fatalf("child output lacks the guard message:\n%.2000s", out)
 	}
+	if !strings.Contains(string(out), "testguard.allocate") {
+		t.Fatalf("child output lacks the allocating goroutine:\n%.2000s", out)
+	}
+}
+
+func TestAllStacks(t *testing.T) {
+	done := make(chan struct{})
+	defer close(done)
+	go func() { <-done }()
+	got := string(allStacks())
+	if !strings.Contains(got, "TestAllStacks") ||
+		strings.Count(got, "goroutine ") < 2 {
+		t.Fatalf("allStacks lacks the test goroutines:\n%.2000s", got)
+	}
 }
 
 // allocate keeps 1 MiB blocks alive until the guard stops the process,
