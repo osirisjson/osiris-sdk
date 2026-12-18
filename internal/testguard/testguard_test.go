@@ -9,8 +9,10 @@ package testguard
 
 import (
 	"errors"
+	"math"
 	"os"
 	"os/exec"
+	"runtime/debug"
 	"strings"
 	"testing"
 	"time"
@@ -43,6 +45,27 @@ func TestParseLimit(t *testing.T) {
 			t.Errorf("parseLimit(%q) = %d, %v; want %d, ok %v",
 				tt.in, got, err, tt.want, tt.ok)
 		}
+	}
+}
+
+func TestLowerMemoryLimit(t *testing.T) {
+	orig := debug.SetMemoryLimit(-1)
+	t.Cleanup(func() { debug.SetMemoryLimit(orig) })
+
+	debug.SetMemoryLimit(128 << 20)
+	if got := lowerMemoryLimit(DefaultLimit); got != 128<<20 {
+		t.Fatalf("lower inherited limit: got %d, want %d", got, 128<<20)
+	}
+	if got := debug.SetMemoryLimit(-1); got != 128<<20 {
+		t.Fatalf("inherited limit raised to %d", got)
+	}
+
+	debug.SetMemoryLimit(math.MaxInt64)
+	if got := lowerMemoryLimit(DefaultLimit); got != DefaultLimit {
+		t.Fatalf("no inherited limit: got %d, want %d", got, DefaultLimit)
+	}
+	if got := debug.SetMemoryLimit(-1); got != DefaultLimit {
+		t.Fatalf("limit %d, want %d", got, DefaultLimit)
 	}
 }
 

@@ -8,16 +8,19 @@
 //
 //   - caps the goroutine stack at 256 MiB, so unbounded recursion
 //     fails with a stack overflow and its trace
-//   - sets the runtime soft memory limit to the guard limit, so the
-//     garbage collector works harder before the guard trips
+//   - lowers the runtime soft memory limit to the guard limit, so the
+//     garbage collector works harder before the guard trips; a lower
+//     limit already set, such as through GOMEMLIMIT, is kept
 //   - samples the memory the Go runtime holds from the operating
 //     system every 10 ms and, above the limit, prints the stacks of
 //     all goroutines to standard error and exits with status 2
 //
-// The limit is 1 GiB, far above what the tests use. Set
-// OSIRIS_TEST_MEMORY_MIB to another number of MiB to change it, or to
-// 0 to disable the memory check; the stack cap stays. Test time is
-// bounded separately by the -timeout flag of go test.
+// The limit is 1 GiB, far above what the tests use. It applies to each
+// test binary on its own: go test runs the binaries of several
+// packages at once, so the run as a whole can hold several times the
+// limit. Set OSIRIS_TEST_MEMORY_MIB to another number of MiB to change
+// it, or to 0 to disable the memory check; the stack cap stays. Test
+// time is bounded separately by the -timeout flag of go test.
 //
 // The package is imported by test files only and is never linked into
 // the SDK or its command.
@@ -63,9 +66,19 @@ func Start() {
 		if limit == 0 {
 			return
 		}
-		debug.SetMemoryLimit(int64(limit))
+		lowerMemoryLimit(int64(limit))
 		go watch(limit)
 	})
+}
+
+// lowerMemoryLimit sets the runtime soft memory limit to limit unless
+// the current limit is already lower, and returns the limit in effect.
+func lowerMemoryLimit(limit int64) int64 {
+	if cur := debug.SetMemoryLimit(-1); cur <= limit {
+		return cur
+	}
+	debug.SetMemoryLimit(limit)
+	return limit
 }
 
 // parseLimit returns the limit in bytes for the EnvLimit value v. An
