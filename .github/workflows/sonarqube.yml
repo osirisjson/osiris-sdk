@@ -39,8 +39,11 @@ jobs:
           go-version-file: go.mod
           cache: true
 
+      # Same bounds as the Test job of go.yml.
       - name: Run tests with coverage
-        run: go test -count=1 ./... -coverprofile=coverage.out -covermode=atomic
+        run: |
+          ulimit -v 8388608
+          go test -count=1 -timeout 5m ./... -coverprofile=coverage.out -covermode=atomic
 
       # Pull requests from forks get no OIDC token, so they are tested
       # but not scanned.

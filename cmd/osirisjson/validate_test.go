@@ -23,6 +23,7 @@ import (
 	"testing"
 
 	"go.osirisjson.org/sdk/internal/location"
+	"go.osirisjson.org/sdk/internal/testguard"
 	"go.osirisjson.org/sdk/validation"
 )
 
@@ -39,6 +40,7 @@ const (
 const testVersion = "0.0.0-test"
 
 func TestMain(m *testing.M) {
+	testguard.Start()
 	if err := os.Chdir(filepath.Join("..", "..")); err != nil {
 		panic(err)
 	}
