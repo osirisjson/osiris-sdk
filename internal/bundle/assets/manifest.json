@@ -15,6 +15,12 @@
       "version": "1.0",
       "path": "diagnostics/v1.0/codes.json",
       "sha256": "995c2b86ee9ba885b961c38ace21f7247c2c771a446858168f519048666a4d8d"
+    },
+    {
+      "kind": "taxonomy-diagnostics",
+      "version": "1.1",
+      "path": "diagnostics/taxonomy/v1.1/codes.json",
+      "sha256": "5caa62a2e745fafe4124c6e0a4da425f78362cc26da488f79ba9822659c78816"
     }
   ]
 }
