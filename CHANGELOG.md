@@ -33,6 +33,21 @@ documents (excluding links, code examples and tables), we adhere to:
 - Compile errors name their category (invalid schema, unsupported
   feature, unresolved reference, reference cycle) and the schema
   location of the offending keyword.
+- Every schema is checked against the official JSON Schema Draft
+  2020-12 meta-schema and vocabulary meta-schemas, embedded unmodified
+  and verified by digest, after it compiles with the supported keyword
+  subset. A schema that does not conform is rejected; the compiler keeps
+  every failed meta-schema assertion of the first such schema with its
+  location, and `osirisjson` prints their count and the first one.
+- The schema evaluator supports `$dynamicAnchor` and `$dynamicRef`
+  (resolved through the dynamic scope; a cycle through a dynamic
+  reference is rejected only when an evaluation from the entry can
+  select it), `$vocabulary`,
+  `exclusiveMinimum` and the `uri-reference` and `regex` formats, which
+  the meta-schemas use. The `regex` format checks Go RE2 syntax, not
+  ECMA-262.
+- Release archives include the license of the embedded meta-schemas
+  in `third_party/json-schema-meta-schemas/LICENSE`.
 
 ### Changed
 
@@ -47,6 +62,11 @@ documents (excluding links, code examples and tables), we adhere to:
   `00`, no longer resolves.
 - The error printed for a `--schema` file that cannot be compiled now
   ends with the schema location, for example `at #/$schema`.
+- A `--schema` file must also conform to the Draft 2020-12 meta-schema;
+  for example a `title` that is not a string is now rejected.
+- A `$ref` to an anchor name that no `$dynamicAnchor` defines is
+  reported as an unresolved reference instead of an unsupported
+  feature. `$anchor` remains unsupported.
 
 ## [0.2.0] - 2026-12-17
 

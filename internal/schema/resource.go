@@ -1,10 +1,12 @@
 // OSIRIS JSON SDK - schema resources and reference resolution.
 //
 // A Compiler holds schema resources registered by URI. Compile
-// compiles every registered resource, resolves every $ref against the
-// registered resources only (no file or network access), then rejects
-// reference cycles that make no progress through the instance, and
-// returns the schema found at the entry reference.
+// compiles every registered resource, resolves every $ref and
+// $dynamicRef against the registered resources only (no file or
+// network access), rejects reference cycles that make no progress
+// through the instance, checks every resource against the Draft
+// 2020-12 meta-schema, and returns the schema found at the entry
+// reference.
 //
 // Base URIs follow RFC 3986: a resource's base URI is its root $id
 // resolved against the registration URI, or the registration URI
@@ -15,6 +17,7 @@
 package schema
 
 import (
+	"fmt"
 	"net/url"
 	"sort"
 	"strconv"
@@ -33,6 +36,9 @@ type resource struct {
 	uri  string   // registration URI without fragment, "" if none
 	base *url.URL // base URI for relative references, nil if none
 	doc  any      // decoded document
+	// dynAnchors maps each $dynamicAnchor name to its schema. It is
+	// filled during compilation and read-only afterwards.
+	dynAnchors map[string]*node
 }
 
 // NewCompiler returns a Compiler with no registered resources.
@@ -80,10 +86,23 @@ func resourceKey(uri string) (string, error) {
 
 // Compile compiles every registered resource and returns the schema at
 // entry: a registered URI optionally followed by "#" and a JSON
-// Pointer, or "" or "#<pointer>" for the resource registered without
-// URI. Compile can be called again, also after AddResource; each call
+// Pointer or $dynamicAnchor name, or "", "#<pointer>" or "#<name>"
+// for the resource registered without URI. Every registered resource
+// must also conform to the Draft 2020-12 meta-schema; the first one
+// that does not, in registration URI order, fails with ErrMetaSchema.
+// Compile can be called again, also after AddResource; each call
 // returns an independent Schema.
 func (c *Compiler) Compile(entry string) (*Schema, error) {
+	meta, err := dialectMetaSchema()
+	if err != nil {
+		return nil, fmt.Errorf("schema: embedded %w", err)
+	}
+	return c.compile(entry, meta)
+}
+
+// compile implements Compile. A nil meta skips the meta-schema check,
+// which only the compilation of the meta-schema itself does.
+func (c *Compiler) compile(entry string, meta *Schema) (*Schema, error) {
 	st := &compileState{byKey: make(map[string]*resource),
 		nodes: make(map[nodeKey]*node)}
 	keys := make([]string, 0, len(c.resources))
@@ -95,7 +114,8 @@ func (c *Compiler) Compile(entry string) (*Schema, error) {
 	// no mutable state with this one.
 	res := make([]*resource, len(keys))
 	for i, k := range keys {
-		res[i] = &resource{uri: k, doc: c.resources[k].doc}
+		res[i] = &resource{uri: k, doc: c.resources[k].doc,
+			dynAnchors: make(map[string]*node)}
 		st.byKey[k] = res[i]
 	}
 	for _, r := range res {
@@ -112,15 +132,23 @@ func (c *Compiler) Compile(entry string) (*Schema, error) {
 	if err != nil {
 		return nil, err
 	}
-	for len(st.refs) > 0 {
-		n := st.refs[0]
-		st.refs = st.refs[1:]
-		if err := st.resolve(n); err != nil {
+	for _, n := range st.refs {
+		if n.target, _, err = st.resolve(n, "$ref", n.ref); err != nil {
 			return nil, err
 		}
 	}
-	if err := st.checkCycles(); err != nil {
+	for _, n := range st.dynRefs {
+		if err := st.resolveDynamic(n); err != nil {
+			return nil, err
+		}
+	}
+	if err := st.checkCycles(root, res); err != nil {
 		return nil, err
+	}
+	if meta != nil {
+		if err := checkMetaSchema(meta, res); err != nil {
+			return nil, err
+		}
 	}
 	return &Schema{root: root}, nil
 }
@@ -187,51 +215,67 @@ func (st *compileState) entry(ref string) (*node, error) {
 		return nil, &CompileError{Err: ErrUnresolvedRef, Resource: uri,
 			Detail: "entry " + quote(ref) + " is not a registered resource"}
 	}
-	return st.target(r, frag, &CompileError{Resource: r.uri,
+	n, _, err := st.target(r, frag, &CompileError{Resource: r.uri,
 		Detail: "entry " + quote(ref)})
+	return n, err
 }
 
-// resolve binds the $ref of n to its target node.
-func (st *compileState) resolve(n *node) error {
-	uri, frag, _ := strings.Cut(n.ref, "#")
+// resolve returns the target of the reference ref held by keyword k
+// ($ref or $dynamicRef) of n, and the anchor name when the fragment
+// names an anchor instead of holding a JSON Pointer.
+func (st *compileState) resolve(n *node, k, ref string) (*node, string, error) {
+	uri, frag, _ := strings.Cut(ref, "#")
 	r := n.res
 	if uri != "" {
 		u, err := url.Parse(uri)
 		if err != nil {
-			return n.errorf(ErrInvalidSchema, "$ref", "$ref %q is not a URI", n.ref)
+			return nil, "", n.errorf(ErrInvalidSchema, k, "%s %q is not a URI", k, ref)
 		}
 		if n.res.base != nil {
 			u = n.res.base.ResolveReference(u)
 		}
 		if !u.IsAbs() {
-			return n.errorf(ErrUnresolvedRef, "$ref",
-				"$ref %q is relative and the resource has no base URI", n.ref)
+			return nil, "", n.errorf(ErrUnresolvedRef, k,
+				"%s %q is relative and the resource has no base URI", k, ref)
 		}
 		u.Fragment, u.RawFragment = "", ""
 		var ok bool
 		if r, ok = st.byKey[u.String()]; !ok {
-			return n.errorf(ErrUnresolvedRef, "$ref",
-				"$ref %q names a resource that is not registered", n.ref)
+			return nil, "", n.errorf(ErrUnresolvedRef, k,
+				"%s %q names a resource that is not registered", k, ref)
 		}
 	}
-	tn, err := st.target(r, frag, &CompileError{Resource: n.res.uri,
-		Location: n.loc, Keyword: "$ref", Detail: "$ref " + quote(n.ref)})
+	return st.target(r, frag, &CompileError{Resource: n.res.uri,
+		Location: n.loc, Keyword: k, Detail: k + " " + quote(ref)})
+}
+
+// resolveDynamic binds the $dynamicRef of n. A reference to a
+// $dynamicAnchor is dynamic: n records the anchor name, and evaluation
+// picks the anchor from the dynamic scope. Any other reference
+// behaves like $ref.
+func (st *compileState) resolveDynamic(n *node) error {
+	tn, anchor, err := st.resolve(n, "$dynamicRef", n.dynRef)
 	if err != nil {
 		return err
 	}
-	n.target = tn
+	n.dynTarget, n.dynName = tn, anchor
 	return nil
 }
 
-// target returns the compiled schema at the URI fragment frag of r.
-// The fragment must be an RFC 6901 JSON Pointer to a schema location:
+// target returns the compiled schema at the URI fragment frag of r
+// and, when the fragment names an anchor, the anchor name. The
+// fragment is percent-decoded first (RFC 3986 section 2.1, RFC 6901
+// section 6), so "#%2Fa" is the JSON Pointer "/a". A decoded fragment
+// that does not start with "/" names a $dynamicAnchor of r ($anchor
+// is not supported). Any other fragment must be an RFC 6901 JSON
+// Pointer to a schema location:
 // a place where a keyword expects a schema, such as a $defs entry or
 // an allOf item. A pointer to any other value, such as an examples
 // entry, is rejected; Draft 2020-12 leaves that case undefined.
 // Every registered resource is compiled before references are resolved,
 // so all schema locations already have a node. Errors copy the location
 // fields of at.
-func (st *compileState) target(r *resource, frag string, at *CompileError) (*node, error) {
+func (st *compileState) target(r *resource, frag string, at *CompileError) (*node, string, error) {
 	fail := func(cat error, why string) error {
 		e := *at
 		e.Err, e.Detail = cat, at.Detail+" "+why
@@ -239,123 +283,27 @@ func (st *compileState) target(r *resource, frag string, at *CompileError) (*nod
 	}
 	ptr, err := url.PathUnescape(frag)
 	if err != nil {
-		return nil, fail(ErrInvalidSchema, "has a malformed fragment")
+		return nil, "", fail(ErrInvalidSchema, "has a malformed fragment")
 	}
 	if ptr != "" && !strings.HasPrefix(ptr, "/") {
-		return nil, fail(ErrUnsupported, "uses an anchor")
+		if n, ok := r.dynAnchors[ptr]; ok {
+			return n, ptr, nil
+		}
+		return nil, "", fail(ErrUnresolvedRef,
+			"names an anchor that no $dynamicAnchor defines")
 	}
 	tokens, ok := parsePointer(ptr)
 	if !ok {
-		return nil, fail(ErrInvalidSchema, "is not a valid JSON Pointer")
+		return nil, "", fail(ErrInvalidSchema, "is not a valid JSON Pointer")
 	}
 	if _, ok := lookup(r.doc, tokens); !ok {
-		return nil, fail(ErrUnresolvedRef, "does not resolve")
+		return nil, "", fail(ErrUnresolvedRef, "does not resolve")
 	}
 	n, ok := st.nodes[nodeKey{r, pointerOf(tokens)}]
 	if !ok {
-		return nil, fail(ErrInvalidSchema, "does not point to a schema")
+		return nil, "", fail(ErrInvalidSchema, "does not point to a schema")
 	}
-	return n, nil
-}
-
-// inPlace returns the subschemas that n applies to the same instance
-// value: its $ref target and its in-place applicators.
-func (n *node) inPlace() []*node {
-	out := make([]*node, 0, 4)
-	if n.target != nil {
-		out = append(out, n.target)
-	}
-	out = append(out, n.allOf...)
-	out = append(out, n.anyOf...)
-	out = append(out, n.oneOf...)
-	if n.not != nil {
-		out = append(out, n.not)
-	}
-	if n.ifN == nil {
-		return out // then and else are ignored without if
-	}
-	out = append(out, n.ifN)
-	if n.thenN != nil && !isBool(n.ifN, false) {
-		out = append(out, n.thenN)
-	}
-	if n.elseN != nil && !isBool(n.ifN, true) {
-		out = append(out, n.elseN)
-	}
-	return out
-}
-
-// isBool reports whether n is the boolean schema b.
-func isBool(n *node, b bool) bool {
-	return n.boolean != nil && *n.boolean == b
-}
-
-// checkCycles rejects a cycle of in-place applications ($ref, allOf,
-// anyOf, oneOf, not, if, then, else). Such a cycle evaluates the same
-// instance value again without end; keywords that descend into the
-// instance (properties, items, ...) break a cycle. then and else are
-// not applied without if, then is not applied after "if": false and
-// else is not applied after "if": true. Every cycle passes through a
-// $ref; the error names the last one on the cycle.
-func (st *compileState) checkCycles() error {
-	all := make([]*node, 0, len(st.nodes))
-	for _, n := range st.nodes {
-		all = append(all, n)
-	}
-	sort.Slice(all, func(i, j int) bool {
-		if all[i].res.uri != all[j].res.uri {
-			return all[i].res.uri < all[j].res.uri
-		}
-		return all[i].loc < all[j].loc
-	})
-	const (
-		white = iota
-		grey
-		black
-	)
-	color := make(map[*node]int, len(all))
-	var stack []*node
-	var visit func(n *node) *node
-	visit = func(n *node) *node {
-		color[n] = grey
-		stack = append(stack, n)
-		for _, s := range n.inPlace() {
-			switch color[s] {
-			case grey:
-				return lastRef(stack, s)
-			case white:
-				if bad := visit(s); bad != nil {
-					return bad
-				}
-			}
-		}
-		stack = stack[:len(stack)-1]
-		color[n] = black
-		return nil
-	}
-	for _, n := range all {
-		if color[n] != white {
-			continue
-		}
-		if bad := visit(n); bad != nil {
-			return bad.errorf(ErrRefCycle, "$ref",
-				"$ref %q is part of a cycle that makes no progress "+
-					"through the instance", bad.ref)
-		}
-	}
-	return nil
-}
-
-// lastRef returns the last node with a $ref on the stack from start.
-func lastRef(stack []*node, start *node) *node {
-	for i := len(stack) - 1; i >= 0; i-- {
-		if stack[i].hasRef {
-			return stack[i]
-		}
-		if stack[i] == start {
-			break
-		}
-	}
-	return start
+	return n, "", nil
 }
 
 func quote(s string) string { return strconv.Quote(s) }

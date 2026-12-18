@@ -47,6 +47,11 @@ archives:
       - README.md
       - INSTALL.md
       - CHANGELOG.md
+      # The binary embeds the JSON Schema Draft 2020-12 meta-schemas,
+      # used under the BSD 3-clause license, which requires the notice.
+      - src: internal/schema/metaschema/LICENSE
+        dst: third_party/json-schema-meta-schemas
+        strip_parent: true
 
 checksum:
   name_template: "osirisjson_{{ .Version }}_checksums.txt"

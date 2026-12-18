@@ -85,7 +85,9 @@ On Windows, open **Settings -> System -> About -> System type**.
 
 Each archive contains the `osirisjson` binary (`osirisjson.exe` on
 Windows) at its top level, together with `LICENSE`, `README.md`,
-`INSTALL.md` and `CHANGELOG.md`.
+`INSTALL.md` and `CHANGELOG.md`. The license of the JSON Schema
+meta-schemas built into the binary is in
+`third_party/json-schema-meta-schemas/LICENSE`.
 
 ### 3.2 Verify the downloaded archive
 
