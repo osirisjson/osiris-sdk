@@ -66,7 +66,9 @@ const (
 type Options struct {
 	// Mode selects the naming checks. The zero value is Documented.
 	Mode Mode
-	// Limits bounds each schema evaluation.
+	// Limits bounds each schema evaluation. Its MaxSteps also bounds,
+	// separately, the steps of all schema walks of the declaration and
+	// example checks together.
 	Limits schema.Limits
 }
 
@@ -132,12 +134,14 @@ func New(reg *registry.Registry, core []byte) (*Checker, error) {
 // by file and, within a file, in check order. An empty result means
 // the sources pass every check. The error is non-nil only when the
 // check could not complete: a read failure other than a missing file,
-// cancellation or an exceeded evaluation budget.
+// cancellation, or an exceeded evaluation or schema walk budget, which
+// wraps [schema.ErrBudgetExceeded].
 func (c *Checker) Check(ctx context.Context, fsys fs.FS, opts Options) ([]Finding, error) {
 	if opts.Mode != Documented && opts.Mode != Draft {
 		return nil, fmt.Errorf("taxonomy: unknown mode %d", opts.Mode)
 	}
-	r := &run{c: c, ctx: ctx, opts: opts, seen: make(map[Finding]bool)}
+	r := &run{c: c, ctx: ctx, opts: opts, seen: make(map[Finding]bool),
+		walk: newWalk(ctx, opts.Limits.MaxSteps)}
 	src, err := r.load(fsys)
 	if err != nil {
 		return nil, err
@@ -149,6 +153,9 @@ func (c *Checker) Check(ctx context.Context, fsys fs.FS, opts Options) ([]Findin
 			return nil, err
 		}
 		step(src)
+		if r.err == nil {
+			r.err = r.walk.err
+		}
 		if r.err != nil {
 			return nil, r.err
 		}
@@ -169,6 +176,7 @@ type run struct {
 	names    *naming  // set by checkNaming
 	entries  []*entry // set by checkModules
 	err      error    // first evaluation that could not complete
+	walk     *walk    // bounds the schema walks
 }
 
 // report records a finding for code, once.
