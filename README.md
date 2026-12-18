@@ -198,5 +198,8 @@ We welcome ideas and feedback, you can [start a discussion](https://github.com/o
 
 The OSIRIS JSON SDK is licensed under the [Apache License 2.0](LICENSE).
 The JSON Schema Test Suite files under `internal/schema/testdata` keep
-their MIT license. The guidelines under `docs/guidelines` are licensed
-under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+their MIT license. The JSON Schema Draft 2020-12 meta-schemas under
+`internal/schema/metaschema`, embedded in the SDK and the `osirisjson`
+command, are used under the BSD 3-clause license in
+[their `LICENSE`](internal/schema/metaschema/LICENSE). The guidelines
+under `docs/guidelines` are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

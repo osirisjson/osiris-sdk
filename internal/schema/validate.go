@@ -9,6 +9,11 @@
 // anyOf, oneOf and not report one error on the combinator itself;
 // the failures of their branches are not reported.
 //
+// The evaluator tracks the dynamic scope: the schema resources entered
+// on the way to the current schema. A $dynamicRef to a $dynamicAnchor
+// evaluates the anchor of that name in the outermost resource of the
+// dynamic scope that defines one.
+//
 // Evaluation honors context cancellation and a step budget, and
 // detects $ref cycles that make no progress through the instance;
 // these return an error instead of a result. A combinator never
@@ -43,8 +48,8 @@ type Error struct {
 	// Detail is keyword-specific schema text: the missing property
 	// for required, the format name for format, the pattern source
 	// for pattern, the expected types for type, the bound for
-	// minimum and maximum, and for oneOf "none" when no branch
-	// matched or "multiple" when more than one did.
+	// minimum, exclusiveMinimum and maximum, and for oneOf "none"
+	// when no branch matched or "multiple" when more than one did.
 	Detail string
 }
 
@@ -89,7 +94,8 @@ type evaluator struct {
 	ctx      context.Context
 	maxSteps int
 	steps    int
-	path     []string // instance location tokens
+	path     []string    // instance location tokens
+	scope    []*resource // dynamic scope, outermost first
 	errs     []Error
 	err      error // fatal evaluation error
 	active   map[activeKey]bool
@@ -129,6 +135,10 @@ func (e *evaluator) eval(n *node, v any, record bool) bool {
 	}
 	e.active[key] = true
 	defer delete(e.active, key)
+	if len(e.scope) == 0 || e.scope[len(e.scope)-1] != n.res {
+		e.scope = append(e.scope, n.res)
+		defer func() { e.scope = e.scope[:len(e.scope)-1] }()
+	}
 
 	if n.boolean != nil {
 		if !*n.boolean {
@@ -142,9 +152,28 @@ func (e *evaluator) eval(n *node, v any, record bool) bool {
 	if n.target != nil {
 		ok = e.eval(n.target, v, record) && ok
 	}
+	if n.dynTarget != nil {
+		ok = e.eval(e.dynamicTarget(n), v, record) && ok
+	}
 	ok = e.evalAssertions(n, v, record) && ok
 	ok = e.evalApplicators(n, v, record) && ok
 	return ok
+}
+
+// dynamicTarget returns the schema the $dynamicRef of n evaluates:
+// for a reference to a $dynamicAnchor, the anchor of that name in the
+// outermost resource of the dynamic scope that defines one, otherwise
+// the statically resolved target.
+func (e *evaluator) dynamicTarget(n *node) *node {
+	if n.dynName == "" {
+		return n.dynTarget
+	}
+	for _, r := range e.scope {
+		if a, ok := r.dynAnchors[n.dynName]; ok {
+			return a
+		}
+	}
+	return n.dynTarget
 }
 
 func (e *evaluator) evalAssertions(n *node, v any, record bool) bool {
@@ -175,15 +204,20 @@ func (e *evaluator) evalAssertions(n *node, v any, record bool) bool {
 	return ok
 }
 
-// evalNumber applies the numeric assertions minimum and maximum,
-// comparing exact decimal values.
+// evalNumber applies the numeric assertions minimum,
+// exclusiveMinimum and maximum, comparing exact decimal values.
 func (e *evaluator) evalNumber(n *node, x json.Number, record bool) bool {
 	ok := true
-	if n.minimum != nil || n.maximum != nil {
+	if n.minimum != nil || n.exclMinimum != nil || n.maximum != nil {
 		c := canonicalNumber(string(x))
 		if n.minimum != nil && compareCanonical(c, n.minimum.num) < 0 {
 			ok = false
 			e.fail(record, n, loc(n.loc, "minimum"), "minimum", n.minimum.src)
+		}
+		if n.exclMinimum != nil && compareCanonical(c, n.exclMinimum.num) <= 0 {
+			ok = false
+			e.fail(record, n, loc(n.loc, "exclusiveMinimum"),
+				"exclusiveMinimum", n.exclMinimum.src)
 		}
 		if n.maximum != nil && compareCanonical(c, n.maximum.num) > 0 {
 			ok = false

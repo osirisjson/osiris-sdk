@@ -10,9 +10,11 @@ license reproduced in `LICENSE`.
 - Upstream path: `validation/tests/`
 - Dialect under test: Draft 2020-12, format assertion enabled
 
-Only files for keywords and formats that the OSIRIS JSON schemas use
-are copied, plus optional numeric and regex fidelity files. Cases with
-inline `externalSchemas` register those schemas with a compiler
-created for that case only. To
-update, sync the same file names from a newer upstream revision,
-record the revision above and rerun `go test ./internal/schema/`.
+Only files for keywords and formats that the OSIRIS JSON schemas and
+the Draft 2020-12 meta-schemas use are copied, plus optional numeric
+and regex fidelity files. The optional ECMA-262 `format-regex.json` is
+not copied: the evaluator checks the regex format with Go RE2 syntax.
+Cases with inline `externalSchemas` register those schemas with a
+compiler created for that case only. To update, sync the same file names
+from a newer upstream revision, record the revision above and rerun
+`go test ./internal/schema/`.

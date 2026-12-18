@@ -1,22 +1,25 @@
 // Package schema implements Level 1 structural validation of OSIRIS
 // JSON documents and of the OSIRIS JSON taxonomy schemas: a JSON Schema
 // Draft 2020-12 evaluator, written with the standard library only, for
-// the keyword subset the OSIRIS JSON schemas use.
+// the keyword subset the OSIRIS JSON schemas and the Draft 2020-12
+// meta-schemas use.
 //
 // The evaluator is deliberately closed. Compilation rejects any keyword
 // format or reference form it does not implement, so a future schema
 // change can never be silently ignored; the schema must be supported
 // here first. Supported keywords:
 //
-//	core:        $schema and $id (resource root only), $ref (JSON
-//	             Pointer fragments into the same or another registered
-//				 resource), $defs, $comment
+//	core:        $schema, $id and $vocabulary (resource root only),
+//	             $ref and $dynamicRef (a JSON Pointer fragment, or the
+//	             name of a $dynamicAnchor, in the same or another
+//	             registered resource), $dynamicAnchor, $defs, $comment
 //	applicators: allOf, anyOf, oneOf, not, if, then, else, properties,
-//				 additionalProperties, items, propertyNames
-//	validation:  type, enum, const, minimum, maximum, minLength,
-//	             pattern, minItems, uniqueItems, required
-//	format:      date-time (RFC 3339), uri (RFC 3986), ipv4 (RFC 2673),
-//				 ipv6 (RFC 4291), asserted
+//	             additionalProperties, items, propertyNames
+//	validation:  type, enum, const, minimum, exclusiveMinimum, maximum,
+//	             minLength, pattern, minItems, uniqueItems, required
+//	format:      date-time (RFC 3339), uri and uri-reference (RFC
+//	             3986), ipv4 (RFC 2673), ipv6 (RFC 4291), regex (Go
+//	             RE2 syntax), asserted
 //	annotations: title, description, default, examples, deprecated,
 //	             readOnly, writeOnly, x_osiris_unit,
 //	             x_osiris_suggested_values, x_osiris_replacement
@@ -28,16 +31,28 @@
 // files or contacts the network: a reference resolves only against
 // resources registered with the Compiler. Every reference of every
 // registered resource is resolved at compile time, including
-// references in unused $defs, and a reference cycle that would
-// evaluate the same instance value forever is rejected.
+// references in unused $defs. A reference cycle that would evaluate
+// the same instance value forever is rejected: a static cycle in any
+// registered schema, and a cycle through a $dynamicRef to an anchor
+// in a dynamic scope reachable from the entry (see cycles.go).
+//
+// Once every resource compiles, each one is validated against the
+// official Draft 2020-12 meta-schema and vocabulary meta-schemas,
+// embedded unmodified (see metaschema/SOURCE.md). A schema that uses
+// only supported keywords can still be invalid, for example a
+// $dynamicAnchor name that is not an identifier or a "required" list
+// with duplicates. Such a schema is rejected with ErrMetaSchema, and
+// CompileError.MetaErrors keeps every failed assertion of the first
+// resource that does not conform.
 //
 // Compilation errors are [*CompileError] values whose category is one
-// of [ErrInvalidSchema], [ErrUnsupported], [ErrUnresolvedRef] or
-// [ErrRefCycle], tested with [errors.Is].
+// of [ErrInvalidSchema], [ErrUnsupported], [ErrUnresolvedRef],
+// [ErrRefCycle] or [ErrMetaSchema], tested with [errors.Is].
 //
 // Conformance is verified against the official JSON Schema Test Suite
 // in testdata. Patterns use Go RE2 syntax; a pattern RE2 cannot compile
-// is rejected at compile time.
+// is rejected at compile time. The regex format asserts RE2 syntax
+// too, not ECMA-262: lookaround and backreferences are rejected.
 package schema
 
 import (
@@ -63,11 +78,16 @@ var ErrInvalidSchema = errors.New("invalid schema")
 // target is not a registered resource or does not exist in it.
 var ErrUnresolvedRef = errors.New("unresolved schema reference")
 
+// ErrMetaSchema is the category of compile errors for a schema that
+// compiles with the supported subset but does not conform to the
+// Draft 2020-12 meta-schema.
+var ErrMetaSchema = errors.New("schema does not conform to the Draft 2020-12 meta-schema")
+
 // A CompileError reports why a schema could not be compiled. It never
 // contains instance data; Detail holds schema text only.
 type CompileError struct {
 	// Err is the category: ErrInvalidSchema, ErrUnsupported,
-	// ErrUnresolvedRef or ErrRefCycle.
+	// ErrUnresolvedRef, ErrRefCycle or ErrMetaSchema.
 	Err error
 	// Resource is the URI the schema resource was registered under,
 	// or "" for a document compiled with [Compile].
@@ -79,6 +99,12 @@ type CompileError struct {
 	Keyword string
 	// Detail describes the problem.
 	Detail string
+	// MetaErrors holds every failed meta-schema assertion for
+	// ErrMetaSchema, in evaluation order. In each, InstanceLocation
+	// is the JSON Pointer within Resource, and SchemaResource and
+	// KeywordLocation locate the meta-schema keyword. Location is
+	// the InstanceLocation of the first one.
+	MetaErrors []Error
 }
 
 func (e *CompileError) Error() string {
@@ -114,6 +140,7 @@ type node struct {
 	hasConst      bool
 	constVal      any
 	minimum       *bound
+	exclMinimum   *bound
 	maximum       *bound
 	minLength     int
 	hasMinLength  bool
@@ -140,6 +167,15 @@ type node struct {
 	hasRef bool   // the schema has a $ref, possibly ""
 	ref    string // raw $ref value
 	target *node  // resolved $ref target, set after compilation
+
+	hasDynRef bool   // the schema has a $dynamicRef
+	dynRef    string // raw $dynamicRef value
+	// dynTarget is the initial $dynamicRef target. When the
+	// reference names a $dynamicAnchor, dynName is that name and
+	// evaluation uses the outermost resource in the dynamic scope
+	// that defines it.
+	dynTarget *node
+	dynName   string
 }
 
 // bound is a minimum or maximum: the schema text and its canonical
@@ -159,7 +195,8 @@ var annotationKeywords = map[string]bool{
 }
 
 var supportedFormats = map[string]bool{
-	"date-time": true, "uri": true, "ipv4": true, "ipv6": true,
+	"date-time": true, "uri": true, "uri-reference": true,
+	"ipv4": true, "ipv6": true, "regex": true,
 }
 
 var typeNames = map[string]bool{
@@ -180,9 +217,10 @@ func Compile(data []byte) (*Schema, error) {
 
 // compileState holds the state of one Compiler.Compile call.
 type compileState struct {
-	byKey map[string]*resource // registration URIs and root $id aliases
-	nodes map[nodeKey]*node
-	refs  []*node // nodes whose $ref awaits resolution
+	byKey   map[string]*resource // registration URIs and root $id aliases
+	nodes   map[nodeKey]*node
+	refs    []*node // nodes whose $ref awaits resolution
+	dynRefs []*node // nodes whose $dynamicRef awaits resolution
 }
 
 type nodeKey struct {
@@ -211,7 +249,20 @@ func (st *compileState) compile(r *resource, v any, ptr string) (*node, error) {
 		"schema must be an object or boolean")
 }
 
+// rootOnlyKeywords may appear only at a resource root. Below the root
+// they would start an embedded resource, which is not supported.
+var rootOnlyKeywords = []string{"$id", "$schema", "$vocabulary"}
+
 func (st *compileState) compileObject(n *node, s map[string]any) error {
+	if n.loc != "" {
+		// Checked before any subschema compiles, so anchors of an
+		// embedded resource are never registered in this one.
+		for _, k := range rootOnlyKeywords {
+			if _, ok := s[k]; ok {
+				return n.errorf(ErrUnsupported, k, "%s below the resource root", k)
+			}
+		}
+	}
 	keys := make([]string, 0, len(s))
 	for k := range s {
 		keys = append(keys, k)
@@ -231,10 +282,19 @@ func (st *compileState) compileKeyword(n *node, k string, v any) error {
 	kloc := loc(n.loc, k)
 	switch k {
 	case "$schema", "$id":
-		if n.loc != "" {
-			return n.errorf(ErrUnsupported, k, "%s below the resource root", k)
+		return nil // root only, checked when the resource is registered
+	case "$vocabulary":
+		return compileVocabulary(n, v) // root only
+	case "$dynamicAnchor":
+		return compileDynamicAnchor(n, v)
+	case "$dynamicRef":
+		r, ok := v.(string)
+		if !ok {
+			return n.badKeyword(k)
 		}
-		return nil // checked when the resource is registered
+		n.hasDynRef, n.dynRef = true, r
+		st.dynRefs = append(st.dynRefs, n)
+		return nil
 	case "$defs":
 		return st.compileMap(n, k, v, discardNode)
 	case "$ref":
@@ -345,6 +405,8 @@ func compileAssertion(n *node, k string, v any) error {
 		n.hasConst, n.constVal = true, v
 	case "minimum":
 		n.minimum, err = boundOf(n, k, v)
+	case "exclusiveMinimum":
+		n.exclMinimum, err = boundOf(n, k, v)
 	case "maximum":
 		n.maximum, err = boundOf(n, k, v)
 	case "minLength":
@@ -369,6 +431,42 @@ func compileAssertion(n *node, k string, v any) error {
 		err = n.errorf(ErrUnsupported, k, "keyword %q", k)
 	}
 	return err
+}
+
+// compileVocabulary checks a $vocabulary object: a map from
+// vocabulary URI to whether the vocabulary is required. A required
+// vocabulary outside Draft 2020-12 cannot be honored and is rejected.
+func compileVocabulary(n *node, v any) error {
+	m, ok := v.(map[string]any)
+	if !ok {
+		return n.badKeyword("$vocabulary")
+	}
+	for _, uri := range sortedKeys(m) {
+		required, ok := m[uri].(bool)
+		if !ok {
+			return n.badKeyword("$vocabulary")
+		}
+		if required && !knownVocabularies[uri] {
+			return n.errorf(ErrUnsupported, "$vocabulary",
+				"required vocabulary %q", uri)
+		}
+	}
+	return nil
+}
+
+// compileDynamicAnchor registers the $dynamicAnchor name of n in its
+// resource. The name syntax is checked by the meta-schema.
+func compileDynamicAnchor(n *node, v any) error {
+	name, ok := v.(string)
+	if !ok || name == "" {
+		return n.badKeyword("$dynamicAnchor")
+	}
+	if _, dup := n.res.dynAnchors[name]; dup {
+		return n.errorf(ErrInvalidSchema, "$dynamicAnchor",
+			"anchor %q defined twice in the resource", name)
+	}
+	n.res.dynAnchors[name] = n
+	return nil
 }
 
 func compilePattern(n *node, v any) error {

@@ -8,18 +8,25 @@
 //   - uri: RFC 3986 section 3 "URI" (an absolute URI with scheme;
 //     relative references are rejected). Only ASCII is allowed;
 //     internationalized text must be percent-encoded.
+//   - uri-reference: RFC 3986 section 4.1 "URI-reference", a URI or a
+//     relative reference, with the same character rules.
+//   - regex: a pattern Go's regexp package (RE2 syntax) compiles. This
+//     departs from the ECMA-262 dialect Draft 2020-12 names: RE2 has no
+//     lookaround or backreferences, which the evaluator cannot apply.
 //   - ipv4: RFC 2673 section 3.2 dotted-quad, four decimal octets
 //     without leading zeros.
 //   - ipv6: RFC 4291 section 2.2 text forms, including an embedded
 //     IPv4 dotted-quad; zone identifiers are rejected.
 //
-// Both checks are hand-written against the RFC grammars rather than
-// regular expressions so the accepted language is reviewable.
+// The date-time and URI checks are hand-written against the RFC
+// grammars rather than regular expressions so the accepted language is
+// reviewable.
 
 package schema
 
 import (
 	"net/netip"
+	"regexp"
 	"strings"
 )
 
@@ -29,6 +36,11 @@ func checkFormat(format, s string) bool {
 		return isDateTime(s)
 	case "uri":
 		return isURI(s)
+	case "uri-reference":
+		return isURI(s) || isRelativeRef(s)
+	case "regex":
+		_, err := regexp.Compile(s)
+		return err == nil
 	case "ipv4":
 		a, err := netip.ParseAddr(s)
 		return err == nil && a.Is4()
@@ -218,6 +230,37 @@ func isURI(s string) bool {
 		}
 	}
 	return validChars(path, ":@/")
+}
+
+// isRelativeRef implements RFC 3986 section 4.2:
+//
+//	relative-ref  = relative-part [ "?" query ] [ "#" fragment ]
+//	relative-part = "//" authority path-abempty / path-absolute
+//	              / path-noscheme / path-empty
+//
+// In path-noscheme the first segment has no ":", so a relative
+// reference cannot be mistaken for a URI with a scheme.
+func isRelativeRef(s string) bool {
+	rest, ok := cutComponent(s, '#')
+	if !ok {
+		return false
+	}
+	rest, ok = cutComponent(rest, '?')
+	if !ok {
+		return false
+	}
+	if strings.HasPrefix(rest, "//") {
+		auth, path := rest[2:], ""
+		if i := strings.IndexByte(auth, '/'); i >= 0 {
+			auth, path = auth[:i], auth[i:]
+		}
+		return isAuthority(auth) && validChars(path, ":@/")
+	}
+	first, _, _ := strings.Cut(rest, "/")
+	if strings.IndexByte(first, ':') >= 0 {
+		return false
+	}
+	return validChars(rest, ":@/")
 }
 
 // isScheme implements scheme = ALPHA *( ALPHA/DIGIT/ "+" / "-" / "." ).
