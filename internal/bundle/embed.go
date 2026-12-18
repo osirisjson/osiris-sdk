@@ -2,7 +2,8 @@
 //
 // The assets directory holds the governed OSIRIS JSON artifacts: the
 // topology schema imported from its published location and the
-// diagnostic registry maintained in this repository. Only paths
+// diagnostic registries, for documents and for taxonomy authoring,
+// maintained in this repository. Only paths
 // listed here are compiled into the binary, add the taxonomy
 // directory when its first released catalog is imported.
 

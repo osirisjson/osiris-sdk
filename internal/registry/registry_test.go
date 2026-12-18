@@ -64,3 +64,52 @@ func TestParseRejects(t *testing.T) {
 		})
 	}
 }
+
+func TestParseEmbeddedAuthoring(t *testing.T) {
+	b, err := bundle.LoadEmbedded()
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, _, err := b.TaxonomyDiagnostics("1.1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	r, err := ParseAuthoring(data)
+	if err != nil {
+		t.Fatalf("ParseAuthoring: %v", err)
+	}
+	if r.SpecVersion != "1.1" || len(r.Codes()) == 0 {
+		t.Fatalf("spec %q, %d codes", r.SpecVersion, len(r.Codes()))
+	}
+	if _, err := Parse(data); err == nil {
+		t.Fatal("Parse accepted a T-* registry")
+	}
+}
+
+func authoring(fields string) string {
+	return `{"specVersion":"1.1","codes":[{"code":"T-SRC-001",` +
+		`"defaultSeverity":"error","title":"t","description":"d",` +
+		`"tags":[]` + fields + `}]}`
+}
+
+func TestParseAuthoring(t *testing.T) {
+	r, err := ParseAuthoring([]byte(authoring("")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e, ok := r.Lookup("T-SRC-001"); !ok || e.Stage != 0 {
+		t.Fatalf("T-SRC-001: %+v %v", e, ok)
+	}
+	tests := []struct{ name, data, want string }{
+		{"stage", authoring(`,"stage":1`), "stage"},
+		{"V code", strings.Replace(authoring(""), "T-SRC-001", "V-DOC-001", 1), "malformed"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, err := ParseAuthoring([]byte(tt.data))
+			if err == nil || !strings.Contains(err.Error(), tt.want) {
+				t.Fatalf("got %v, want error containing %q", err, tt.want)
+			}
+		})
+	}
+}

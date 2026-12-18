@@ -48,6 +48,10 @@ documents (excluding links, code examples and tables), we adhere to:
   ECMA-262.
 - Release archives include the license of the embedded meta-schemas
   in `third_party/json-schema-meta-schemas/LICENSE`.
+- A taxonomy authoring diagnostic registry of `T-*` codes is embedded
+  and verified by digest alongside the `V-*` registry. `T-*` codes
+  report problems in OSIRIS JSON taxonomy sources; `V-*` codes remain
+  reserved for OSIRIS JSON documents.
 
 ### Changed
 
