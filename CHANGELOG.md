@@ -73,6 +73,11 @@ documents (excluding links, code examples and tables), we adhere to:
   budget of `Limits.MaxSteps`. A walk past either bound, or a canceled
   context, stops the check with an error that wraps the evaluation
   budget error, so a large or recursive profile cannot exhaust memory.
+- Every test binary of the module stops itself with exit status 2 and
+  the stacks of its goroutines once the memory it holds passes 1 GiB,
+  and caps the goroutine stack at 256 MiB. `OSIRIS_TEST_MEMORY_MIB`
+  changes the memory limit, `0` disables it. Continuous integration
+  also runs the tests under `ulimit -v` and `-timeout 5m`.
 
 ### Changed
 

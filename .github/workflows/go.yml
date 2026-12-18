@@ -49,8 +49,13 @@ jobs:
       - name: Build
         run: go build ./...
 
+      # Every test binary stops itself above 1 GiB; ulimit also bounds
+      # the compiler and caps the address space of each process, and
+      # -timeout bounds each test binary.
       - name: Test
-        run: go test -count=1 ./...
+        run: |
+          ulimit -v 8388608
+          go test -count=1 -timeout 5m ./...
 
   checks:
     name: Formatting, module and dependency checks
