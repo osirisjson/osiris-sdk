@@ -455,28 +455,52 @@ A code the engine emits MUST be added to `level1Codes` or
 # 9 Schema evaluator
 
 Level 1 uses a JSON Schema Draft 2020-12 evaluator written with the Go
-standard library for the keyword subset the OSIRIS JSON schemas use.
+standard library for the keyword subset the OSIRIS JSON schemas and the
+Draft 2020-12 meta-schemas use.
 The evaluator is closed: compiling a schema that uses a keyword,
 format or reference form outside the subset fails, so a schema change
 can never be ignored silently.
 
 | Group | Supported |
 |---|---|
-| Core | `$schema` and `$id` at the resource root, `$ref` with a JSON Pointer fragment, `$defs`, `$comment` |
+| Core | `$schema`, `$id` and `$vocabulary` at the resource root, `$ref` and `$dynamicRef` with a JSON Pointer fragment or a `$dynamicAnchor` name, `$dynamicAnchor`, `$defs`, `$comment` |
 | Applicators | `allOf`, `anyOf`, `oneOf`, `not`, `if`, `then`, `else`, `properties`, `additionalProperties`, `items`, `propertyNames` |
-| Validation | `type`, `enum`, `const`, `minimum`, `maximum`, `minLength`, `pattern`, `minItems`, `uniqueItems`, `required` |
-| Formats, asserted | `date-time` (RFC 3339), `uri` (RFC 3986), `ipv4` (RFC 2673), `ipv6` (RFC 4291) |
+| Validation | `type`, `enum`, `const`, `minimum`, `exclusiveMinimum`, `maximum`, `minLength`, `pattern`, `minItems`, `uniqueItems`, `required` |
+| Formats, asserted | `date-time` (RFC 3339), `uri` and `uri-reference` (RFC 3986), `ipv4` (RFC 2673), `ipv6` (RFC 4291), `regex` (Go RE2 syntax) |
 | Annotations | `title`, `description`, `default`, `examples`, `deprecated`, `readOnly`, `writeOnly`, `x_osiris_unit`, `x_osiris_suggested_values`, `x_osiris_replacement` |
 
 Patterns use Go RE2 syntax; a pattern RE2 cannot compile is rejected
 when the schema is compiled. Level 1 compiles one schema document, so
-every `$ref` MUST be an RFC 6901 JSON Pointer to a schema location in
-that document, never to other data such as an `examples` entry;
-nothing is read from disk or the network. Every reference is resolved
-when the schema is compiled, including references in unused `$defs`, and
-a reference cycle that never descends into the instance is rejected.
-`minimum` and `maximum` compare exact decimal values. The evaluator is
-tested against a vendored subset of the official JSON Schema Test Suite.
+every `$ref` and `$dynamicRef` MUST target that document: either an RFC
+6901 JSON Pointer to a schema location, never to other data such as an
+`examples` entry, or the name of a `$dynamicAnchor` the document
+defines. `$anchor` is not supported. Nothing is read from disk or the
+network. Every reference is resolved when the schema is compiled,
+including references in unused `$defs`. A reference cycle that never
+descends into the instance is rejected: a static cycle anywhere in the
+schema, and a cycle through a `$dynamicRef` to an anchor only when the
+dynamic scope of an evaluation from the entry selects that anchor
+(Draft 2020-12 section 8.2.3.2).
+`minimum`, `exclusiveMinimum` and `maximum` compare exact decimal
+values.
+
+A schema that compiles with the subset is then checked against the
+official Draft 2020-12 meta-schema and its vocabulary meta-schemas,
+embedded unmodified and verified by digest. This catches schemas that
+use only supported keywords but are still invalid, such as a
+`$dynamicAnchor` name that is not an identifier, a `required` list with
+duplicates or a `title` that is not a string. The compiler keeps every
+failed meta-schema assertion of the first schema resource that does
+not conform, each with its location in the schema and in the
+meta-schema. The `osirisjson` command reports, for a `--schema` file,
+how many assertions failed and the first one. The `regex` format, and
+so the meta-schema check of `pattern`, uses Go RE2 syntax instead of
+ECMA-262; a pattern RE2 cannot compile is reported as unsupported
+before the meta-schema check runs. A `$vocabulary` that requires a vocabulary
+outside Draft 2020-12 is rejected.
+
+The evaluator is tested against a vendored subset of the official JSON
+Schema Test Suite.
 
 # 10 Compatibility and versioning
 
