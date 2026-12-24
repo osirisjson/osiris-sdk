@@ -2,12 +2,12 @@ exit 0
 -- stdout --
 Usage: osirisjson <command> [flags] [argument ...]
 
-Validate OSIRIS JSON documents and check OSIRIS JSON taxonomy sources,
+Validate OSIRIS JSON documents and check OSIRIS JSON Lexicon sources,
 offline.
 
 Commands:
   validate          validate OSIRIS JSON documents
-  taxonomy check    check OSIRIS JSON taxonomy sources
+  lexicon check    check OSIRIS JSON Lexicon sources
 
 Run "osirisjson <command> --help" for the flags of a command.
 

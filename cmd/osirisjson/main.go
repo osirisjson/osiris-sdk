@@ -1,5 +1,5 @@
 // osirisjson validates OSIRIS JSON documents and checks OSIRIS JSON
-// taxonomy sources.
+// Lexicon sources.
 //
 // The validate command reads documents from files, directories or
 // standard input, checks each one with the OSIRIS JSON validation
@@ -10,7 +10,7 @@
 // Usage:
 //
 //	osirisjson validate [flags] [input ...]
-//	osirisjson taxonomy check [flags] [path ...]
+//	osirisjson lexicon check [flags] [path ...]
 //	osirisjson --version | -v
 //	osirisjson --help | -h
 //
@@ -63,11 +63,11 @@
 //	2  an input could not be validated or reached no verdict, or the
 //	   command line is invalid
 //
-// The taxonomy check command checks the naming schemas, resource
-// modules and operational log contract of an OSIRIS JSON taxonomy
-// tree, such as taxonomy/v1.1 of the OSIRIS JSON specification
+// The lexicon check command checks the naming schemas, resource
+// modules and operational log contract of an OSIRIS JSON Lexicon
+// tree, such as lexicon/v1.1 of the OSIRIS JSON specification
 // repository, before a contributor opens a pull request. It is
-// read-only and offline. A path is the taxonomy root, a family
+// read-only and offline. A path is the Lexicon root, a family
 // directory under resources/, naming/, log/ or one source file; the
 // whole root is checked and the findings in the given paths are
 // reported. A path the check never reads, such as a module directly
@@ -135,12 +135,12 @@ type env struct {
 
 const usage = `Usage: osirisjson <command> [flags] [argument ...]
 
-Validate OSIRIS JSON documents and check OSIRIS JSON taxonomy sources,
+Validate OSIRIS JSON documents and check OSIRIS JSON Lexicon sources,
 offline.
 
 Commands:
   validate          validate OSIRIS JSON documents
-  taxonomy check    check OSIRIS JSON taxonomy sources
+  lexicon check    check OSIRIS JSON Lexicon sources
 
 Run "osirisjson <command> --help" for the flags of a command.
 
@@ -172,8 +172,8 @@ func run(ctx context.Context, args []string, e env) int {
 		return exitOK
 	case "validate":
 		return runValidate(ctx, args[1:], e)
-	case "taxonomy":
-		return runTaxonomy(ctx, args[1:], e)
+	case "lexicon":
+		return runLexicon(ctx, args[1:], e)
 	}
 	printf(e.stderr, "osirisjson: unknown command %q; "+
 		"run \"osirisjson --help\" for usage\n", args[0])

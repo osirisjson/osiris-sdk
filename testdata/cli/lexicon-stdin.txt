@@ -1,0 +1,5 @@
+exit 2
+-- stdout --
+-- stderr --
+osirisjson: lexicon check reads source files, not standard input
+run "osirisjson lexicon check --help" for usage

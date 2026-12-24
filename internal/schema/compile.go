@@ -1,5 +1,5 @@
 // Package schema implements Level 1 structural validation of OSIRIS
-// JSON documents and of the OSIRIS JSON taxonomy schemas: a JSON Schema
+// JSON documents and of the OSIRIS JSON Lexicon schemas: a JSON Schema
 // Draft 2020-12 evaluator, written with the standard library only, for
 // the keyword subset the OSIRIS JSON schemas and the Draft 2020-12
 // meta-schemas use.
@@ -189,7 +189,7 @@ var annotationKeywords = map[string]bool{
 	"$comment": true, "title": true, "description": true,
 	"default": true, "examples": true, "deprecated": true,
 	"readOnly": true, "writeOnly": true,
-	// OSIRIS JSON taxonomy annotations. They never affect validity.
+	// OSIRIS JSON Lexicon annotations. They never affect validity.
 	"x_osiris_unit": true, "x_osiris_suggested_values": true,
 	"x_osiris_replacement": true,
 }

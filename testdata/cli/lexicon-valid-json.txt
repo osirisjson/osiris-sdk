@@ -1,0 +1,35 @@
+exit 0
+-- stdout --
+{
+  "envelopeVersion": "1.0",
+  "command": "lexicon check",
+  "root": "testdata/lexicon/valid/lexicon/v1.1",
+  "paths": [
+    "testdata/lexicon/valid/lexicon/v1.1"
+  ],
+  "mode": "documented",
+  "status": "success",
+  "passed": true,
+  "counts": {
+    "error": 0,
+    "warning": 0,
+    "info": 0
+  },
+  "findings": [],
+  "report": {
+    "engineVersion": "0.0.0-test",
+    "coreSchema": {
+      "kind": "schema",
+      "version": "1.1",
+      "sha256": "e16c5aa54f8dbe40856dc509f2e5c65f6f77d037e24c1a06a582add00903acf2",
+      "source": "testdata/lexicon/valid/schema/v1.1/osiris.schema.json",
+      "local": true
+    },
+    "registry": {
+      "kind": "lexicon-diagnostics",
+      "version": "1.1",
+      "sha256": "863593140ce96c486c983896138780cb9096b22352c51b6b244b941d6470dea4"
+    }
+  }
+}
+-- stderr --

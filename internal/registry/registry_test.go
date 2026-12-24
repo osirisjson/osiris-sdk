@@ -70,7 +70,7 @@ func TestParseEmbeddedAuthoring(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	data, _, err := b.TaxonomyDiagnostics("1.1")
+	data, _, err := b.LexiconDiagnostics("1.1")
 	if err != nil {
 		t.Fatal(err)
 	}

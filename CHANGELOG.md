@@ -20,7 +20,7 @@ documents (excluding links, code examples and tables), we adhere to:
 ### Added
 
 - The schema evaluator supports the keywords introduced in the draft
-  OSIRIS JSON v1.1 core and taxonomy schemas use: `anyOf`, `oneOf`,
+  OSIRIS JSON v1.1 core and Lexicon schemas use: `anyOf`, `oneOf`,
   `not`, `minimum` and `maximum` (exact decimal comparison), the `ipv4`
   and `ipv6` formats, and the `x_osiris_unit`,
   `x_osiris_suggested_values` and `x_osiris_replacement` annotations,
@@ -48,11 +48,11 @@ documents (excluding links, code examples and tables), we adhere to:
   ECMA-262.
 - Release archives include the license of the embedded meta-schemas
   in `third_party/json-schema-meta-schemas/LICENSE`.
-- A taxonomy authoring diagnostic registry of `T-*` codes is embedded
+- A Lexicon authoring diagnostic registry of `T-*` codes is embedded
   and verified by digest alongside the `V-*` registry. `T-*` codes
-  report problems in OSIRIS JSON taxonomy sources; `V-*` codes remain
+  report problems in OSIRIS JSON Lexicon sources; `V-*` codes remain
   reserved for OSIRIS JSON documents.
-- An internal checker for the OSIRIS JSON v1.1 taxonomy sources in
+- An internal checker for the OSIRIS JSON v1.1 Lexicon sources in
   `log/`, `naming/` and `resources/<family>/`, with resource families
   discovered by convention. It reports invalid JSON and duplicate
   member names, naming schemas and property profiles that do not
@@ -67,7 +67,7 @@ documents (excluding links, code examples and tables), we adhere to:
   Documented mode is the default; draft mode checks values and
   declarations against the family proposals together with the shared
   proposals of `naming/properties.json`.
-- The taxonomy checker compares the naming definitions with each
+- The Lexicon checker compares the naming definitions with each
   other, so a repeated or conflicting definition is reported on the
   naming schema when it is written, even before a module uses the
   property. `T-NAM-006` (warning) reports a property a family naming
@@ -80,9 +80,9 @@ documents (excluding links, code examples and tables), we adhere to:
   `x_osiris_unit` values differ. A proposal that changes a documented
   definition and different definitions of one name in two families
   are not reported.
-- `osirisjson taxonomy check [path ...]` checks OSIRIS JSON taxonomy
-  sources offline and read-only. A path is the taxonomy root, such as
-  `taxonomy/v1.1`, a family directory under `resources/`, `naming/`,
+- `osirisjson lexicon check [path ...]` checks OSIRIS JSON Lexicon
+  sources offline and read-only. A path is the Lexicon root, such as
+  `lexicon/v1.1`, a family directory under `resources/`, `naming/`,
   `log/` or one source file; with no path the working directory is
   used. The whole root is always checked and only findings in the
   given paths are reported; a family also covers its naming schema.
@@ -100,7 +100,7 @@ documents (excluding links, code examples and tables), we adhere to:
   and column of each finding and the digests of the core schema and the
   registry. The exit status is `0` without error findings, `1` with
   error findings and `2` when the sources could not be checked.
-- The taxonomy checker bounds the schema walks of its declaration and
+- The Lexicon checker bounds the schema walks of its declaration and
   example checks: at most 1000 nesting levels, and in total the step
   budget of `Limits.MaxSteps`. A walk past either bound, or a canceled
   context, stops the check at once with an error that wraps the
@@ -133,7 +133,7 @@ documents (excluding links, code examples and tables), we adhere to:
   reported as an unresolved reference instead of an unsupported
   feature. `$anchor` remains unsupported.
 - `osirisjson --help`, and `osirisjson` with no arguments, print an
-  overview of the `validate` and `taxonomy check` commands instead of
+  overview of the `validate` and `lexicon check` commands instead of
   the `validate` usage, which `osirisjson validate --help` prints.
   Usage errors of `validate` now point to `osirisjson validate --help`.
 

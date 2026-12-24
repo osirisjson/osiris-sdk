@@ -61,21 +61,21 @@ func TestLoadEmbeddedDiagnostics(t *testing.T) {
 	}
 }
 
-func TestLoadEmbeddedTaxonomyDiagnostics(t *testing.T) {
+func TestLoadEmbeddedLexiconDiagnostics(t *testing.T) {
 	b, err := LoadEmbedded()
 	if err != nil {
 		t.Fatalf("LoadEmbedded: %v", err)
 	}
-	data, id, err := b.TaxonomyDiagnostics("1.1")
+	data, id, err := b.LexiconDiagnostics("1.1")
 	if err != nil {
-		t.Fatalf("TaxonomyDiagnostics(1.1): %v", err)
+		t.Fatalf("LexiconDiagnostics(1.1): %v", err)
 	}
-	if len(data) == 0 || id.Kind != "taxonomy-diagnostics" ||
+	if len(data) == 0 || id.Kind != "lexicon-diagnostics" ||
 		id.Version != "1.1" || id.Source != "" {
 		t.Fatalf("unexpected identity %+v (%d bytes)", id, len(data))
 	}
-	if _, _, err := b.TaxonomyDiagnostics("1.0"); err == nil {
-		t.Fatal("TaxonomyDiagnostics(1.0): expected error")
+	if _, _, err := b.LexiconDiagnostics("1.0"); err == nil {
+		t.Fatal("LexiconDiagnostics(1.0): expected error")
 	}
 }
 

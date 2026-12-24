@@ -1,7 +1,7 @@
 // Package bundle loads the governed OSIRIS JSON artifacts the SDK
 // validates against: the topology schema, the diagnostic registry, the
-// taxonomy authoring diagnostic registry and, in later releases, the
-// taxonomy catalog once OSIRIS JSON v1.1 specification will be released.
+// Lexicon authoring diagnostic registry and, in later releases, the
+// Lexicon catalog once OSIRIS JSON v1.1 specification will be released.
 //
 // Artifacts are embedded at build time and described by a manifest
 // that records each artifact's version and SHA-256 digest. A schema
@@ -27,8 +27,8 @@ import (
 
 // An ArtifactIdentity names one verified artifact.
 type ArtifactIdentity struct {
-	// Kind is "schema", "diagnostics", "taxonomy-diagnostics" or
-	// "taxonomy".
+	// Kind is "schema", "diagnostics", "lexicon-diagnostics" or
+	// "lexicon".
 	Kind    string
 	Version string // artifact version, e.g. "1.0"
 	SHA256  string // lowercase hex digest of the artifact bytes
@@ -40,9 +40,9 @@ type ArtifactIdentity struct {
 // A Bundle is a set of verified artifacts. It is immutable and safe
 // for concurrent use.
 type Bundle struct {
-	schemas      map[string]artifact
-	diagnostics  map[string]artifact
-	taxonomyDiag map[string]artifact
+	schemas     map[string]artifact
+	diagnostics map[string]artifact
+	lexiconDiag map[string]artifact
 }
 
 type artifact struct {
@@ -72,9 +72,9 @@ func load(fsys fs.FS) (*Bundle, error) {
 		return nil, err
 	}
 	b := &Bundle{
-		schemas:      make(map[string]artifact),
-		diagnostics:  make(map[string]artifact),
-		taxonomyDiag: make(map[string]artifact),
+		schemas:     make(map[string]artifact),
+		diagnostics: make(map[string]artifact),
+		lexiconDiag: make(map[string]artifact),
 	}
 	for _, e := range m.Artifacts {
 		if err := b.add(fsys, e); err != nil {
@@ -108,8 +108,8 @@ func (b *Bundle) add(fsys fs.FS, e manifestEntry) error {
 		set = b.schemas
 	case "diagnostics":
 		set = b.diagnostics
-	case "taxonomy-diagnostics":
-		set = b.taxonomyDiag
+	case "lexicon-diagnostics":
+		set = b.lexiconDiag
 	default:
 		return fmt.Errorf("bundle: unsupported artifact kind %q", e.Kind)
 	}
@@ -156,14 +156,14 @@ func (b *Bundle) Diagnostics(version string) ([]byte, ArtifactIdentity, error) {
 	return a.data, a.id, nil
 }
 
-// TaxonomyDiagnostics returns the bytes and identity of the taxonomy
+// LexiconDiagnostics returns the bytes and identity of the Lexicon
 // authoring diagnostic registry with the given version. The returned
 // slice must not be modified.
-func (b *Bundle) TaxonomyDiagnostics(version string) ([]byte, ArtifactIdentity, error) {
-	a, ok := b.taxonomyDiag[version]
+func (b *Bundle) LexiconDiagnostics(version string) ([]byte, ArtifactIdentity, error) {
+	a, ok := b.lexiconDiag[version]
 	if !ok {
 		return nil, ArtifactIdentity{},
-			fmt.Errorf("bundle: no taxonomy diagnostics version %q", version)
+			fmt.Errorf("bundle: no Lexicon diagnostics version %q", version)
 	}
 	return a.data, a.id, nil
 }

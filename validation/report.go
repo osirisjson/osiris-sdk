@@ -54,7 +54,7 @@ type Counts struct {
 // a verified governed artifact embedded in the SDK, or a local one
 // supplied through [Config].
 type ArtifactIdentity struct {
-	Kind string // "schema", "diagnostics" or "taxonomy"
+	Kind string // "schema", "diagnostics" or "lexicon"
 	// Version is the artifact version, e.g. "1.0". For a local
 	// artifact it is the version of the embedded artifact it replaces.
 	Version string

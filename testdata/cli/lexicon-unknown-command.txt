@@ -1,0 +1,4 @@
+exit 2
+-- stdout --
+-- stderr --
+osirisjson: unknown lexicon command "generate"; run "osirisjson lexicon --help" for usage

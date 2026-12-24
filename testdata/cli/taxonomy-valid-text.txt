@@ -1,5 +1,0 @@
-exit 0
--- stdout --
-testdata/taxonomy/valid/taxonomy/v1.1: passed (mode documented)
-  note: core schema testdata/taxonomy/valid/schema/v1.1/osiris.schema.json (sha256 e16c5aa54f8dbe40856dc509f2e5c65f6f77d037e24c1a06a582add00903acf2)
--- stderr --
