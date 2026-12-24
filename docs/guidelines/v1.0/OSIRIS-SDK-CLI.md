@@ -62,15 +62,23 @@ Installation is described in [INSTALL.md](../../../INSTALL.md).
 
 ```text
 osirisjson validate [flags] [input ...]
+osirisjson taxonomy check [flags] [path ...]
 osirisjson --version | -v | version
 osirisjson --help | -h | help
 ```
 
 `--version` prints `osirisjson <version>`, for example
 `osirisjson 0.2.0`; the version is the SDK release recorded in every
-report. `-v`, `--version`, `-h` and `--help` are also accepted after
-`validate`. With no arguments the command prints its usage on standard
-error and exits with `2`. An unknown command exits with `2`.
+report. `--help` prints an overview of the commands, and
+`osirisjson validate --help` prints the flags of `validate`. `-v`,
+`--version`, `-h` and `--help` are also accepted after `validate`.
+With no arguments the command prints the overview on standard error
+and exits with `2`. An unknown command exits with `2`.
+
+This guideline describes `validate`. `taxonomy check` checks the
+sources of an OSIRIS JSON taxonomy tree for contributors and
+maintainers; run `osirisjson taxonomy check --help` for its paths,
+flags and exit statuses.
 
 # 3 Inputs
 
