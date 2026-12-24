@@ -57,14 +57,82 @@ type source struct {
 	log      *file            // nil if missing
 }
 
-// load reads the taxonomy sources from fsys and reports T-SRC findings.
-func (r *run) load(fsys fs.FS) (*source, error) {
-	src := &source{naming: make(map[string]*file)}
-	names, err := jsonFiles(fsys, "naming")
+// A layout lists the source files of a taxonomy root, as load reads
+// them.
+type layout struct {
+	naming   []string       // every naming/*.json, sorted
+	families []familyLayout // families with at least one module, by name
+	log      bool           // log/log.json exists or cannot be checked
+}
+
+// A familyLayout is one directory under resources/ and the sorted paths
+// of its modules.
+type familyLayout struct {
+	name    string
+	modules []string
+}
+
+// discover lists the source files of fsys: the regular .json files
+// directly in naming/ and in each directory under resources/, and
+// log/log.json. It is the single definition of the files a check reads.
+func discover(fsys fs.FS) (*layout, error) {
+	lay := &layout{}
+	var err error
+	if lay.naming, err = jsonFiles(fsys, "naming"); err != nil {
+		return nil, err
+	}
+	entries, err := fs.ReadDir(fsys, "resources")
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return nil, fmt.Errorf("taxonomy: %w", err)
+	}
+	for _, e := range entries {
+		if !e.IsDir() {
+			continue
+		}
+		paths, err := jsonFiles(fsys, path.Join("resources", e.Name()))
+		if err != nil {
+			return nil, err
+		}
+		if len(paths) > 0 {
+			lay.families = append(lay.families,
+				familyLayout{name: e.Name(), modules: paths})
+		}
+	}
+	_, err = fs.Stat(fsys, logContract)
+	lay.log = !errors.Is(err, fs.ErrNotExist)
+	return lay, nil
+}
+
+// Sources returns the sorted slash-separated paths of the source files
+// [Checker.Check] reads from the taxonomy root fsys: every naming/*.json
+// schema, every resources/<family>/*.json module and log/log.json. Any
+// other file, such as a module directly under resources/ or a README,
+// is never read, so it can have no finding. The error is non-nil only
+// when a directory cannot be read.
+func Sources(fsys fs.FS) ([]string, error) {
+	lay, err := discover(fsys)
 	if err != nil {
 		return nil, err
 	}
-	for _, p := range names {
+	out := append([]string(nil), lay.naming...)
+	for _, fam := range lay.families {
+		out = append(out, fam.modules...)
+	}
+	if lay.log {
+		out = append(out, logContract)
+	}
+	sort.Strings(out)
+	return out, nil
+}
+
+// load reads the taxonomy sources from fsys and reports T-SRC findings.
+func (r *run) load(fsys fs.FS) (*source, error) {
+	lay, err := discover(fsys)
+	if err != nil {
+		return nil, err
+	}
+	src := &source{naming: make(map[string]*file)}
+	for _, p := range lay.naming {
 		f, err := r.read(fsys, p)
 		if err != nil {
 			return nil, err
@@ -76,41 +144,12 @@ func (r *run) load(fsys fs.FS) (*source, error) {
 			r.report("T-SRC-003", p, "", "required naming schema is missing")
 		}
 	}
-	if err := r.loadFamilies(fsys, src); err != nil {
-		return nil, err
-	}
-	if _, err := fs.Stat(fsys, logContract); errors.Is(err, fs.ErrNotExist) {
-		r.report("T-SRC-003", logContract, "",
-			"the operational log contract is missing")
-	} else if src.log, err = r.read(fsys, logContract); err != nil {
-		return nil, err
-	}
-	return src, nil
-}
-
-// loadFamilies reads every resources/<family>/*.json module.
-func (r *run) loadFamilies(fsys fs.FS, src *source) error {
-	entries, err := fs.ReadDir(fsys, "resources")
-	if err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return fmt.Errorf("taxonomy: %w", err)
-	}
-	for _, e := range entries {
-		if !e.IsDir() {
-			continue
-		}
-		dir := path.Join("resources", e.Name())
-		paths, err := jsonFiles(fsys, dir)
-		if err != nil {
-			return err
-		}
-		if len(paths) == 0 {
-			continue
-		}
-		fam := &family{name: e.Name()}
-		for _, p := range paths {
+	for _, fl := range lay.families {
+		fam := &family{name: fl.name}
+		for _, p := range fl.modules {
 			f, err := r.read(fsys, p)
 			if err != nil {
-				return err
+				return nil, err
 			}
 			fam.modules = append(fam.modules, f)
 		}
@@ -120,7 +159,13 @@ func (r *run) loadFamilies(fsys fs.FS, src *source) error {
 		r.report("T-SRC-003", "resources/", "",
 			"no resource module found under resources/<family>/")
 	}
-	return nil
+	if !lay.log {
+		r.report("T-SRC-003", logContract, "",
+			"the operational log contract is missing")
+	} else if src.log, err = r.read(fsys, logContract); err != nil {
+		return nil, err
+	}
+	return src, nil
 }
 
 // jsonFiles returns the sorted paths of the .json files directly in

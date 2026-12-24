@@ -698,3 +698,39 @@ func TestDuplicateMembers(t *testing.T) {
 		t.Fatalf("got %q, want %q", got, want)
 	}
 }
+
+// TestSources checks that Sources lists exactly the files a check
+// reads: misplaced and non-JSON files are left out, as are directories
+// named like modules and families without modules.
+func TestSources(t *testing.T) {
+	fsys := fstest.MapFS{
+		"naming/properties.json":                   {},
+		"naming/resources.json":                    {},
+		"naming/README.md":                         {},
+		"naming/sub/extra.json":                    {},
+		"resources/routers.json":                   {},
+		"resources/network/devices.json":           {},
+		"resources/network/README.md":              {},
+		"resources/network/sub/nested.json":        {},
+		"resources/network/dir.json/x":             {},
+		"resources/empty/notes.txt":                {},
+		"log/log.json":                             {},
+		"log/other.json":                           {},
+		"registry.json":                            {},
+		"naming/resources.properties.network.json": {},
+	}
+	got, err := Sources(fsys)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{
+		"log/log.json",
+		"naming/properties.json",
+		"naming/resources.json",
+		"naming/resources.properties.network.json",
+		"resources/network/devices.json",
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("Sources = %q, want %q", got, want)
+	}
+}
