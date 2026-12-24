@@ -67,7 +67,7 @@
 // modules and operational log contract of an OSIRIS JSON Lexicon
 // tree, such as lexicon/v1.1 of the OSIRIS JSON specification
 // repository, before a contributor opens a pull request. It is
-// read-only and offline. A path is the Lexicon root, a family
+// read-only and offline. A path is the Lexicon root, a category
 // directory under resources/, naming/, log/ or one source file; the
 // whole root is checked and the findings in the given paths are
 // reported. A path the check never reads, such as a module directly

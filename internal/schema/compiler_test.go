@@ -36,7 +36,7 @@ const sharedProps = `{
   }
 }`
 
-// networkProps mirrors a family profile: a sibling-file reference, a
+// networkProps mirrors a category profile: a sibling-file reference, a
 // pointer into "properties", combinators, IP formats and a proposals
 // entry point.
 const networkProps = `{

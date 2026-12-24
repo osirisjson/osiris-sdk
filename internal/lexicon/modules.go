@@ -1,6 +1,6 @@
 // OSIRIS JSON SDK - resource module, metadata and catalog checks.
 //
-// checkModules checks every resources/<family>/*.json module: its
+// checkModules checks every resources/<category>/*.json module: its
 // structure, its metadata against the shared resource Lexicon
 // contract, and each entry it defines. The first module in path order
 // that has metadata is the reference every other module must match.
@@ -43,11 +43,11 @@ var knownDomains = map[string]bool{"it": true, "ot": true, "iot": true}
 
 // An entry is one resource definition of a module.
 type entry struct {
-	family string
-	file   string
-	ptr    string // JSON Pointer of the entry in file
-	typ    string // "" if missing
-	obj    map[string]any
+	category string
+	file     string
+	ptr      string // JSON Pointer of the entry in file
+	typ      string // "" if missing
+	obj      map[string]any
 }
 
 // checkModules checks every resource module and records its entries.
@@ -55,8 +55,8 @@ func (r *run) checkModules(src *source) {
 	var ref *moduleRef
 	defined := make(map[string]string) // kind+type -> file#pointer
 	types := make(map[string]bool)
-	for _, fam := range src.families {
-		for _, f := range fam.modules {
+	for _, cat := range src.categories {
+		for _, f := range cat.modules {
 			if !f.decoded {
 				continue
 			}
@@ -79,10 +79,10 @@ func (r *run) checkModules(src *source) {
 			if s, ok := str(m["family"]); !ok {
 				r.report("T-MOD-001", f.path, "/family",
 					"module has no family string")
-			} else if s != fam.name {
+			} else if s != cat.name {
 				r.report("T-MOD-002", f.path, "/family", fmt.Sprintf(
 					"family %s does not match directory resources/%s/",
-					quote(s), fam.name))
+					quote(s), cat.name))
 			}
 			if _, ok := str(m["category"]); !ok {
 				r.report("T-MOD-001", f.path, "/category",
@@ -95,7 +95,7 @@ func (r *run) checkModules(src *source) {
 				continue
 			}
 			for i, v := range res {
-				e := r.checkEntry(fam.name, f.path, ptr("resources", i), v)
+				e := r.checkEntry(cat.name, f.path, ptr("resources", i), v)
 				if e == nil || e.typ == "" {
 					continue
 				}
@@ -176,13 +176,13 @@ func (r *run) compareMetadata(file string, meta map[string]any, ref *moduleRef) 
 
 // checkEntry checks the entry v at pointer at in file and returns it,
 // or nil if it is not an object.
-func (r *run) checkEntry(fam, file, at string, v any) *entry {
+func (r *run) checkEntry(cat, file, at string, v any) *entry {
 	obj := object(v)
 	if obj == nil {
 		r.report("T-CAT-001", file, at, "entry must be an object")
 		return nil
 	}
-	e := &entry{family: fam, file: file, ptr: at, obj: obj}
+	e := &entry{category: cat, file: file, ptr: at, obj: obj}
 	for _, name := range []string{"kind", "type", "approval_status",
 		"title", "definition"} {
 		if _, ok := str(obj[name]); !ok {
@@ -229,16 +229,16 @@ func (r *run) checkEntry(fam, file, at string, v any) *entry {
 }
 
 // checkType checks the type of e against the type naming schema and
-// its family.
+// its category.
 func (r *run) checkType(e *entry) {
 	if s := r.names.types; s != nil {
 		for _, se := range r.validate(s, e.typ) {
 			r.schemaError("T-CAT-004", e.file, e.ptr+"/type", "", se)
 		}
 	}
-	if len(e.typ) <= len(e.family)+1 || e.typ[:len(e.family)+1] != e.family+"." {
+	if len(e.typ) <= len(e.category)+1 || e.typ[:len(e.category)+1] != e.category+"." {
 		r.report("T-CAT-005", e.file, e.ptr+"/type", fmt.Sprintf(
-			"type %s does not start with %s.", quote(e.typ), e.family))
+			"type %s does not start with %s.", quote(e.typ), e.category))
 	}
 }
 

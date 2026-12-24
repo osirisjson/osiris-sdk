@@ -1,1 +1,1 @@
-Draft notes for a future family.
+Draft notes for a future category.

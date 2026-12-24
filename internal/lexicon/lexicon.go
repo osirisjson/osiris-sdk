@@ -1,6 +1,7 @@
 // Package lexicon checks the sources of the OSIRIS JSON v1.1 Lexicon:
 // the naming schemas under naming/, the resource modules under
-// resources/<family>/ and the operational log contract in log/log.json.
+// resources/<category>/ and the operational log contract in
+// log/log.json.
 //
 // The checks serve contributors before they open a pull request and
 // maintainers before they regenerate the derived files at the Lexicon
@@ -11,9 +12,15 @@
 // A [Checker] is created once with the Lexicon authoring diagnostic
 // registry and the OSIRIS JSON core schema, then [Checker.Check] reads
 // a Lexicon root from an [io/fs.FS] and returns [Finding] values that
-// each carry a registered T-* code. Families are discovered by
-// convention: every directory under resources/ is a family, and its
-// naming schema, when it has one, is naming/resources.properties.<family>.json.
+// each carry a registered T-* code.
+//
+// A resource category is the first segment of a resource type, network
+// in network.router. Categories are discovered by convention: every
+// directory under resources/ is a category, and its naming schema, when
+// it has one, is naming/resources.properties.<category>.json. A module
+// names its resource category in the "family" member; its "category"
+// member is a different thing, the group of types the module holds,
+// such as devices.
 //
 // The checks are:
 //
@@ -21,14 +28,14 @@
 //     shape, without duplicate member names
 //   - every naming schema and property profile declares the Draft
 //     2020-12 dialect, compiles and conforms to the meta-schema
-//   - resource modules share one metadata contract, declare the family
-//     of their directory and define each (kind, type) once
-//   - entry types follow the type naming schema and their family,
+//   - resource modules share one metadata contract, name the category of
+//     their directory in "family" and define each (kind, type) once
+//   - entry types follow the type naming schema and their category,
 //     domains are known and related types are defined
-//   - a property is defined once across the naming schemas: a family
+//   - a property is defined once across the naming schemas: a category
 //     schema neither repeats nor contradicts naming/properties.json or
 //     itself, a proposal changes what it proposes, and a definition
-//     repeated identically in two families belongs in the shared file
+//     repeated identically in two categories belongs in the shared file
 //   - every top-level profile property has a naming definition and a
 //     declaration whose types and unit agree with it, and property
 //     examples at any depth and example resources pass the naming
@@ -57,11 +64,11 @@ type Mode int
 
 const (
 	// Documented checks values and declarations against the root of
-	// the family naming schema, the documented names and value types.
+	// the category naming schema, the documented names and value types.
 	// One that only passes the proposals is reported as a warning.
 	Documented Mode = iota
 	// Draft checks values and declarations against #/$defs/proposals
-	// of the family naming schema, or its root when it has none,
+	// of the category naming schema, or its root when it has none,
 	// together with #/$defs/proposals of naming/properties.json.
 	Draft
 )

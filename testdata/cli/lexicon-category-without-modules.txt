@@ -1,0 +1,4 @@
+exit 2
+-- stdout --
+-- stderr --
+osirisjson: not checked: testdata/lexicon/invalid/lexicon/v1.1/resources/drafts: no resource module; a category holds its modules as *.json files directly in its directory

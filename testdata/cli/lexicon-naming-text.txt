@@ -7,5 +7,5 @@ testdata/lexicon/invalid/lexicon/v1.1/naming: passed, 1 warning (mode documented
 
 Rules
   T-NAM-006 Naming definition is repeated
-    A property is defined in more than one place where one definition is enough: in a family naming schema and in naming/properties.json, twice in one family naming schema, identically in two family naming schemas, or as a proposal identical to the definition it would change. Keep one definition; a family naming schema already applies naming/properties.json through its $ref, and a property shared by families belongs in naming/properties.json.
+    A property is defined in more than one place where one definition is enough: in a category naming schema and in naming/properties.json, twice in one category naming schema, identically in two category naming schemas, or as a proposal identical to the definition it would change. Keep one definition; a category naming schema already applies naming/properties.json through its $ref, and a property shared by categories belongs in naming/properties.json.
 -- stderr --

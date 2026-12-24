@@ -1,7 +1,7 @@
 // OSIRIS JSON SDK - property declaration compatibility.
 //
 // checkDeclaration compares the declaration of one top-level profile
-// property with the naming checks of its family, without relying on
+// property with the naming checks of its category, without relying on
 // examples. Two facts are derived statically from each schema:
 //
 //   - the JSON types a value may have, from "type", following "$ref"
@@ -450,7 +450,7 @@ func (dc *declCheck) compare(decl, want []schemaRef, wc constraint, at string, d
 
 // checkDeclaration checks the declaration of property key, at pointer
 // at of the profile ps in file, against the naming checks of fn.
-func (r *run) checkDeclaration(fn *familyNames, file, at, key string, ps map[string]any) {
+func (r *run) checkDeclaration(fn *categoryNames, file, at, key string, ps map[string]any) {
 	if fn == nil || fn.documented == nil {
 		return
 	}

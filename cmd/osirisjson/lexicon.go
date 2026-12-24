@@ -11,16 +11,17 @@
 // cross-file checks need the whole tree, so the root is always checked
 // in full and the paths only select which findings are reported:
 //
-//	<root>                     every finding
-//	<root>/resources           findings in every family
-//	<root>/resources/<family>  findings in the family and in its naming
-//	                           schema, naming/resources.properties.<family>.json
-//	<root>/naming, <root>/log  findings in that directory
-//	<file>                     findings in that file
+//	<root>                       every finding
+//	<root>/resources             findings in every category
+//	<root>/resources/<category>  findings in the category and in its
+//	                             naming schema,
+//	                             naming/resources.properties.<category>.json
+//	<root>/naming, <root>/log    findings in that directory
+//	<file>                       findings in that file
 //
 // Any other path is rejected before the check, with exit status 2: a
 // file the check never reads, such as a module directly under
-// resources/ or a README, a directory below a family, or a family
+// resources/ or a README, a directory below a category, or a category
 // directory without modules. Selecting it could otherwise pass without
 // a single check. [lexicon.Sources] defines the files that are read.
 //
@@ -65,12 +66,14 @@ const lexiconCheckUsage = `Usage: osirisjson lexicon check [flags] [path ...]
 Check OSIRIS JSON Lexicon sources offline, read-only.
 
 Paths:
-  <root>                     the Lexicon root, such as lexicon/v1.1
-  <root>/resources/<family>  a family: its modules and its naming schema
-  <root>/naming              the naming schemas
-  <root>/log                 the operational log contract
-  <file>                     one source: naming/*.json,
-                             resources/<family>/*.json or log/log.json
+  <root>                       the Lexicon root, such as lexicon/v1.1
+  <root>/resources/<category>  a resource category, such as network: its
+                               modules and its naming schema
+  <root>/naming                the naming schemas
+  <root>/log                   the operational log contract
+  <file>                       one source: naming/*.json,
+                               resources/<category>/*.json or
+                               log/log.json
 With no path, the current directory is checked. Any other path, such
 as a module directly under resources/, is not checked and exits 2.
 
@@ -418,7 +421,7 @@ var sourceDirs = []string{"resources", "naming", "log"}
 
 // notASource is the explanation of a path the check never reads.
 const notASource = "not a Lexicon source; the check reads naming/*.json, " +
-	"resources/<family>/*.json and log/log.json"
+	"resources/<category>/*.json and log/log.json"
 
 // resolveScope finds the Lexicon root shared by paths and the scope
 // they select. The root is returned as given on the command line,
@@ -474,7 +477,7 @@ func resolveScope(paths []string) (root string, sc *scope, opErr *opError) {
 // add adds the root-relative path rel to the scope. It rejects a path
 // the check would never read, so that selecting it cannot pass without
 // being checked: a file that is not a source, a directory below a
-// family, or a family directory without modules.
+// category, or a category directory without modules.
 func (s *scope) add(rel string, dir bool) *opError {
 	if rel == "." {
 		s.all = true
@@ -486,8 +489,8 @@ func (s *scope) add(rel string, dir bool) *opError {
 		s.files[rel] = true
 	case !dir && len(parts) == 2 && parts[0] == "resources":
 		return &opError{Kind: kindNotASource, Message: "not a Lexicon " +
-			"source; a resource module belongs in a family directory, " +
-			"resources/<family>/"}
+			"source; a resource module belongs in a category directory, " +
+			"resources/<category>/"}
 	case !dir:
 		return &opError{Kind: kindNotASource, Message: notASource}
 	case len(parts) == 1 && slices.Contains(sourceDirs, parts[0]):
@@ -495,7 +498,7 @@ func (s *scope) add(rel string, dir bool) *opError {
 	case len(parts) == 2 && parts[0] == "resources":
 		if !s.hasSourceIn(rel) {
 			return &opError{Kind: kindNotASource, Message: "no resource " +
-				"module; a family holds its modules as *.json files " +
+				"module; a category holds its modules as *.json files " +
 				"directly in its directory"}
 		}
 		s.dirs = append(s.dirs, rel)

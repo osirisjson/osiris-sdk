@@ -8,9 +8,9 @@
 //     compiles on its own; every top-level property has a naming
 //     definition and a declaration compatible with it, and each
 //     examples value, at any depth, passes the definition it belongs
-//     to and the naming schema of the family
+//     to and the naming schema of the category
 //   - the properties of the example resource pass the entry profile,
-//     and each passes the naming schema of the family on its own
+//     and each passes the naming schema of the category on its own
 //
 // A profile is self-contained, so it is compiled as one document and
 // its locations are reported relative to the module file.
@@ -30,7 +30,7 @@ func (r *run) checkProfiles(*source) {
 		if r.stopped() {
 			return
 		}
-		fn := r.names.families[e.family]
+		fn := r.names.categories[e.category]
 		ex := object(e.obj["osiris_example_resource"])
 		exAt := e.ptr + "/osiris_example_resource"
 		if ex != nil {
@@ -96,7 +96,7 @@ func (r *run) checkProfiles(*source) {
 // entry e: each examples value must pass the definition it belongs to
 // and, where it has a position in a properties object, the naming
 // checks of fn.
-func (r *run) visit(fn *familyNames, e *entry, psAt string, profile *profile) exampleVisitor {
+func (r *run) visit(fn *categoryNames, e *entry, psAt string, profile *profile) exampleVisitor {
 	return func(rel string, examples []any, wrap func(any) any, inst string) {
 		for i, v := range examples {
 			if r.stopped() {

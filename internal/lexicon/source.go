@@ -1,7 +1,7 @@
 // OSIRIS JSON SDK - Lexicon source discovery and loading.
 //
 // load reads the source files a check needs from the Lexicon root:
-// every naming/*.json schema, every resources/<family>/*.json module
+// every naming/*.json schema, every resources/<category>/*.json module
 // and log/log.json. Files directly under the root are generated and
 // never read; other files, such as README.md, are ignored. Each file is
 // decoded with the schema package parsing contract and scanned for
@@ -43,31 +43,31 @@ type file struct {
 	doc     any
 }
 
-// A family is one directory under resources/ and its modules, sorted
+// A category is one directory under resources/ and its modules, sorted
 // by path.
-type family struct {
+type category struct {
 	name    string
 	modules []*file
 }
 
 // A source is the decoded Lexicon root.
 type source struct {
-	naming   map[string]*file // by path, every naming/*.json
-	families []*family        // sorted by name
-	log      *file            // nil if missing
+	naming     map[string]*file // by path, every naming/*.json
+	categories []*category      // sorted by name
+	log        *file            // nil if missing
 }
 
 // A layout lists the source files of a Lexicon root, as load reads
 // them.
 type layout struct {
-	naming   []string       // every naming/*.json, sorted
-	families []familyLayout // families with at least one module, by name
-	log      bool           // log/log.json exists or cannot be checked
+	naming     []string         // every naming/*.json, sorted
+	categories []categoryLayout // categories with at least one module, by name
+	log        bool             // log/log.json exists or cannot be checked
 }
 
-// A familyLayout is one directory under resources/ and the sorted paths
-// of its modules.
-type familyLayout struct {
+// A categoryLayout is one directory under resources/ and the sorted
+// paths of its modules.
+type categoryLayout struct {
 	name    string
 	modules []string
 }
@@ -94,8 +94,8 @@ func discover(fsys fs.FS) (*layout, error) {
 			return nil, err
 		}
 		if len(paths) > 0 {
-			lay.families = append(lay.families,
-				familyLayout{name: e.Name(), modules: paths})
+			lay.categories = append(lay.categories,
+				categoryLayout{name: e.Name(), modules: paths})
 		}
 	}
 	_, err = fs.Stat(fsys, logContract)
@@ -105,18 +105,18 @@ func discover(fsys fs.FS) (*layout, error) {
 
 // Sources returns the sorted slash-separated paths of the source files
 // [Checker.Check] reads from the Lexicon root fsys: every naming/*.json
-// schema, every resources/<family>/*.json module and log/log.json. Any
-// other file, such as a module directly under resources/ or a README,
-// is never read, so it can have no finding. The error is non-nil only
-// when a directory cannot be read.
+// schema, every resources/<category>/*.json module and log/log.json.
+// Any other file, such as a module directly under resources/ or a
+// README, is never read, so it can have no finding. The error is
+// non-nil only when a directory cannot be read.
 func Sources(fsys fs.FS) ([]string, error) {
 	lay, err := discover(fsys)
 	if err != nil {
 		return nil, err
 	}
 	out := append([]string(nil), lay.naming...)
-	for _, fam := range lay.families {
-		out = append(out, fam.modules...)
+	for _, cat := range lay.categories {
+		out = append(out, cat.modules...)
 	}
 	if lay.log {
 		out = append(out, logContract)
@@ -144,20 +144,20 @@ func (r *run) load(fsys fs.FS) (*source, error) {
 			r.report("T-SRC-003", p, "", "required naming schema is missing")
 		}
 	}
-	for _, fl := range lay.families {
-		fam := &family{name: fl.name}
+	for _, fl := range lay.categories {
+		cat := &category{name: fl.name}
 		for _, p := range fl.modules {
 			f, err := r.read(fsys, p)
 			if err != nil {
 				return nil, err
 			}
-			fam.modules = append(fam.modules, f)
+			cat.modules = append(cat.modules, f)
 		}
-		src.families = append(src.families, fam)
+		src.categories = append(src.categories, cat)
 	}
-	if len(src.families) == 0 {
+	if len(src.categories) == 0 {
 		r.report("T-SRC-003", "resources/", "",
-			"no resource module found under resources/<family>/")
+			"no resource module found under resources/<category>/")
 	}
 	if !lay.log {
 		r.report("T-SRC-003", logContract, "",

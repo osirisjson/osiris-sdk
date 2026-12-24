@@ -124,16 +124,16 @@ exit 1
       "description": "A log contract value names a family, severity level, attribute or registry section that is not defined in log/log.json. This includes attributes named in severity rule conditions and event constraints."
     },
     "T-NAM-001": {
-      "description": "A top-level property in a properties_schema is not defined in naming/properties.json or in the family naming schema, documented or proposed. Add a naming definition."
+      "description": "A top-level property in a properties_schema is not defined in naming/properties.json or in the category naming schema, documented or proposed. Add a naming definition."
     },
     "T-NAM-002": {
       "description": "A property value or declaration fails the documented naming check but passes every proposal check. It is accepted for review; check it in draft mode."
     },
     "T-NAM-003": {
-      "description": "A property example or example resource property fails a naming check selected by the mode: the documented check, or in draft mode the family proposals together with the shared proposals of naming/properties.json."
+      "description": "A property example or example resource property fails a naming check selected by the mode: the documented check, or in draft mode the category proposals together with the shared proposals of naming/properties.json."
     },
     "T-NAM-006": {
-      "description": "A property is defined in more than one place where one definition is enough: in a family naming schema and in naming/properties.json, twice in one family naming schema, identically in two family naming schemas, or as a proposal identical to the definition it would change. Keep one definition; a family naming schema already applies naming/properties.json through its $ref, and a property shared by families belongs in naming/properties.json."
+      "description": "A property is defined in more than one place where one definition is enough: in a category naming schema and in naming/properties.json, twice in one category naming schema, identically in two category naming schemas, or as a proposal identical to the definition it would change. Keep one definition; a category naming schema already applies naming/properties.json through its $ref, and a property shared by categories belongs in naming/properties.json."
     }
   },
   "report": {
@@ -148,7 +148,7 @@ exit 1
     "registry": {
       "kind": "lexicon-diagnostics",
       "version": "1.1",
-      "sha256": "863593140ce96c486c983896138780cb9096b22352c51b6b244b941d6470dea4"
+      "sha256": "41a76b416c825f6973589af41dd0766b78d91fe09e5bfe6a01053680de49de86"
     }
   }
 }

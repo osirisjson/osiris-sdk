@@ -53,10 +53,10 @@ documents (excluding links, code examples and tables), we adhere to:
   report problems in OSIRIS JSON Lexicon sources; `V-*` codes remain
   reserved for OSIRIS JSON documents.
 - An internal checker for the OSIRIS JSON v1.1 Lexicon sources in
-  `log/`, `naming/` and `resources/<family>/`, with resource families
-  discovered by convention. It reports invalid JSON and duplicate
-  member names, naming schemas and property profiles that do not
-  compile, inconsistent module metadata, duplicate or misspelled
+  `log/`, `naming/` and `resources/<category>/`, with resource
+  categories discovered by convention. It reports invalid JSON and
+  duplicate member names, naming schemas and property profiles that do
+  not compile, inconsistent module metadata, duplicate or misspelled
   types, profile properties without a naming definition or whose
   declared type or unit disagrees with it, property examples at any
   depth and example resources that fail the naming schema, their
@@ -65,29 +65,29 @@ documents (excluding links, code examples and tables), we adhere to:
   constraints. A source holding `null` is reported, and a broken
   naming schema disables only the checks that depend on it.
   Documented mode is the default; draft mode checks values and
-  declarations against the family proposals together with the shared
+  declarations against the category proposals together with the shared
   proposals of `naming/properties.json`.
 - The Lexicon checker compares the naming definitions with each
   other, so a repeated or conflicting definition is reported on the
   naming schema when it is written, even before a module uses the
-  property. `T-NAM-006` (warning) reports a property a family naming
+  property. `T-NAM-006` (warning) reports a property a category naming
   schema defines again although `naming/properties.json` or the same
   file already defines it, a proposal identical to the definition it
-  would change, and a definition repeated identically in two families,
+  would change, and a definition repeated identically in two categories,
   which belongs in `naming/properties.json`. `T-NAM-007` (error)
   reports two definitions that apply together and that no value can
   satisfy, because their types do not overlap or their
   `x_osiris_unit` values differ. A proposal that changes a documented
-  definition and different definitions of one name in two families
+  definition and different definitions of one name in two categories
   are not reported.
 - `osirisjson lexicon check [path ...]` checks OSIRIS JSON Lexicon
   sources offline and read-only. A path is the Lexicon root, such as
-  `lexicon/v1.1`, a family directory under `resources/`, `naming/`,
+  `lexicon/v1.1`, a category directory under `resources/`, `naming/`,
   `log/` or one source file; with no path the working directory is
   used. The whole root is always checked and only findings in the
-  given paths are reported; a family also covers its naming schema.
+  given paths are reported; a category also covers its naming schema.
   A path the checker never reads, such as a module directly under
-  `resources/`, a README, a directory below a family or a family
+  `resources/`, a README, a directory below a category or a category
   without modules, exits with `2` instead of passing unchecked.
   Example resources are checked against the core schema at
   `schema/v1.1/osiris.schema.json` two levels above the root, and the

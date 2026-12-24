@@ -10,28 +10,28 @@
 //   - shared: "properties" of naming/properties.json
 //   - shared proposal: "$defs"/proposals/"properties" of
 //     naming/properties.json
-//   - family: "properties" and "$defs"/<family>/"properties" of
-//     naming/resources.properties.<family>.json
-//   - family proposal: "$defs"/proposals/"properties" of that file
+//   - category: "properties" and "$defs"/<category>/"properties" of
+//     naming/resources.properties.<category>.json
+//   - category proposal: "$defs"/proposals/"properties" of that file
 //
-// The documented definitions of one family are its shared and family
-// definitions, in that order. When a property has more than one, each
+// The documented definitions of one category are its shared and
+// category definitions, in that order. When a property has more than one, each
 // later definition is reported against the first:
 //
-//   - T-NAM-007 when the family check applies both, through "$ref" and
+//   - T-NAM-007 when the category check applies both, through "$ref" and
 //     "allOf", and no value can satisfy both: their JSON types do not
 //     intersect, or they record different x_osiris_unit values
 //   - T-NAM-006 otherwise, identical or not, since one definition is
-//     enough and the family schema applies the shared one through its
+//     enough and the category schema applies the shared one through its
 //     "$ref"
 //
 // A proposal may change a documented definition, so it is reported,
 // as T-NAM-006, only when it is identical to a documented definition
 // or to a shared proposal and therefore proposes nothing. A property
-// defined identically in two families, and not shared, is reported as
-// T-NAM-006 on the second family, as a candidate for
-// naming/properties.json. Different definitions in two families are
-// left alone: a name can mean different things in different families.
+// defined identically in two categories, and not shared, is reported as
+// T-NAM-006 on the second category, as a candidate for
+// naming/properties.json. Different definitions in two categories are
+// left alone: a name can mean different things in different categories.
 
 package lexicon
 
@@ -78,18 +78,18 @@ func (r *run) checkRedundancy(src *source) {
 			r.repeatedProposal(k, sharedProps[k], d)
 		}
 	}
-	type familyDefs struct {
+	type categoryDefs struct {
 		name string
-		docs map[string]namingDef // family definitions, first location wins
+		docs map[string]namingDef // category definitions, first location wins
 	}
-	var seen []familyDefs
-	for _, fam := range src.families {
-		p := "naming/resources.properties." + fam.name + ".json"
+	var seen []categoryDefs
+	for _, cat := range src.categories {
+		p := "naming/resources.properties." + cat.name + ".json"
 		if _, ok := r.names.docs[p]; !ok {
 			continue
 		}
 		root := r.propDefs(p, "")
-		def := r.propDefs(p, ptr("$defs", fam.name))
+		def := r.propDefs(p, ptr("$defs", cat.name))
 		props := r.propDefs(p, proposalsPtr)
 		names := resolver{docs: r.names.docs, w: r.walk}
 		keys := make(map[string]any)
@@ -98,7 +98,7 @@ func (r *run) checkRedundancy(src *source) {
 				keys[k] = true
 			}
 		}
-		fd := familyDefs{name: fam.name, docs: make(map[string]namingDef)}
+		fd := categoryDefs{name: cat.name, docs: make(map[string]namingDef)}
 		for _, k := range sortedKeys(keys) {
 			var defs []namingDef
 			for _, m := range []map[string]namingDef{shared, root, def} {
@@ -146,7 +146,7 @@ func (r *run) checkRedundancy(src *source) {
 }
 
 // repeated reports definition d of property k, which repeats first.
-// both reports whether the family check applies both definitions.
+// both reports whether the category check applies both definitions.
 func (r *run) repeated(k string, d, first namingDef, both bool) {
 	if both {
 		rv := resolver{docs: r.names.docs, w: r.walk}
