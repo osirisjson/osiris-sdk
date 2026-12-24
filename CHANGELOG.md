@@ -68,6 +68,19 @@ documents (excluding links, code examples and tables), we adhere to:
   declarations against the family proposals together with the shared
   proposals of `naming/properties.json`. The `osirisjson` command does
   not expose it yet.
+- The taxonomy checker compares the naming definitions with each
+  other, so a repeated or conflicting definition is reported on the
+  naming schema when it is written, even before a module uses the
+  property. `T-NAM-006` (warning) reports a property a family naming
+  schema defines again although `naming/properties.json` or the same
+  file already defines it, a proposal identical to the definition it
+  would change, and a definition repeated identically in two families,
+  which belongs in `naming/properties.json`. `T-NAM-007` (error)
+  reports two definitions that apply together and that no value can
+  satisfy, because their types do not overlap or their
+  `x_osiris_unit` values differ. A proposal that changes a documented
+  definition and different definitions of one name in two families
+  are not reported.
 - The taxonomy checker bounds the schema walks of its declaration and
   example checks: at most 1000 nesting levels, and in total the step
   budget of `Limits.MaxSteps`. A walk past either bound, or a canceled

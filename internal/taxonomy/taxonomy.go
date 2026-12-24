@@ -25,6 +25,10 @@
 //     of their directory and define each (kind, type) once
 //   - entry types follow the type naming schema and their family,
 //     domains are known and related types are defined
+//   - a property is defined once across the naming schemas: a family
+//     schema neither repeats nor contradicts naming/properties.json or
+//     itself, a proposal changes what it proposes, and a definition
+//     repeated identically in two families belongs in the shared file
 //   - every top-level profile property has a naming definition and a
 //     declaration whose types and unit agree with it, and property
 //     examples at any depth and example resources pass the naming
@@ -247,6 +251,7 @@ var emittedCodes = []string{
 	"T-CAT-001", "T-CAT-002", "T-CAT-003", "T-CAT-004", "T-CAT-005",
 	"T-CAT-006", "T-CAT-007",
 	"T-NAM-001", "T-NAM-002", "T-NAM-003", "T-NAM-004", "T-NAM-005",
+	"T-NAM-006", "T-NAM-007",
 	"T-EXM-001", "T-EXM-002", "T-EXM-003", "T-EXM-004",
 	"T-LOG-001", "T-LOG-002",
 }

@@ -273,6 +273,28 @@
       ]
     },
     {
+      "code": "T-NAM-006",
+      "defaultSeverity": "warning",
+      "title": "Naming definition is repeated",
+      "description": "A property is defined in more than one place where one definition is enough: in a family naming schema and in naming/properties.json, twice in one family naming schema, identically in two family naming schemas, or as a proposal identical to the definition it would change. Keep one definition; a family naming schema already applies naming/properties.json through its $ref, and a property shared by families belongs in naming/properties.json.",
+      "tags": [
+        "naming",
+        "properties",
+        "redundancy"
+      ]
+    },
+    {
+      "code": "T-NAM-007",
+      "defaultSeverity": "error",
+      "title": "Naming definitions of one property conflict",
+      "description": "Two definitions of the same property apply together, for example a family naming schema and naming/properties.json through its $ref, and no value can satisfy both: their types do not overlap or they record different x_osiris_unit values. Keep one definition, normally the shared one, and remove or align the other.",
+      "tags": [
+        "naming",
+        "properties",
+        "redundancy"
+      ]
+    },
+    {
       "code": "T-EXM-001",
       "defaultSeverity": "error",
       "title": "Example resource fails the core resource schema",

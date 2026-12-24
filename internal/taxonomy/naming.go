@@ -21,6 +21,9 @@
 //     in the family schema, its "properties" and the "properties" of
 //     "$defs"/<family> and of "$defs"/proposals
 //
+// checkRedundancy then reports property definitions that repeat or
+// contradict each other across these schemas.
+//
 // checkValue applies these checks to one value: Documented reports a
 // value that fails the documented check but passes every draft check as
 // a warning, Draft requires every draft check to pass.
@@ -137,6 +140,7 @@ func (r *run) checkNaming(src *source) {
 			addKeys(fn.defined, object(object(defs["proposals"])["properties"]))
 		}
 	}
+	r.checkRedundancy(src)
 }
 
 // compileNaming compiles every entry of the files in active and returns
