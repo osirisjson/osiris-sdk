@@ -5,12 +5,14 @@ Usage: osirisjson lexicon check [flags] [path ...]
 Check OSIRIS JSON Lexicon sources offline, read-only.
 
 Paths:
-  <root>                     the Lexicon root, such as lexicon/v1.1
-  <root>/resources/<family>  a family: its modules and its naming schema
-  <root>/naming              the naming schemas
-  <root>/log                 the operational log contract
-  <file>                     one source: naming/*.json,
-                             resources/<family>/*.json or log/log.json
+  <root>                       the Lexicon root, such as lexicon/v1.1
+  <root>/resources/<category>  a resource category, such as network: its
+                               modules and its naming schema
+  <root>/naming                the naming schemas
+  <root>/log                   the operational log contract
+  <file>                       one source: naming/*.json,
+                               resources/<category>/*.json or
+                               log/log.json
 With no path, the current directory is checked. Any other path, such
 as a module directly under resources/, is not checked and exits 2.
 

@@ -28,7 +28,7 @@ exit 0
     "registry": {
       "kind": "lexicon-diagnostics",
       "version": "1.1",
-      "sha256": "863593140ce96c486c983896138780cb9096b22352c51b6b244b941d6470dea4"
+      "sha256": "41a76b416c825f6973589af41dd0766b78d91fe09e5bfe6a01053680de49de86"
     }
   }
 }

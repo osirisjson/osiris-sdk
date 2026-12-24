@@ -26,7 +26,7 @@
       "code": "T-SRC-003",
       "defaultSeverity": "error",
       "title": "Required source file is missing",
-      "description": "The Lexicon root must contain naming/properties.json, naming/resources.json, log/log.json and at least one resources/<family>/*.json module.",
+      "description": "The Lexicon root must contain naming/properties.json, naming/resources.json, log/log.json and at least one resources/<category>/*.json module.",
       "tags": [
         "source",
         "layout"
@@ -144,8 +144,8 @@
     {
       "code": "T-MOD-002",
       "defaultSeverity": "error",
-      "title": "Module family does not match its directory",
-      "description": "A module under resources/<family>/ must declare that family.",
+      "title": "Module family member does not match its directory",
+      "description": "A module under resources/<category>/ must name that category in its family member.",
       "tags": [
         "module",
         "layout"
@@ -194,8 +194,8 @@
     {
       "code": "T-CAT-005",
       "defaultSeverity": "error",
-      "title": "Entry type is outside the module family",
-      "description": "A resource type starts with the family of its module, for example network.router in resources/network/.",
+      "title": "Entry type is outside the resource category of its module",
+      "description": "A resource type starts with the resource category of its module, for example network.router in resources/network/.",
       "tags": [
         "catalog",
         "name"
@@ -225,7 +225,7 @@
       "code": "T-NAM-001",
       "defaultSeverity": "error",
       "title": "Profile property has no naming definition",
-      "description": "A top-level property in a properties_schema is not defined in naming/properties.json or in the family naming schema, documented or proposed. Add a naming definition.",
+      "description": "A top-level property in a properties_schema is not defined in naming/properties.json or in the category naming schema, documented or proposed. Add a naming definition.",
       "tags": [
         "naming",
         "properties"
@@ -245,7 +245,7 @@
       "code": "T-NAM-003",
       "defaultSeverity": "error",
       "title": "Value fails the naming schema",
-      "description": "A property example or example resource property fails a naming check selected by the mode: the documented check, or in draft mode the family proposals together with the shared proposals of naming/properties.json.",
+      "description": "A property example or example resource property fails a naming check selected by the mode: the documented check, or in draft mode the category proposals together with the shared proposals of naming/properties.json.",
       "tags": [
         "naming",
         "properties"
@@ -276,7 +276,7 @@
       "code": "T-NAM-006",
       "defaultSeverity": "warning",
       "title": "Naming definition is repeated",
-      "description": "A property is defined in more than one place where one definition is enough: in a family naming schema and in naming/properties.json, twice in one family naming schema, identically in two family naming schemas, or as a proposal identical to the definition it would change. Keep one definition; a family naming schema already applies naming/properties.json through its $ref, and a property shared by families belongs in naming/properties.json.",
+      "description": "A property is defined in more than one place where one definition is enough: in a category naming schema and in naming/properties.json, twice in one category naming schema, identically in two category naming schemas, or as a proposal identical to the definition it would change. Keep one definition; a category naming schema already applies naming/properties.json through its $ref, and a property shared by categories belongs in naming/properties.json.",
       "tags": [
         "naming",
         "properties",
@@ -287,7 +287,7 @@
       "code": "T-NAM-007",
       "defaultSeverity": "error",
       "title": "Naming definitions of one property conflict",
-      "description": "Two definitions of the same property apply together, for example a family naming schema and naming/properties.json through its $ref, and no value can satisfy both: their types do not overlap or they record different x_osiris_unit values. Keep one definition, normally the shared one, and remove or align the other.",
+      "description": "Two definitions of the same property apply together, for example a category naming schema and naming/properties.json through its $ref, and no value can satisfy both: their types do not overlap or they record different x_osiris_unit values. Keep one definition, normally the shared one, and remove or align the other.",
       "tags": [
         "naming",
         "properties",

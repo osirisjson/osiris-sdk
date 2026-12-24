@@ -1,7 +1,7 @@
 // OSIRIS JSON SDK - tests for the osirisjson lexicon check command.
 //
 // Lexicon trees come from testdata/lexicon: valid/ passes every
-// check, invalid/ carries errors in a family and in the log contract
+// check, invalid/ carries errors in a category and in the log contract
 // and warnings in one module. Each tree is laid out like the OSIRIS
 // JSON specification repository, with the core schema at
 // schema/v1.1/osiris.schema.json two levels above the Lexicon root
@@ -36,7 +36,7 @@ func TestLexiconExpectedOutput(t *testing.T) {
 		{"lexicon-invalid-text", []string{"lexicon", "check", taxInvalid}},
 		{"lexicon-invalid-json", []string{"lexicon", "check", "--format", "json", taxInvalid}},
 		{"lexicon-invalid-draft", []string{"lexicon", "check", "--mode", "draft", taxInvalid}},
-		{"lexicon-family-text", []string{"lexicon", "check", taxInvalid + "/resources/network"}},
+		{"lexicon-category-text", []string{"lexicon", "check", taxInvalid + "/resources/network"}},
 		{"lexicon-module-warnings", []string{"lexicon", "check", taxInvalid + "/resources/network/interfaces.json"}},
 		{"lexicon-log-text", []string{"lexicon", "check", taxInvalid + "/log"}},
 		{"lexicon-naming-text", []string{"lexicon", "check", taxInvalid + "/naming"}},
@@ -47,8 +47,8 @@ func TestLexiconExpectedOutput(t *testing.T) {
 		{"lexicon-misplaced-module-json", []string{"lexicon", "check", "--format", "json", taxInvalid + "/resources/routers.json"}},
 		{"lexicon-nested-module", []string{"lexicon", "check", taxInvalid + "/resources/network/archive/old.json"}},
 		{"lexicon-nested-dir", []string{"lexicon", "check", taxInvalid + "/resources/network/archive"}},
-		{"lexicon-family-readme", []string{"lexicon", "check", taxInvalid + "/resources/network/README.md"}},
-		{"lexicon-family-without-modules", []string{"lexicon", "check", taxInvalid + "/resources/drafts"}},
+		{"lexicon-category-readme", []string{"lexicon", "check", taxInvalid + "/resources/network/README.md"}},
+		{"lexicon-category-without-modules", []string{"lexicon", "check", taxInvalid + "/resources/drafts"}},
 		{"lexicon-no-root", []string{"lexicon", "check", "testdata/conformance"}},
 		{"lexicon-no-root-json", []string{"lexicon", "check", "--format", "json", "testdata/conformance"}},
 		{"lexicon-missing-path", []string{"lexicon", "check", taxInvalid + "/resources/storage"}},
@@ -74,9 +74,9 @@ func TestLexiconExitStatus(t *testing.T) {
 		want int
 	}{
 		{"valid root", []string{taxValid}, exitOK},
-		{"valid family", []string{taxValid + "/resources/network"}, exitOK},
+		{"valid category", []string{taxValid + "/resources/network"}, exitOK},
 		{"invalid root", []string{taxInvalid}, exitInvalid},
-		{"invalid family", []string{taxInvalid + "/resources/network"}, exitInvalid},
+		{"invalid category", []string{taxInvalid + "/resources/network"}, exitInvalid},
 		{"invalid log", []string{taxInvalid + "/log"}, exitInvalid},
 		{"warnings only", []string{taxInvalid + "/resources/network/interfaces.json"}, exitOK},
 		{"clean naming", []string{taxInvalid + "/naming"}, exitOK},
@@ -88,8 +88,8 @@ func TestLexiconExitStatus(t *testing.T) {
 		{"misplaced module", []string{taxInvalid + "/resources/routers.json"}, exitOperational},
 		{"nested module", []string{taxInvalid + "/resources/network/archive/old.json"}, exitOperational},
 		{"nested directory", []string{taxInvalid + "/resources/network/archive"}, exitOperational},
-		{"family readme", []string{taxInvalid + "/resources/network/README.md"}, exitOperational},
-		{"family without modules", []string{taxInvalid + "/resources/drafts"}, exitOperational},
+		{"category readme", []string{taxInvalid + "/resources/network/README.md"}, exitOperational},
+		{"category without modules", []string{taxInvalid + "/resources/drafts"}, exitOperational},
 		{"valid module", []string{taxValid + "/resources/network/devices.json"}, exitOK},
 		{"invalid module", []string{taxInvalid + "/resources/network/devices.json"}, exitInvalid},
 		{"valid log contract", []string{taxValid + "/log/log.json"}, exitOK},

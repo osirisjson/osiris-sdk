@@ -16,7 +16,7 @@ exit 2
   },
   "operationalError": {
     "kind": "not_a_source",
-    "message": "testdata/lexicon/invalid/lexicon/v1.1/resources/routers.json: not a Lexicon source; a resource module belongs in a family directory, resources/<family>/"
+    "message": "testdata/lexicon/invalid/lexicon/v1.1/resources/routers.json: not a Lexicon source; a resource module belongs in a category directory, resources/<category>/"
   }
 }
 -- stderr --

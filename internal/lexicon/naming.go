@@ -7,19 +7,19 @@
 // and the remaining schemas are compiled again, so one broken file
 // disables only itself and the files that reference it.
 //
-// It then prepares, for each resource family, the naming checks its
+// It then prepares, for each resource category, the naming checks its
 // properties are held to:
 //
 //   - the documented check is the root of
-//     naming/resources.properties.<family>.json when the family has
+//     naming/resources.properties.<category>.json when the category has
 //     one, otherwise the root of naming/properties.json
 //   - the draft checks are #/$defs/proposals of that schema, or its
 //     root when it has none, together with #/$defs/proposals of
 //     naming/properties.json, so shared proposals such as preferred
-//     spellings also apply to families with their own schema
+//     spellings also apply to categories with their own schema
 //   - defined names are the "properties" of naming/properties.json and,
-//     in the family schema, its "properties" and the "properties" of
-//     "$defs"/<family> and of "$defs"/proposals
+//     in the category schema, its "properties" and the "properties" of
+//     "$defs"/<category> and of "$defs"/proposals
 //
 // checkRedundancy then reports property definitions that repeat or
 // contradict each other across these schemas.
@@ -46,9 +46,9 @@ const proposalsPtr = "/$defs/proposals"
 
 // naming holds the compiled naming schemas of one Check call.
 type naming struct {
-	types    *schema.Schema          // resource type naming, nil if unusable
-	families map[string]*familyNames // by family name
-	docs     map[string]any          // compiled naming documents by path
+	types      *schema.Schema            // resource type naming, nil if unusable
+	categories map[string]*categoryNames // by category name
+	docs       map[string]any            // compiled naming documents by path
 }
 
 // A schemaRef locates a schema in a naming document.
@@ -57,8 +57,8 @@ type schemaRef struct {
 	ptr  string // JSON Pointer, "" for the root
 }
 
-// familyNames are the naming checks for one resource family.
-type familyNames struct {
+// categoryNames are the naming checks for one resource category.
+type categoryNames struct {
 	documented *schema.Schema   // nil if unusable
 	draft      []*schema.Schema // nil if there is no proposal check
 	docRef     schemaRef        // location of documented
@@ -68,7 +68,7 @@ type familyNames struct {
 
 // checkNaming compiles the naming schemas and records them in r.names.
 func (r *run) checkNaming(src *source) {
-	r.names = &naming{families: make(map[string]*familyNames),
+	r.names = &naming{categories: make(map[string]*categoryNames),
 		docs: make(map[string]any)}
 	active := make(map[string]*file)
 	for _, p := range sortedFiles(src.naming) {
@@ -93,15 +93,15 @@ func (r *run) checkNaming(src *source) {
 		}
 	}
 	shared := object(r.names.docs[sharedNaming])
-	for _, fam := range src.families {
-		fn := &familyNames{defined: make(map[string]bool)}
-		r.names.families[fam.name] = fn
-		p := "naming/resources.properties." + fam.name + ".json"
+	for _, cat := range src.categories {
+		fn := &categoryNames{defined: make(map[string]bool)}
+		r.names.categories[cat.name] = fn
+		p := "naming/resources.properties." + cat.name + ".json"
 		if src.naming[p] == nil {
 			p = sharedNaming
 		}
 		if _, ok := active[p]; !ok {
-			fn.defined = nil // the family schema is reported and unusable
+			fn.defined = nil // the category schema is reported and unusable
 			continue
 		}
 		fn.docRef = schemaRef{p, ""}
@@ -136,7 +136,7 @@ func (r *run) checkNaming(src *source) {
 		if famDoc := object(r.names.docs[p]); p != sharedNaming {
 			defs := object(famDoc["$defs"])
 			addKeys(fn.defined, object(famDoc["properties"]))
-			addKeys(fn.defined, object(object(defs[fam.name])["properties"]))
+			addKeys(fn.defined, object(object(defs[cat.name])["properties"]))
 			addKeys(fn.defined, object(object(defs["proposals"])["properties"]))
 		}
 	}
@@ -211,7 +211,7 @@ func namingEntries(f *file) []string {
 // pointer at in file, against the naming checks of fn. strip is the
 // instance pointer prefix that does not exist in the source, such as
 // "/<key>" when v wraps a single example value as {"<key>": value}.
-func (r *run) checkValue(fn *familyNames, file, at, strip string, v any) {
+func (r *run) checkValue(fn *categoryNames, file, at, strip string, v any) {
 	if fn == nil || fn.documented == nil {
 		return
 	}
