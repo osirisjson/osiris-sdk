@@ -142,7 +142,7 @@ verify and how to use its flags and exit statuses.
 |---|---|---|---|---|
 | 1 Structural | Document guards, version routing, JSON Schema Draft 2020-12 with `date-time` and `uri` formats | Yes | Yes | Yes |
 | 2 Semantic | Unique ids per scope, connection endpoints, group members and children, group hierarchy cycles, custom type naming | - | Yes | Yes |
-| 3 Domain advice | Taxonomy-backed advice | - | - | Unavailable |
+| 3 Domain advice | Lexicon-backed advice | - | - | Unavailable |
 
 Level 2 runs only when Level 1 found no errors.
 

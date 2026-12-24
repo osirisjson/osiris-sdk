@@ -62,7 +62,7 @@ Installation is described in [INSTALL.md](../../../INSTALL.md).
 
 ```text
 osirisjson validate [flags] [input ...]
-osirisjson taxonomy check [flags] [path ...]
+osirisjson lexicon check [flags] [path ...]
 osirisjson --version | -v | version
 osirisjson --help | -h | help
 ```
@@ -75,10 +75,9 @@ report. `--help` prints an overview of the commands, and
 With no arguments the command prints the overview on standard error
 and exits with `2`. An unknown command exits with `2`.
 
-This guideline describes `validate`. `taxonomy check` checks the
-sources of an OSIRIS JSON taxonomy tree for contributors and
-maintainers; run `osirisjson taxonomy check --help` for its paths,
-flags and exit statuses.
+This guideline describes `validate`. `lexicon check` checks the sources
+of an OSIRIS JSON Lexicon tree for contributors and maintainers; run
+`osirisjson lexicon check --help` for its paths, flags and exit statuses.
 
 # 3 Inputs
 

@@ -24,8 +24,8 @@ describes the differences we observed, how to compare both tools on
 your documents and how to pin a release or roll back.
 
 `@osirisjson/cli` remains installable during the migration. It is
-planned for deprecation after SDK `v0.3.0`, which adds Level 3
-taxonomy advice.
+planned for deprecation after SDK `v0.3.0`, which adds Level 3 Lexicon
+advice.
 
 # Table of contents<!-- omit in toc -->
 - [1 What stays the same](#1-what-stays-the-same)
