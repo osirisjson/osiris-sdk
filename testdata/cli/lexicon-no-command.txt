@@ -1,0 +1,11 @@
+exit 2
+-- stdout --
+-- stderr --
+Usage: osirisjson lexicon <command> [flags] [path ...]
+
+Check OSIRIS JSON Lexicon sources offline.
+
+Commands:
+  check     check the naming schemas, resource modules and log contract
+
+Run "osirisjson lexicon check --help" for its flags.

@@ -24,7 +24,7 @@ that a correct validator MUST accept unchanged.
 
 | File | Covers |
 |---|---|
-| `mixed-provider.json` | Several providers, plus resource and connection types no taxonomy defines. |
+| `mixed-provider.json` | Several providers, plus resource and connection types the Lexicon does not define. |
 | `no-provider.json` | A document whose provider is not a well-known one. |
 | `unknown-fields.json` | Declares version `1.4.0` and adds unknown members at every level. Its `$schema` names v1.0, which takes precedence in version routing, so no fallback warning is reported. |
 | `injection-strings.json` | Markup, control characters and quoting in string values. |

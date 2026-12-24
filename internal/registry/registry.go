@@ -7,8 +7,8 @@
 // diagnostic it emits here, so a code cannot be emitted unless it is
 // registered.
 //
-// The taxonomy authoring registry owns the T-* codes reported when
-// checking OSIRIS JSON taxonomy sources. It has the same format, except
+// The Lexicon authoring registry owns the T-* codes reported when
+// checking OSIRIS JSON Lexicon sources. It has the same format, except
 // that its entries have no validation stage.
 //
 // [Parse] and [ParseAuthoring] reject a registry with unknown fields,
@@ -72,7 +72,7 @@ func Parse(data []byte) (*Registry, error) {
 	return parse(data, documentCodes)
 }
 
-// ParseAuthoring decodes and checks a taxonomy authoring registry of
+// ParseAuthoring decodes and checks a Lexicon authoring registry of
 // T-* codes. Its entries have no stage.
 func ParseAuthoring(data []byte) (*Registry, error) {
 	return parse(data, authoringCodes)

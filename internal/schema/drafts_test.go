@@ -1,17 +1,17 @@
 // OSIRIS JSON SDK - opt-in compilation check of the OSIRIS JSON v1.1
 // draft schemas.
 //
-// The v1.1 core schema and taxonomy are still drafts maintained in the
+// The v1.1 core schema and Lexicon are still drafts maintained in the
 // OSIRIS JSON specification repository, so they are not copied here.
 // Set OSIRIS_SPEC_DIR to the root of a checkout of that repository to
 // compile, offline:
 //
 //   - schema/v1.1/osiris.schema.json
-//   - every taxonomy/v1.1/naming/*.json schema, registered together so
+//   - every lexicon/v1.1/naming/*.json schema, registered together so
 //     sibling references resolve, from its documented entry point and,
 //     where defined, from #/$defs/proposals
 //   - the properties_schema of every resource in
-//     taxonomy/v1.1/resources/network/*.json
+//     lexicon/v1.1/resources/network/*.json
 //
 // Without OSIRIS_SPEC_DIR the test is skipped.
 
@@ -54,7 +54,7 @@ func TestDraftCoreSchemaV11(t *testing.T) {
 }
 
 func TestDraftNamingSchemasV11(t *testing.T) {
-	files, err := filepath.Glob(filepath.Join(specDir(t), "taxonomy", "v1.1",
+	files, err := filepath.Glob(filepath.Join(specDir(t), "lexicon", "v1.1",
 		"naming", "*.json"))
 	if err != nil || len(files) == 0 {
 		t.Fatalf("no naming schemas: %v", err)
@@ -97,7 +97,7 @@ func TestDraftNamingSchemasV11(t *testing.T) {
 }
 
 func TestDraftNetworkPropertySchemasV11(t *testing.T) {
-	files, err := filepath.Glob(filepath.Join(specDir(t), "taxonomy", "v1.1",
+	files, err := filepath.Glob(filepath.Join(specDir(t), "lexicon", "v1.1",
 		"resources", "network", "*.json"))
 	if err != nil || len(files) == 0 {
 		t.Fatalf("no network modules: %v", err)

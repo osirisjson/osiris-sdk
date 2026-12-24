@@ -1,6 +1,6 @@
 // OSIRIS JSON SDK - tests for multi-resource compilation, reference
 // resolution, cycle rejection, combinators, numeric bounds, IP formats
-// and the OSIRIS JSON taxonomy annotations.
+// and the OSIRIS JSON Lexicon annotations.
 
 package schema
 

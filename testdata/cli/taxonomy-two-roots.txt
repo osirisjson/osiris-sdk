@@ -1,4 +1,0 @@
-exit 2
--- stdout --
--- stderr --
-osirisjson: not checked: testdata/taxonomy/invalid/taxonomy/v1.1: belongs to another taxonomy root than testdata/taxonomy/valid/taxonomy/v1.1

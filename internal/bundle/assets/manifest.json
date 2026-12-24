@@ -17,10 +17,10 @@
       "sha256": "995c2b86ee9ba885b961c38ace21f7247c2c771a446858168f519048666a4d8d"
     },
     {
-      "kind": "taxonomy-diagnostics",
+      "kind": "lexicon-diagnostics",
       "version": "1.1",
-      "path": "diagnostics/taxonomy/v1.1/codes.json",
-      "sha256": "3e4d0a878a7336a994404abeb223d500fa3eafbe7596daa74b675750c5006049"
+      "path": "diagnostics/lexicon/v1.1/codes.json",
+      "sha256": "863593140ce96c486c983896138780cb9096b22352c51b6b244b941d6470dea4"
     }
   ]
 }

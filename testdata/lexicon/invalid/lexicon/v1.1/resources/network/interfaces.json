@@ -1,0 +1,86 @@
+{
+  "metadata": {
+    "contract": "osirisjson-resource-lexicon",
+    "version": "1.1.0-test.1",
+    "status": "draft",
+    "specification_version": "1.1.0",
+    "introduced": "2026-12-13",
+    "schema_file": "../../osiris.lexicon.schema.json",
+    "schema_dialect": "https://json-schema.org/draft/2020-12/schema",
+    "description": "OSIRIS JSON test interfaces module."
+  },
+  "family": "network",
+  "category": "interfaces",
+  "resources": [
+    {
+      "kind": "resource",
+      "type": "network.router.port",
+      "approval_status": "draft",
+      "title": "Router Port",
+      "definition": "Router Port used in tests.",
+      "domains": [
+        "it",
+        "ot"
+      ],
+      "use_when": [
+        "Testing."
+      ],
+      "do_not_use": [
+        "Production."
+      ],
+      "related_types": [
+        "network.router"
+      ],
+      "properties_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "additionalProperties": true,
+        "properties": {
+          "ip_address": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "ipv4"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "format": "ipv4"
+                }
+              }
+            ],
+            "examples": [
+              [
+                "198.51.100.1"
+              ]
+            ]
+          },
+          "speed_mbps": {
+            "type": "integer",
+            "minimum": 0,
+            "x_osiris_unit": "Mbps",
+            "examples": [
+              1000
+            ]
+          }
+        }
+      },
+      "osiris_example_resource": {
+        "id": "example::ROUTER-PORT",
+        "type": "network.router.port",
+        "name": "TEST-ROUTER-PORT",
+        "provider": {
+          "name": "custom",
+          "native_id": "TEST-01"
+        },
+        "properties": {
+          "ip_address": [
+            "198.51.100.1"
+          ],
+          "speed_mbps": 1000
+        }
+      }
+    }
+  ]
+}

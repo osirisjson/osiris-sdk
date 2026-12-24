@@ -1,5 +1,0 @@
-exit 2
--- stdout --
--- stderr --
-osirisjson: invalid --mode "strict": want documented or draft
-run "osirisjson taxonomy check --help" for usage

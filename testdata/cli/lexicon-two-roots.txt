@@ -1,0 +1,4 @@
+exit 2
+-- stdout --
+-- stderr --
+osirisjson: not checked: testdata/lexicon/invalid/lexicon/v1.1: belongs to another Lexicon root than testdata/lexicon/valid/lexicon/v1.1
