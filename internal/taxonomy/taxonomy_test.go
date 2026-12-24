@@ -117,6 +117,38 @@ func proposeArrays(d map[string]any) {
 	}
 }
 
+// addCompute adds a compute family: a module copied from the router
+// entry, with only shared properties, and a naming schema that defines
+// routing_protocol as def.
+func addCompute(t *testing.T, m fstest.MapFS, def map[string]any) {
+	t.Helper()
+	const mod = "resources/compute/servers.json"
+	m[mod] = &fstest.MapFile{Data: m[devices].Data}
+	edit(t, m, mod, func(d map[string]any) {
+		e := obj(d, router)
+		d["family"], d["resources"] = "compute", []any{e}
+		e["type"], e["related_types"] = "compute.server", []any{}
+		for _, p := range []string{"/properties_schema/properties",
+			"/osiris_example_resource/properties"} {
+			delete(obj(e, p), "ip_address")
+			delete(obj(e, p), "routing_protocol")
+		}
+		obj(e, "/osiris_example_resource")["type"] = "compute.server"
+	})
+	data, err := json.Marshal(map[string]any{
+		"$schema": "https://json-schema.org/draft/2020-12/schema",
+		"$ref":    "#/$defs/compute",
+		"$defs": map[string]any{"compute": map[string]any{
+			"$ref":       "properties.json",
+			"properties": map[string]any{"routing_protocol": def},
+		}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	m["naming/resources.properties.compute.json"] = &fstest.MapFile{Data: data}
+}
+
 // key identifies a finding in expectations.
 type key struct{ code, file, ptr string }
 
@@ -595,6 +627,73 @@ func TestFindings(t *testing.T) {
 			{"T-LOG-002", "log/log.json", "/record/objects/generator/required/0"},
 			{"T-LOG-002", "log/log.json", "/record/required/1"},
 			{"T-LOG-002", "log/log.json", "/scope_attributes/host/attribute"}}},
+		{"family repeats shared definition", Documented, func(t *testing.T, m fstest.MapFS) {
+			edit(t, m, netNaming, func(d map[string]any) {
+				obj(d, "/$defs/network/properties")["manufacturer"] =
+					map[string]any{"type": "string"}
+			})
+		}, []key{{"T-NAM-006", netNaming, "/$defs/network/properties/manufacturer"}}},
+		{"family rewords shared definition", Documented, func(t *testing.T, m fstest.MapFS) {
+			edit(t, m, netNaming, func(d map[string]any) {
+				obj(d, "/$defs/network/properties")["manufacturer"] =
+					map[string]any{"type": "string", "description": "Vendor."}
+			})
+		}, []key{{"T-NAM-006", netNaming, "/$defs/network/properties/manufacturer"}}},
+		{"family contradicts shared type", Documented, func(t *testing.T, m fstest.MapFS) {
+			edit(t, m, netNaming, func(d map[string]any) {
+				obj(d, "/$defs/network/properties")["manufacturer"] =
+					map[string]any{"type": "integer"}
+			})
+		}, []key{{"T-NAM-007", netNaming, "/$defs/network/properties/manufacturer"},
+			{"T-NAM-003", devices, routerEx + "/properties/manufacturer"},
+			{"T-NAM-003", devices, routerPS + "/properties/manufacturer/examples/0"},
+			{"T-NAM-004", devices, routerPS + "/properties/manufacturer"}}},
+		{"family overrides shared definition without its ref", Documented, func(t *testing.T, m fstest.MapFS) {
+			edit(t, m, netNaming, func(d map[string]any) {
+				network := obj(d, "/$defs/network")
+				delete(network, "$ref")
+				obj(network, "/properties")["serial_number"] =
+					map[string]any{"type": "integer"}
+			})
+		}, []key{{"T-NAM-006", netNaming, "/$defs/network/properties/serial_number"},
+			{"T-NAM-003", devices, routerEx + "/properties/serial_number"},
+			{"T-NAM-003", devices, routerPS + "/properties/serial_number/examples/0"},
+			{"T-NAM-004", devices, routerPS + "/properties/serial_number"},
+			{"T-NAM-003", devices, "/resources/1/osiris_example_resource/properties/serial_number"},
+			{"T-NAM-003", devices, "/resources/1/properties_schema/properties/serial_number/examples/0"},
+			{"T-NAM-004", devices, "/resources/1/properties_schema/properties/serial_number"}}},
+		{"family repeats itself", Documented, func(t *testing.T, m fstest.MapFS) {
+			edit(t, m, netNaming, func(d map[string]any) {
+				obj(d, "/properties")["routing_protocol"] =
+					at(d, "/$defs/network/properties/routing_protocol")
+			})
+		}, []key{{"T-NAM-006", netNaming, "/$defs/network/properties/routing_protocol"}}},
+		{"family contradicts its own unit", Documented, func(t *testing.T, m fstest.MapFS) {
+			edit(t, m, netNaming, func(d map[string]any) {
+				obj(d, "/properties")["speed_mbps"] =
+					map[string]any{"type": "number", "x_osiris_unit": "Gbps"}
+			})
+		}, []key{{"T-NAM-007", netNaming, "/$defs/network/properties/speed_mbps"},
+			{"T-NAM-002", interfaces, routerPS + "/properties/speed_mbps"}}},
+		{"proposal repeats documented definition", Documented, func(t *testing.T, m fstest.MapFS) {
+			edit(t, m, netNaming, func(d map[string]any) {
+				obj(d, "/$defs/proposals/properties")["speed_mbps"] =
+					at(d, "/$defs/network/properties/speed_mbps")
+			})
+		}, []key{{"T-NAM-006", netNaming, "/$defs/proposals/properties/speed_mbps"}}},
+		{"shared proposal repeats shared definition", Documented, func(t *testing.T, m fstest.MapFS) {
+			edit(t, m, sharedNaming, func(d map[string]any) {
+				obj(d, "/$defs/proposals/properties")["manufacturer"] =
+					at(d, "/properties/manufacturer")
+			})
+		}, []key{{"T-NAM-006", sharedNaming, "/$defs/proposals/properties/manufacturer"}}},
+		{"two families repeat a definition", Documented, func(t *testing.T, m fstest.MapFS) {
+			addCompute(t, m, map[string]any{"type": "array",
+				"items": map[string]any{"type": "string"}})
+		}, []key{{"T-NAM-006", netNaming, "/$defs/network/properties/routing_protocol"}}},
+		{"two families define a name differently", Documented, func(t *testing.T, m fstest.MapFS) {
+			addCompute(t, m, map[string]any{"type": "string"})
+		}, nil},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
