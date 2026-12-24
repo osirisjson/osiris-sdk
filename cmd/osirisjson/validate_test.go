@@ -115,25 +115,33 @@ func TestExpectedOutput(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			stdout, stderr, code := runCmd(t, tt.stdin, false, tt.args...)
-			got := "exit " + strconv.Itoa(code) + "\n-- stdout --\n" +
-				stdout + "-- stderr --\n" + stderr
-			path := filepath.Join(expectedOut, tt.name+".txt")
-			if *update {
-				if err := os.WriteFile(path, []byte(got), 0o644); err != nil {
-					t.Fatal(err)
-				}
-				return
-			}
-			want, err := os.ReadFile(path)
-			if err != nil {
-				t.Fatalf("%v (run with -update to create)", err)
-			}
-			if got != string(want) {
-				t.Errorf("output mismatch for %s\n--- got ---\n%s--- want ---\n%s",
-					tt.args, got, want)
-			}
+			checkExpected(t, tt.name, tt.stdin, tt.args...)
 		})
+	}
+}
+
+// checkExpected runs the command with args and stdin and compares its
+// exit status and outputs with testdata/cli/<name>.txt, or rewrites
+// that file with -update.
+func checkExpected(t *testing.T, name, stdin string, args ...string) {
+	t.Helper()
+	stdout, stderr, code := runCmd(t, stdin, false, args...)
+	got := "exit " + strconv.Itoa(code) + "\n-- stdout --\n" +
+		stdout + "-- stderr --\n" + stderr
+	path := filepath.Join(expectedOut, name+".txt")
+	if *update {
+		if err := os.WriteFile(path, []byte(got), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return
+	}
+	want, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("%v (run with -update to create)", err)
+	}
+	if got != string(want) {
+		t.Errorf("output mismatch for %s\n--- got ---\n%s--- want ---\n%s",
+			args, got, want)
 	}
 }
 

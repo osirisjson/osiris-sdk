@@ -2,4 +2,4 @@ exit 2
 -- stdout --
 -- stderr --
 osirisjson: flag provided but not defined: -colour
-run "osirisjson --help" for usage
+run "osirisjson validate --help" for usage

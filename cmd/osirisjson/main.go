@@ -1,14 +1,16 @@
-// osirisjson validates OSIRIS JSON documents.
+// osirisjson validates OSIRIS JSON documents and checks OSIRIS JSON
+// taxonomy sources.
 //
-// It reads documents from files, directories or standard input, checks
-// each one with the OSIRIS JSON validation engine of this SDK and print
-// one result per input. Validation runs offline against the schema and
+// The validate command reads documents from files, directories or
+// standard input, checks each one with the OSIRIS JSON validation
+// engine of this SDK and prints one result per input. Validation runs offline against the schema and
 // diagnostic code registry embedded in the binary; the input is never
 // modified and no schema named by a document is fetched.
 //
 // Usage:
 //
 //	osirisjson validate [flags] [input ...]
+//	osirisjson taxonomy check [flags] [path ...]
 //	osirisjson --version | -v
 //	osirisjson --help | -h
 //
@@ -60,6 +62,37 @@
 //	1  at least one input has an error diagnostic
 //	2  an input could not be validated or reached no verdict, or the
 //	   command line is invalid
+//
+// The taxonomy check command checks the naming schemas, resource
+// modules and operational log contract of an OSIRIS JSON taxonomy
+// tree, such as taxonomy/v1.1 of the OSIRIS JSON specification
+// repository, before a contributor opens a pull request. It is
+// read-only and offline. A path is the taxonomy root, a family
+// directory under resources/, naming/, log/ or one source file; the
+// whole root is checked and the findings in the given paths are
+// reported. A path the check never reads, such as a module directly
+// under resources/, is not checked and exits with status 2.
+// Example resources are checked against schema/v1.1/osiris.schema.json
+// two levels above the root.
+//
+// Its flags are:
+//
+//	--mode documented|draft
+//		documented, the default, checks property names and values
+//		against the documented naming schemas and reports a value
+//		that only matches the proposals as a warning. draft also
+//		accepts the proposals.
+//	--format text|json
+//		Output format. json prints one indented JSON object.
+//	--color always|never|auto
+//		As for validate.
+//	--verbose
+//		In text output, add the line and column of each finding and
+//		an excerpt of the source file around it.
+//
+// Its exit status is 0 when no error finding is reported, 1 when at
+// least one is, and 2 when the sources could not be checked or the
+// command line is invalid.
 package main
 
 import (
@@ -100,6 +133,24 @@ type env struct {
 	getenv    func(string) string
 }
 
+const usage = `Usage: osirisjson <command> [flags] [argument ...]
+
+Validate OSIRIS JSON documents and check OSIRIS JSON taxonomy sources,
+offline.
+
+Commands:
+  validate          validate OSIRIS JSON documents
+  taxonomy check    check OSIRIS JSON taxonomy sources
+
+Run "osirisjson <command> --help" for the flags of a command.
+
+Flags:
+  -h, --help        show this help
+  -v, --version     show the version
+`
+
+func writeUsage(w io.Writer) { printf(w, "%s", usage) }
+
 // isTerminal reports whether f is a character device.
 func isTerminal(f *os.File) bool {
 	fi, err := f.Stat()
@@ -121,6 +172,8 @@ func run(ctx context.Context, args []string, e env) int {
 		return exitOK
 	case "validate":
 		return runValidate(ctx, args[1:], e)
+	case "taxonomy":
+		return runTaxonomy(ctx, args[1:], e)
 	}
 	printf(e.stderr, "osirisjson: unknown command %q; "+
 		"run \"osirisjson --help\" for usage\n", args[0])

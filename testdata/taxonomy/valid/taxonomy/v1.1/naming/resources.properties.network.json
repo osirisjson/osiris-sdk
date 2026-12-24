@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Test network property names",
+  "$ref": "#/$defs/network",
+  "type": "object",
+  "properties": {
+    "ip_address": {"type": "string", "format": "ipv4"}
+  },
+  "$defs": {
+    "network": {
+      "$ref": "properties.json",
+      "properties": {
+        "routing_protocol": {"type": "array", "items": {"type": "string"}},
+        "speed_mbps": {"type": "number", "x_osiris_unit": "Mbps"}
+      }
+    },
+    "proposals": {
+      "allOf": [{"$ref": "#/$defs/network"}],
+      "properties": {
+        "ip_address": {
+          "anyOf": [
+            {"type": "string", "format": "ipv4"},
+            {"type": "array", "items": {"type": "string", "format": "ipv4"}}
+          ]
+        },
+        "primary_ip_address": {"type": "string", "format": "ipv4"}
+      }
+    }
+  }
+}

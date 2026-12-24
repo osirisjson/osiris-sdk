@@ -1,0 +1,4 @@
+exit 2
+-- stdout --
+-- stderr --
+osirisjson: not checked: testdata/taxonomy/invalid/taxonomy/v1.1/resources/storage: file not found

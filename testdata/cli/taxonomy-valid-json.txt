@@ -1,0 +1,35 @@
+exit 0
+-- stdout --
+{
+  "envelopeVersion": "1.0",
+  "command": "taxonomy check",
+  "root": "testdata/taxonomy/valid/taxonomy/v1.1",
+  "paths": [
+    "testdata/taxonomy/valid/taxonomy/v1.1"
+  ],
+  "mode": "documented",
+  "status": "success",
+  "passed": true,
+  "counts": {
+    "error": 0,
+    "warning": 0,
+    "info": 0
+  },
+  "findings": [],
+  "report": {
+    "engineVersion": "0.0.0-test",
+    "coreSchema": {
+      "kind": "schema",
+      "version": "1.1",
+      "sha256": "e16c5aa54f8dbe40856dc509f2e5c65f6f77d037e24c1a06a582add00903acf2",
+      "source": "testdata/taxonomy/valid/schema/v1.1/osiris.schema.json",
+      "local": true
+    },
+    "registry": {
+      "kind": "taxonomy-diagnostics",
+      "version": "1.1",
+      "sha256": "3e4d0a878a7336a994404abeb223d500fa3eafbe7596daa74b675750c5006049"
+    }
+  }
+}
+-- stderr --

@@ -25,7 +25,7 @@ import (
 	"go.osirisjson.org/sdk/validation"
 )
 
-const usage = `Usage: osirisjson validate [flags] [input ...]
+const validateUsage = `Usage: osirisjson validate [flags] [input ...]
 
 Validate OSIRIS JSON documents.
 
@@ -58,7 +58,7 @@ Examples:
   cat snapshot.json | osirisjson validate -
 `
 
-func writeUsage(w io.Writer) { printf(w, "%s", usage) }
+func writeValidateUsage(w io.Writer) { printf(w, "%s", validateUsage) }
 
 func writeVersion(w io.Writer) {
 	printf(w, "osirisjson %s\n", validation.EngineVersion)
@@ -153,19 +153,19 @@ func runValidate(ctx context.Context, args []string, e env) int {
 	cfg, act, err := parseFlags(args)
 	switch {
 	case act == earlyHelp:
-		writeUsage(stdout)
+		writeValidateUsage(stdout)
 		return exitOK
 	case act == earlyVersion:
 		writeVersion(stdout)
 		return exitOK
 	case err != nil:
-		printf(stderr, "osirisjson: %v\nrun \"osirisjson --help\" for usage\n", err)
+		printf(stderr, "osirisjson: %v\nrun \"osirisjson validate --help\" for usage\n", err)
 		return exitOperational
 	}
 	if len(cfg.inputs) == 0 {
 		if e.stdinTTY {
 			printf(stderr, "osirisjson: no input given and standard input "+
-				"is a terminal\nrun \"osirisjson --help\" for usage\n")
+				"is a terminal\nrun \"osirisjson validate --help\" for usage\n")
 			return exitOperational
 		}
 		cfg.inputs = []string{"-"}

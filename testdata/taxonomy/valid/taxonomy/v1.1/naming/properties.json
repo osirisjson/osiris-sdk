@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Test shared property names",
+  "type": "object",
+  "propertyNames": {"$ref": "#/$defs/propertyName"},
+  "properties": {
+    "manufacturer": {"type": "string"},
+    "model": {
+      "description": "Device model.",
+      "propertyNames": {"$ref": "#/$defs/propertyName"}
+    },
+    "serial_number": {"type": "string"}
+  },
+  "$defs": {
+    "propertyName": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+    "proposals": {
+      "allOf": [{"$ref": "#"}],
+      "properties": {"serial": {"x_osiris_replacement": "serial_number"}}
+    }
+  }
+}

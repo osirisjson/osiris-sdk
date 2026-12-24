@@ -2,4 +2,4 @@ exit 2
 -- stdout --
 -- stderr --
 osirisjson: invalid --color "sometimes": want always, never or auto
-run "osirisjson --help" for usage
+run "osirisjson validate --help" for usage

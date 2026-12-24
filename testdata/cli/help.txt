@@ -1,34 +1,17 @@
 exit 0
 -- stdout --
-Usage: osirisjson validate [flags] [input ...]
+Usage: osirisjson <command> [flags] [argument ...]
 
-Validate OSIRIS JSON documents.
+Validate OSIRIS JSON documents and check OSIRIS JSON taxonomy sources,
+offline.
 
-Inputs:
-  <file>    validate a file
-  <dir>     validate the *.json files directly inside a directory
-  -         read one document from standard input (the default when
-            no input is given and standard input is not a terminal)
+Commands:
+  validate          validate OSIRIS JSON documents
+  taxonomy check    check OSIRIS JSON taxonomy sources
+
+Run "osirisjson <command> --help" for the flags of a command.
 
 Flags:
-  --profile basic|default|strict    validation profile (default "default")
-  --format text|json                output format (default "text")
-  --color always|never|auto         color text output (default "auto")
-  --verbose                         show line, column and document excerpt
-                                    of each diagnostic (text format)
-  --schema-version X.Y.Z            select the schema by this version
-  --schema X.Y.Z|path               a version, as --schema-version, or a
-                                    local schema file replacing the
-                                    embedded one (results not canonical)
-  -h, --help                        show this help
-  -v, --version                     show the version
-
-Exit status:
-  0 conforms, 1 error diagnostics, 2 not validated or usage error.
-
-Examples:
-  osirisjson validate snapshot.json
-  osirisjson validate --profile basic --format json ./exports/
-  osirisjson validate --verbose --schema ./draft/osiris.schema.json snapshot.json
-  cat snapshot.json | osirisjson validate -
+  -h, --help        show this help
+  -v, --version     show the version
 -- stderr --

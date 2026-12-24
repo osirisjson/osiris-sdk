@@ -1,0 +1,4 @@
+exit 2
+-- stdout --
+-- stderr --
+osirisjson: not checked: testdata/conformance: not inside an OSIRIS JSON taxonomy tree; no directory at or above it holds resources/ and naming/ or log/
