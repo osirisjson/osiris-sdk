@@ -1,0 +1,40 @@
+exit 0
+-- stdout --
+Usage: osirisjson taxonomy check [flags] [path ...]
+
+Check OSIRIS JSON taxonomy sources offline, read-only.
+
+Paths:
+  <root>                     the taxonomy root, such as taxonomy/v1.1
+  <root>/resources/<family>  a family: its modules and its naming schema
+  <root>/naming              the naming schemas
+  <root>/log                 the operational log contract
+  <file>                     one source: naming/*.json,
+                             resources/<family>/*.json or log/log.json
+With no path, the current directory is checked. Any other path, such
+as a module directly under resources/, is not checked and exits 2.
+
+The taxonomy root is the nearest directory at or above each path that
+holds resources/ and naming/ or log/. Every source under the root is
+checked; only findings in the given paths are reported. Example
+resources are checked against schema/v1.1/osiris.schema.json two
+levels above the root.
+
+Flags:
+  --mode documented|draft      naming checks: documented names, or the
+                               proposals as well (default "documented")
+  --format text|json           output format (default "text")
+  --color always|never|auto    color text output (default "auto")
+  --verbose                    show line, column and source excerpt of
+                               each finding (text format)
+  -h, --help                   show this help
+  -v, --version                show the version
+
+Exit status:
+  0 no error findings, 1 error findings, 2 not checked or usage error.
+
+Examples:
+  osirisjson taxonomy check taxonomy/v1.1
+  osirisjson taxonomy check --mode draft taxonomy/v1.1/resources/network
+  osirisjson taxonomy check --format json taxonomy/v1.1/log
+-- stderr --

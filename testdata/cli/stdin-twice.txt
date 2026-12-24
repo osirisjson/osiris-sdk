@@ -2,4 +2,4 @@ exit 2
 -- stdout --
 -- stderr --
 osirisjson: standard input "-" given more than once
-run "osirisjson --help" for usage
+run "osirisjson validate --help" for usage

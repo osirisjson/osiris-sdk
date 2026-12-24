@@ -1,0 +1,155 @@
+exit 1
+-- stdout --
+{
+  "envelopeVersion": "1.0",
+  "command": "taxonomy check",
+  "root": "testdata/taxonomy/invalid/taxonomy/v1.1",
+  "paths": [
+    "testdata/taxonomy/invalid/taxonomy/v1.1"
+  ],
+  "mode": "documented",
+  "status": "validation_error",
+  "passed": false,
+  "counts": {
+    "error": 5,
+    "warning": 4,
+    "info": 0
+  },
+  "findings": [
+    {
+      "code": "T-LOG-002",
+      "title": "Log contract reference does not resolve",
+      "severity": "error",
+      "file": "testdata/taxonomy/invalid/taxonomy/v1.1/log/log.json",
+      "pointer": "/events/run_started/family",
+      "line": 179,
+      "column": 17,
+      "message": "\"runtime\" is not defined in families"
+    },
+    {
+      "code": "T-NAM-006",
+      "title": "Naming definition is repeated",
+      "severity": "warning",
+      "file": "testdata/taxonomy/invalid/taxonomy/v1.1/naming/resources.properties.network.json",
+      "pointer": "/$defs/network/properties/manufacturer",
+      "line": 13,
+      "column": 25,
+      "message": "property \"manufacturer\" repeats the definition in naming/properties.json#/properties/manufacturer; remove this copy"
+    },
+    {
+      "code": "T-EXM-001",
+      "title": "Example resource fails the core resource schema",
+      "severity": "error",
+      "file": "testdata/taxonomy/invalid/taxonomy/v1.1/resources/network/devices.json",
+      "pointer": "/resources/0/osiris_example_resource",
+      "line": 89,
+      "column": 34,
+      "schema": "testdata/taxonomy/invalid/schema/v1.1/osiris.schema.json",
+      "schemaLocation": "/$defs/resource/required",
+      "message": "missing required property \"provider\""
+    },
+    {
+      "code": "T-NAM-001",
+      "title": "Profile property has no naming definition",
+      "severity": "error",
+      "file": "testdata/taxonomy/invalid/taxonomy/v1.1/resources/network/devices.json",
+      "pointer": "/resources/0/properties_schema/properties/fake_rack_slot",
+      "line": 81,
+      "column": 29,
+      "message": "property \"fake_rack_slot\" has no definition in the naming schemas"
+    },
+    {
+      "code": "T-EXM-004",
+      "title": "Property example fails its own definition",
+      "severity": "error",
+      "file": "testdata/taxonomy/invalid/taxonomy/v1.1/resources/network/devices.json",
+      "pointer": "/resources/0/properties_schema/properties/ip_address/examples/0",
+      "line": 59,
+      "column": 15,
+      "schema": "testdata/taxonomy/invalid/taxonomy/v1.1/resources/network/devices.json",
+      "schemaLocation": "/resources/0/properties_schema/properties/ip_address/format",
+      "message": "value is not a valid ipv4"
+    },
+    {
+      "code": "T-NAM-003",
+      "title": "Value fails the naming schema",
+      "severity": "error",
+      "file": "testdata/taxonomy/invalid/taxonomy/v1.1/resources/network/devices.json",
+      "pointer": "/resources/0/properties_schema/properties/ip_address/examples/0",
+      "line": 59,
+      "column": 15,
+      "schema": "testdata/taxonomy/invalid/taxonomy/v1.1/naming/resources.properties.network.json",
+      "schemaLocation": "/properties/ip_address/format",
+      "message": "value is not a valid ipv4"
+    },
+    {
+      "code": "T-NAM-002",
+      "title": "Value or declaration matches only a proposed naming definition",
+      "severity": "warning",
+      "file": "testdata/taxonomy/invalid/taxonomy/v1.1/resources/network/interfaces.json",
+      "pointer": "/resources/0/osiris_example_resource/properties/ip_address",
+      "line": 78,
+      "column": 25,
+      "message": "value passes only the proposed naming definition"
+    },
+    {
+      "code": "T-NAM-002",
+      "title": "Value or declaration matches only a proposed naming definition",
+      "severity": "warning",
+      "file": "testdata/taxonomy/invalid/taxonomy/v1.1/resources/network/interfaces.json",
+      "pointer": "/resources/0/properties_schema/properties/ip_address",
+      "line": 39,
+      "column": 25,
+      "message": "declaration matches only the proposed naming definition"
+    },
+    {
+      "code": "T-NAM-002",
+      "title": "Value or declaration matches only a proposed naming definition",
+      "severity": "warning",
+      "file": "testdata/taxonomy/invalid/taxonomy/v1.1/resources/network/interfaces.json",
+      "pointer": "/resources/0/properties_schema/properties/ip_address/examples/0",
+      "line": 54,
+      "column": 15,
+      "message": "value passes only the proposed naming definition"
+    }
+  ],
+  "codes": {
+    "T-EXM-001": {
+      "description": "osiris_example_resource must be valid against #/$defs/resource of the OSIRIS JSON core schema."
+    },
+    "T-EXM-004": {
+      "description": "Each value in a profile property's examples must be valid against that property definition."
+    },
+    "T-LOG-002": {
+      "description": "A log contract value names a family, severity level, attribute or registry section that is not defined in log/log.json. This includes attributes named in severity rule conditions and event constraints."
+    },
+    "T-NAM-001": {
+      "description": "A top-level property in a properties_schema is not defined in naming/properties.json or in the family naming schema, documented or proposed. Add a naming definition."
+    },
+    "T-NAM-002": {
+      "description": "A property value or declaration fails the documented naming check but passes every proposal check. It is accepted for review; check it in draft mode."
+    },
+    "T-NAM-003": {
+      "description": "A property example or example resource property fails a naming check selected by the mode: the documented check, or in draft mode the family proposals together with the shared proposals of naming/properties.json."
+    },
+    "T-NAM-006": {
+      "description": "A property is defined in more than one place where one definition is enough: in a family naming schema and in naming/properties.json, twice in one family naming schema, identically in two family naming schemas, or as a proposal identical to the definition it would change. Keep one definition; a family naming schema already applies naming/properties.json through its $ref, and a property shared by families belongs in naming/properties.json."
+    }
+  },
+  "report": {
+    "engineVersion": "0.0.0-test",
+    "coreSchema": {
+      "kind": "schema",
+      "version": "1.1",
+      "sha256": "e16c5aa54f8dbe40856dc509f2e5c65f6f77d037e24c1a06a582add00903acf2",
+      "source": "testdata/taxonomy/invalid/schema/v1.1/osiris.schema.json",
+      "local": true
+    },
+    "registry": {
+      "kind": "taxonomy-diagnostics",
+      "version": "1.1",
+      "sha256": "3e4d0a878a7336a994404abeb223d500fa3eafbe7596daa74b675750c5006049"
+    }
+  }
+}
+-- stderr --

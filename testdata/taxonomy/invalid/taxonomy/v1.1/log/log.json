@@ -1,0 +1,217 @@
+{
+  "metadata": {
+    "contract": "osirisjson-producers-operational-logging",
+    "version": "1.1.0-test.1",
+    "status": "draft",
+    "introduced": "2026-12-12",
+    "schema_file": "../osiris.log.schema.json",
+    "schema_dialect": "https://json-schema.org/draft/2020-12/schema"
+  },
+  "families": {
+    "run": {
+      "description": "Execution lifecycle.",
+      "introduced": "1.1.0-test.1",
+      "status": "active"
+    }
+  },
+  "severity_levels": {
+    "info": {
+      "description": "Informational.",
+      "introduced": "1.1.0-test.1",
+      "status": "active"
+    },
+    "warn": {
+      "description": "Warning.",
+      "introduced": "1.1.0-test.1",
+      "status": "active"
+    }
+  },
+  "reasons": {
+    "auth": {
+      "description": "Authentication failed.",
+      "introduced": "1.1.0-test.1",
+      "status": "active",
+      "category": "source_access"
+    }
+  },
+  "phases": {
+    "discovery": {
+      "description": "Acquire inventory.",
+      "introduced": "1.1.0-test.1",
+      "status": "active"
+    }
+  },
+  "outcomes": {
+    "complete": {
+      "description": "Finished.",
+      "introduced": "1.1.0-test.1",
+      "status": "active"
+    }
+  },
+  "value_sets": {
+    "purpose": {
+      "documentation": {
+        "description": "Minimal projection.",
+        "introduced": "1.1.0-test.1",
+        "status": "active"
+      }
+    }
+  },
+  "attributes": {
+    "timestamp": {
+      "description": "Record time.",
+      "introduced": "1.1.0-test.1",
+      "status": "active",
+      "location": "record",
+      "schema": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "sensitivity": "public",
+      "prohibited_aliases": []
+    },
+    "severity": {
+      "description": "Severity.",
+      "introduced": "1.1.0-test.1",
+      "status": "active",
+      "location": "record",
+      "schema": {
+        "type": "string",
+        "registry": "severity_levels"
+      },
+      "sensitivity": "public",
+      "prohibited_aliases": [],
+      "allowed_severities": [
+        "info",
+        "warn"
+      ]
+    },
+    "purpose": {
+      "description": "Purpose.",
+      "introduced": "1.1.0-test.1",
+      "status": "active",
+      "location": "record",
+      "schema": {
+        "type": "string",
+        "registry": "value_sets.purpose"
+      },
+      "sensitivity": "public",
+      "prohibited_aliases": []
+    },
+    "targets": {
+      "description": "Planned targets.",
+      "introduced": "1.1.0-test.1",
+      "status": "active",
+      "location": "record",
+      "schema": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "sensitivity": "public",
+      "prohibited_aliases": [],
+      "unit": "targets"
+    },
+    "generator.name": {
+      "description": "Generator name.",
+      "introduced": "1.1.0-test.1",
+      "status": "active",
+      "location": "generator",
+      "schema": {
+        "type": "string"
+      },
+      "sensitivity": "public",
+      "prohibited_aliases": []
+    },
+    "scope.host": {
+      "description": "Target host.",
+      "introduced": "1.1.0-test.1",
+      "status": "active",
+      "location": "scope",
+      "schema": {
+        "type": "string"
+      },
+      "sensitivity": "internal",
+      "prohibited_aliases": [
+        "target"
+      ]
+    },
+    "scope": {
+      "description": "Collection scope.",
+      "introduced": "1.1.0-test.1",
+      "status": "active",
+      "location": "record",
+      "schema": {
+        "type": "object"
+      },
+      "sensitivity": "public",
+      "prohibited_aliases": []
+    }
+  },
+  "scope_attributes": {
+    "host": {
+      "attribute": "scope.host",
+      "scope": "target"
+    }
+  },
+  "record": {
+    "required": [
+      "timestamp",
+      "severity",
+      "purpose",
+      "scope"
+    ],
+    "optional": [],
+    "objects": {
+      "generator": {
+        "required": [
+          "generator.name"
+        ]
+      },
+      "scope": {
+        "required": [
+          "scope.host"
+        ]
+      }
+    }
+  },
+  "events": {
+    "run_started": {
+      "family": "runtime",
+      "description": "Run initialized.",
+      "message": "run started",
+      "default_severity": "info",
+      "severity_rules": [
+        {
+          "when": {
+            "required": [
+              "targets"
+            ]
+          },
+          "severity": "warn"
+        }
+      ],
+      "required_attributes": [
+        "targets"
+      ],
+      "optional_attributes": [],
+      "scope": "run",
+      "constraints": [
+        {
+          "properties": {
+            "targets": {
+              "type": "integer"
+            }
+          }
+        }
+      ],
+      "introduced": "1.1.0-test.1",
+      "status": "active"
+    }
+  },
+  "reserved_keys": {
+    "policy": "Only registered attributes are emitted.",
+    "prohibited": {
+      "user": "Login names are excluded."
+    }
+  }
+}

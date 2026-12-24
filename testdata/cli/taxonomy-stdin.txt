@@ -1,0 +1,5 @@
+exit 2
+-- stdout --
+-- stderr --
+osirisjson: taxonomy check reads source files, not standard input
+run "osirisjson taxonomy check --help" for usage

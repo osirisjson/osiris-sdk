@@ -2,4 +2,4 @@ exit 2
 -- stdout --
 -- stderr --
 osirisjson: invalid --format "yaml": want text or json
-run "osirisjson --help" for usage
+run "osirisjson validate --help" for usage

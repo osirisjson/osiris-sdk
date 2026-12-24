@@ -1,0 +1,11 @@
+exit 0
+-- stdout --
+testdata/taxonomy/invalid/taxonomy/v1.1/naming: passed, 1 warning (mode documented)
+  note: core schema testdata/taxonomy/invalid/schema/v1.1/osiris.schema.json (sha256 e16c5aa54f8dbe40856dc509f2e5c65f6f77d037e24c1a06a582add00903acf2)
+  warning T-NAM-006 Naming definition is repeated
+    testdata/taxonomy/invalid/taxonomy/v1.1/naming/resources.properties.network.json#/$defs/network/properties/manufacturer: property "manufacturer" repeats the definition in naming/properties.json#/properties/manufacturer; remove this copy
+
+Rules
+  T-NAM-006 Naming definition is repeated
+    A property is defined in more than one place where one definition is enough: in a family naming schema and in naming/properties.json, twice in one family naming schema, identically in two family naming schemas, or as a proposal identical to the definition it would change. Keep one definition; a family naming schema already applies naming/properties.json through its $ref, and a property shared by families belongs in naming/properties.json.
+-- stderr --

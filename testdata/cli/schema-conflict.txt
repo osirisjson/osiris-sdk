@@ -2,4 +2,4 @@ exit 2
 -- stdout --
 -- stderr --
 osirisjson: --schema and --schema-version name different versions
-run "osirisjson --help" for usage
+run "osirisjson validate --help" for usage

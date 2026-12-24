@@ -1,0 +1,42 @@
+exit 1
+-- stdout --
+testdata/taxonomy/invalid/taxonomy/v1.1: failed, 5 errors, 4 warnings (mode documented)
+  note: core schema testdata/taxonomy/invalid/schema/v1.1/osiris.schema.json (sha256 e16c5aa54f8dbe40856dc509f2e5c65f6f77d037e24c1a06a582add00903acf2)
+  error T-LOG-002 Log contract reference does not resolve
+    testdata/taxonomy/invalid/taxonomy/v1.1/log/log.json#/events/run_started/family: "runtime" is not defined in families
+  warning T-NAM-006 Naming definition is repeated
+    testdata/taxonomy/invalid/taxonomy/v1.1/naming/resources.properties.network.json#/$defs/network/properties/manufacturer: property "manufacturer" repeats the definition in naming/properties.json#/properties/manufacturer; remove this copy
+  error T-EXM-001 Example resource fails the core resource schema
+    testdata/taxonomy/invalid/taxonomy/v1.1/resources/network/devices.json#/resources/0/osiris_example_resource: missing required property "provider"
+    schema: testdata/taxonomy/invalid/schema/v1.1/osiris.schema.json#/$defs/resource/required
+  error T-NAM-001 Profile property has no naming definition
+    testdata/taxonomy/invalid/taxonomy/v1.1/resources/network/devices.json#/resources/0/properties_schema/properties/fake_rack_slot: property "fake_rack_slot" has no definition in the naming schemas
+  error T-EXM-004 Property example fails its own definition
+    testdata/taxonomy/invalid/taxonomy/v1.1/resources/network/devices.json#/resources/0/properties_schema/properties/ip_address/examples/0: value is not a valid ipv4
+    schema: testdata/taxonomy/invalid/taxonomy/v1.1/resources/network/devices.json#/resources/0/properties_schema/properties/ip_address/format
+  error T-NAM-003 Value fails the naming schema
+    testdata/taxonomy/invalid/taxonomy/v1.1/resources/network/devices.json#/resources/0/properties_schema/properties/ip_address/examples/0: value is not a valid ipv4
+    schema: testdata/taxonomy/invalid/taxonomy/v1.1/naming/resources.properties.network.json#/properties/ip_address/format
+  warning T-NAM-002 Value or declaration matches only a proposed naming definition
+    testdata/taxonomy/invalid/taxonomy/v1.1/resources/network/interfaces.json#/resources/0/osiris_example_resource/properties/ip_address: value passes only the proposed naming definition
+  warning T-NAM-002 Value or declaration matches only a proposed naming definition
+    testdata/taxonomy/invalid/taxonomy/v1.1/resources/network/interfaces.json#/resources/0/properties_schema/properties/ip_address: declaration matches only the proposed naming definition
+  warning T-NAM-002 Value or declaration matches only a proposed naming definition
+    testdata/taxonomy/invalid/taxonomy/v1.1/resources/network/interfaces.json#/resources/0/properties_schema/properties/ip_address/examples/0: value passes only the proposed naming definition
+
+Rules
+  T-EXM-001 Example resource fails the core resource schema
+    osiris_example_resource must be valid against #/$defs/resource of the OSIRIS JSON core schema.
+  T-EXM-004 Property example fails its own definition
+    Each value in a profile property's examples must be valid against that property definition.
+  T-LOG-002 Log contract reference does not resolve
+    A log contract value names a family, severity level, attribute or registry section that is not defined in log/log.json. This includes attributes named in severity rule conditions and event constraints.
+  T-NAM-001 Profile property has no naming definition
+    A top-level property in a properties_schema is not defined in naming/properties.json or in the family naming schema, documented or proposed. Add a naming definition.
+  T-NAM-002 Value or declaration matches only a proposed naming definition
+    A property value or declaration fails the documented naming check but passes every proposal check. It is accepted for review; check it in draft mode.
+  T-NAM-003 Value fails the naming schema
+    A property example or example resource property fails a naming check selected by the mode: the documented check, or in draft mode the family proposals together with the shared proposals of naming/properties.json.
+  T-NAM-006 Naming definition is repeated
+    A property is defined in more than one place where one definition is enough: in a family naming schema and in naming/properties.json, twice in one family naming schema, identically in two family naming schemas, or as a proposal identical to the definition it would change. Keep one definition; a family naming schema already applies naming/properties.json through its $ref, and a property shared by families belongs in naming/properties.json.
+-- stderr --

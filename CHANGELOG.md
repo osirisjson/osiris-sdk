@@ -66,8 +66,7 @@ documents (excluding links, code examples and tables), we adhere to:
   naming schema disables only the checks that depend on it.
   Documented mode is the default; draft mode checks values and
   declarations against the family proposals together with the shared
-  proposals of `naming/properties.json`. The `osirisjson` command does
-  not expose it yet.
+  proposals of `naming/properties.json`.
 - The taxonomy checker compares the naming definitions with each
   other, so a repeated or conflicting definition is reported on the
   naming schema when it is written, even before a module uses the
@@ -81,6 +80,26 @@ documents (excluding links, code examples and tables), we adhere to:
   `x_osiris_unit` values differ. A proposal that changes a documented
   definition and different definitions of one name in two families
   are not reported.
+- `osirisjson taxonomy check [path ...]` checks OSIRIS JSON taxonomy
+  sources offline and read-only. A path is the taxonomy root, such as
+  `taxonomy/v1.1`, a family directory under `resources/`, `naming/`,
+  `log/` or one source file; with no path the working directory is
+  used. The whole root is always checked and only findings in the
+  given paths are reported; a family also covers its naming schema.
+  A path the checker never reads, such as a module directly under
+  `resources/`, a README, a directory below a family or a family
+  without modules, exits with `2` instead of passing unchecked.
+  Example resources are checked against the core schema at
+  `schema/v1.1/osiris.schema.json` two levels above the root, and the
+  command exits with `2` when it is missing.
+  `--mode documented|draft` selects the naming checks, `--format
+  text|json`, `--color` and `--verbose` work as for `validate`. Each
+  finding shows its `T-*` code, file, JSON Pointer and, for a schema
+  evaluation, the schema and keyword location; text output closes with
+  the description of every code shown, and json output adds the line
+  and column of each finding and the digests of the core schema and the
+  registry. The exit status is `0` without error findings, `1` with
+  error findings and `2` when the sources could not be checked.
 - The taxonomy checker bounds the schema walks of its declaration and
   example checks: at most 1000 nesting levels, and in total the step
   budget of `Limits.MaxSteps`. A walk past either bound, or a canceled
@@ -113,6 +132,10 @@ documents (excluding links, code examples and tables), we adhere to:
 - A `$ref` to an anchor name that no `$dynamicAnchor` defines is
   reported as an unresolved reference instead of an unsupported
   feature. `$anchor` remains unsupported.
+- `osirisjson --help`, and `osirisjson` with no arguments, print an
+  overview of the `validate` and `taxonomy check` commands instead of
+  the `validate` usage, which `osirisjson validate --help` prints.
+  Usage errors of `validate` now point to `osirisjson validate --help`.
 
 ## [0.2.0] - 2026-12-17
 
