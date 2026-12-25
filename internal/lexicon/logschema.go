@@ -127,7 +127,7 @@ func (lc *logCheck) deriveLogSchema() {
 			"JSON Producer log contract " + version + ". It does not " +
 			"validate OSIRIS JSON documents."},
 		member{"$comment", "Generated from " + logContract + " by " +
-			generatedBy + "; do not edit."},
+			generatedBy + ". " + editNotice},
 		member{"type", "object"},
 		member{"required", object(lc.doc["record"])["required"]},
 		member{"properties", props},

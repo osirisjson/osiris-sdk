@@ -148,7 +148,9 @@ exit 1
     "registry": {
       "kind": "lexicon-diagnostics",
       "version": "1.1",
-      "sha256": "76d89c77b85951d4f424d0f9c5c9e3f37bd188badbf320e4d40c314040d1eec7"
+      "status": "draft",
+      "sha256": "15006bbfff1e4ae6b45b8f0d726453adce442f50d2cdc570ff9e477a01579f42",
+      "source": "https://github.com/osirisjson/osiris/tree/64e5f50211f95a08aa8ce1b073134c80b6dd9c23/lexicon/v1.1"
     }
   },
   "check": true

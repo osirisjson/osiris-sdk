@@ -51,7 +51,9 @@ documents (excluding links, code examples and tables), we adhere to:
 - A Lexicon authoring diagnostic registry of `T-*` codes is embedded
   and verified by digest alongside the `V-*` registry. `T-*` codes
   report problems in OSIRIS JSON Lexicon sources; `V-*` codes remain
-  reserved for OSIRIS JSON documents.
+  reserved for OSIRIS JSON documents. The OSIRIS JSON Lexicon defines
+  the `T-*` codes in `validate/authoring.json`, which the SDK embeds
+  unchanged.
 - An internal checker for the OSIRIS JSON v1.1 Lexicon sources in
   `log/`, `naming/` and `resources/<category>/`, with resource
   categories discovered by convention. It reports invalid JSON and
@@ -89,9 +91,10 @@ documents (excluding links, code examples and tables), we adhere to:
   A path the checker never reads, such as a module directly under
   `resources/`, a README, a directory below a category or a category
   without modules, exits with `2` instead of passing unchecked.
-  Example resources are checked against the core schema at
-  `schema/v1.1/osiris.schema.json` two levels above the root, and the
-  command exits with `2` when it is missing.
+  Example resources are checked against the OSIRIS JSON v1.1 core
+  schema embedded in the SDK. The schema is not published yet, so this
+  release embeds none and reads `schema/v1.1/osiris.schema.json` two
+  levels above the root; the command exits with `2` when it is missing.
   `--mode documented|draft` selects the naming checks, `--format
   text|json`, `--color` and `--verbose` work as for `validate`. Each
   finding shows its `T-*` code, file, JSON Pointer and, for a schema
@@ -137,6 +140,17 @@ documents (excluding links, code examples and tables), we adhere to:
   The report is JSON by default; `--format text` prints it as text.
   `connections.json` and `groups.json` are not generated, because the
   sources define no connection or group types.
+- Two files generated from the draft OSIRIS JSON v1.1 Lexicon are
+  embedded: its catalog, `registry.json`, with 48 network resource
+  types, and the log record schema, `osiris.log.schema.json`. For these
+  files and the `T-*` registry, the manifest records the digest, the
+  status, such as `draft`, and the source tree at a full commit hash. A
+  file that does not match its entry, or files from different sources,
+  fail the engine construction.
+- `Report.Lexicon`, and `report.lexicon` in the json envelope, name the
+  embedded Lexicon catalog when the profile is `strict`.
+  `ArtifactIdentity.Status`, json `status`, is its publication status.
+  Level 3 still has no rules, so the catalog does not affect results.
 - Every test binary of the module stops itself with exit status 2 and
   the stacks of its goroutines once the memory it holds passes 1 GiB,
   and caps the goroutine stack at 256 MiB. The limit applies to each
@@ -147,6 +161,8 @@ documents (excluding links, code examples and tables), we adhere to:
 
 ### Changed
 
+- `Report.ContractVersion` is now `0.3`, for the new `Report.Lexicon`
+  and `ArtifactIdentity.Status`.
 - Every reference is resolved when a schema is compiled, including
   references in unused `$defs`, and a reference cycle that never
   descends into the instance is rejected at compile time instead of

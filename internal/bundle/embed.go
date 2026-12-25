@@ -1,15 +1,16 @@
 // OSIRIS JSON SDK - embedded artifact files.
 //
 // The assets directory holds the governed OSIRIS JSON artifacts: the
-// topology schema imported from its published location and the
-// diagnostic registries, for documents and for Lexicon authoring,
-// maintained in this repository. Only paths
-// listed here are compiled into the binary, add the Lexicon
-// directory when its first released catalog is imported.
+// topology schema imported from its published location, the document
+// diagnostic registry maintained in this repository and, imported from
+// one commit of the OSIRIS JSON Lexicon, its authoring diagnostic
+// registry, generated catalog and log record schema. Every file below
+// assets is compiled into the binary, so a test checks that
+// manifest.json lists each one.
 
 package bundle
 
 import "embed"
 
-//go:embed assets/manifest.json assets/schema assets/diagnostics
+//go:embed assets
 var embedded embed.FS

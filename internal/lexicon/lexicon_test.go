@@ -775,8 +775,8 @@ func TestNewErrors(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	partial, err := registry.ParseAuthoring([]byte(`{"specVersion":"1.1",` +
-		`"codes":[{"code":"T-SRC-001","defaultSeverity":"error","title":"t"}]}`))
+	partial, err := registry.ParseAuthoring([]byte(`{"metadata":{"specification_version":"1.1.0"},` +
+		`"codes":{"T-SRC-001":{"default_severity":"error","title":"t"}}}`))
 	if err != nil {
 		t.Fatal(err)
 	}

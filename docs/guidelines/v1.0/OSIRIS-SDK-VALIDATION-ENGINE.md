@@ -309,11 +309,12 @@ need an SDK release that bundles that schema.
 
 | Field | Meaning |
 |---|---|
-| `ContractVersion` | Shape and semantics of `Report`, see [10](#10-compatibility-and-versioning). `0.2` in this release. |
+| `ContractVersion` | Shape and semantics of `Report`, see [10](#10-compatibility-and-versioning). `0.3` in this release. |
 | `EngineVersion` | SDK release that produced the report. |
 | `InputSHA256` | Lowercase hex SHA-256 of the exact input bytes. |
 | `DeclaredVersion` | The document's `version` when it is a string, otherwise empty. |
 | `Schema`, `Registry` | Identities of the artifacts used, see [6.2](#62-artifact-identities). |
+| `Lexicon` | Identity of the embedded OSIRIS JSON Lexicon catalog when `Profile` is `strict`, otherwise nil. It does not mean that Level 3 ran, see `LevelsRun`. |
 | `Profile` | The effective profile. |
 | `LevelsRun` | Levels that ran, in order. |
 | `LevelsUnavailable` | Levels the profile selects that have no rules in this release. |
@@ -346,6 +347,11 @@ a verdict.
 schema's `Source` is its published URL; the diagnostic registry is
 maintained in this SDK and has no `Source`. `Local` is true for a
 schema supplied through `Config.LocalSchema`.
+
+`Report.Lexicon` has the same members. Its `Status` is the publication
+status of the catalog, such as `draft`, and its `Source` is the source
+tree it was generated from, at one commit. `Status` is empty for the
+other artifacts.
 
 To reproduce a decision, retain the input digest, both artifact
 digests, `EngineVersion`, `Profile` and any `Options.SchemaHint` and
@@ -507,7 +513,7 @@ Schema Test Suite.
 | Identifier | Where | Changes when |
 |---|---|---|
 | SDK release | git tag, `Report.EngineVersion` | Every release. During `v0.x` a minor release MAY change results, the API or the command line; a patch release only fixes defects. |
-| `ContractVersion` | `Report.ContractVersion` | The shape or meaning of `Report` changes. `0.2` added `LevelsUnavailable` and `ArtifactIdentity.Local`. |
+| `ContractVersion` | `Report.ContractVersion` | The shape or meaning of `Report` changes. `0.2` added `LevelsUnavailable` and `ArtifactIdentity.Local`; `0.3` added `Lexicon` and `ArtifactIdentity.Status`. |
 | Schema identity | `Report.Schema` | A new OSIRIS JSON schema is bundled. |
 | Registry identity | `Report.Registry` | Any registry entry changes. |
 

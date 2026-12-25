@@ -1,10 +1,11 @@
 // OSIRIS JSON SDK - osirisjson lexicon check text and json output.
 //
 // Text output starts with a header line naming the checked paths, the
-// outcome and the mode, then a note naming the core schema read from
-// disk, then each finding in check order. A finding shows its code,
-// title, file and JSON Pointer, its message and, for a schema
-// evaluation, the schema and the location of the failing keyword:
+// outcome and the mode, then a note naming the core schema used, by
+// path or published URL, then each finding in check order. A finding
+// shows its code, title, file and JSON Pointer, its message and, for a
+// schema evaluation, the schema and the location of the failing
+// keyword:
 //
 //	lexicon/v1.1/resources/network: failed, 1 error (mode documented)
 //	  note: core schema lexicon/v1.1/../../schema/v1.1/osiris.schema.json (sha256 ...)
@@ -87,7 +88,7 @@ func (r *lexiconResult) lookup(code string) registry.Entry {
 }
 
 // schemaDisplay returns the display form of a finding's Schema: the
-// core schema path, a source path joined with the root, or a
+// core schema path or URL, a source path joined with the root, or a
 // meta-schema URI as is.
 func (r *lexiconResult) schemaDisplay(s string) string {
 	switch {
@@ -214,8 +215,9 @@ func buildLexiconEnvelope(res *lexiconResult) lexiconEnvelope {
 	env.Counts = res.counts()
 	env.Report = &lexiconReport{
 		EngineVersion: validation.EngineVersion,
-		CoreSchema:    jsonArtifact{Kind: res.core.Kind, Version: res.core.Version, SHA256: res.core.SHA256, Source: res.core.Source, Local: true},
-		Registry:      jsonArtifact{Kind: res.registry.Kind, Version: res.registry.Version, SHA256: res.registry.SHA256},
+		CoreSchema:    res.core,
+		Registry: jsonArtifact{Kind: res.registry.Kind, Version: res.registry.Version,
+			Status: res.registry.Status, SHA256: res.registry.SHA256, Source: res.registry.Source},
 	}
 	findings := make([]jsonFinding, 0, len(res.findings))
 	for _, f := range res.findings {
