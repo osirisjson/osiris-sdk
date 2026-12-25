@@ -71,7 +71,7 @@ func (e *Engine) level3(ctx context.Context, doc any, lim schema.Limits) ([]Diag
 			d := e.diagnostic(codePropertyProfile,
 				resources.at(i, "properties")+se.InstanceLocation,
 				"differs from the property profile of "+def.Name+": "+
-					schemaMessage(se))
+					se.Message())
 			d.Keyword = se.Keyword
 			d.SchemaPointer = def.ProfileLocation + se.KeywordLocation
 			found = append(found, d)

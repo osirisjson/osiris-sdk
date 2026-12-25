@@ -82,7 +82,7 @@ func (e *Engine) schemaDiagnostics(doc any, errs []schema.Error) []Diagnostic {
 	for _, se := range errs {
 		empty := se.Keyword == "pattern" && isEmptyString(doc, se.InstanceLocation)
 		d := e.diagnostic(classifySchemaError(se, empty), se.InstanceLocation,
-			schemaMessage(se))
+			se.Message())
 		d.Keyword = se.Keyword
 		d.SchemaPointer = se.KeywordLocation
 		out = append(out, d)
@@ -100,36 +100,6 @@ func sortByLocation(ds []Diagnostic) {
 		}
 		return ds[i].SchemaPointer < ds[j].SchemaPointer
 	})
-}
-
-func schemaMessage(e schema.Error) string {
-	switch e.Keyword {
-	case "required":
-		return fmt.Sprintf("missing required property %q", e.Detail)
-	case "type":
-		return "expected type " + strings.ReplaceAll(e.Detail, ",", " or ")
-	case "pattern":
-		// The pattern is printed as written in the schema; quoting
-		// it with %q would double every backslash.
-		return "value does not match pattern " + e.Detail
-	case "format":
-		return fmt.Sprintf("value is not a valid %s", e.Detail)
-	case "enum":
-		return "value is not one of the allowed values"
-	case "const":
-		return "value is not the required constant"
-	case "minLength":
-		return "string is shorter than " + e.Detail + " characters"
-	case "minItems":
-		return "array has fewer than " + e.Detail + " items"
-	case "uniqueItems":
-		return "array items are not unique"
-	case "propertyNames":
-		return "property name is not allowed"
-	case "false":
-		return "value is not allowed"
-	}
-	return "value is not valid against keyword " + e.Keyword
 }
 
 // comparePointers orders JSON Pointers token by token, comparing

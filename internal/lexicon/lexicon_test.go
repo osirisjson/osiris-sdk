@@ -791,7 +791,7 @@ func TestNewErrors(t *testing.T) {
 
 func TestDuplicateMembers(t *testing.T) {
 	data := `{"a":1,"b":[{"x":1,"x":2},[{"y/~":0,"y/~":1}]],"a":{"":1,"":2}}`
-	got := duplicateMembers([]byte(data))
+	got := schema.DuplicateMembers([]byte(data))
 	want := []string{"/b/0/x", "/b/1/0/y~1~0", "/a", "/a/"}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %q, want %q", got, want)
