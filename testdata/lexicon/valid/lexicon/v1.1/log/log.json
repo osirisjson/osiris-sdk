@@ -5,7 +5,8 @@
     "status": "draft",
     "introduced": "2026-12-12",
     "schema_file": "../osiris.log.schema.json",
-    "schema_dialect": "https://json-schema.org/draft/2020-12/schema"
+    "schema_dialect": "https://json-schema.org/draft/2020-12/schema",
+    "schema_id": "osiris.log.schema.json"
   },
   "families": {
     "run": {
@@ -15,6 +16,11 @@
     }
   },
   "severity_levels": {
+    "debug": {
+      "description": "Detail.",
+      "introduced": "1.1.0-test.1",
+      "status": "active"
+    },
     "info": {
       "description": "Informational.",
       "introduced": "1.1.0-test.1",
@@ -82,6 +88,7 @@
       "sensitivity": "public",
       "prohibited_aliases": [],
       "allowed_severities": [
+        "debug",
         "info",
         "warn"
       ]
@@ -145,22 +152,153 @@
       },
       "sensitivity": "public",
       "prohibited_aliases": []
+    },
+    "event": {
+      "description": "Event identifier.",
+      "introduced": "1.1.0-test.1",
+      "status": "active",
+      "location": "record",
+      "schema": {
+        "type": "string",
+        "registry": "events"
+      },
+      "sensitivity": "public",
+      "prohibited_aliases": []
+    },
+    "message": {
+      "description": "Message of the event.",
+      "introduced": "1.1.0-test.1",
+      "status": "active",
+      "location": "record",
+      "schema": {
+        "type": "string",
+        "minLength": 1
+      },
+      "sensitivity": "public",
+      "prohibited_aliases": []
+    },
+    "log_contract_version": {
+      "description": "Contract version.",
+      "introduced": "1.1.0-test.1",
+      "status": "active",
+      "location": "record",
+      "schema": {
+        "type": "string",
+        "const": "1.1.0-test.1"
+      },
+      "sensitivity": "public",
+      "prohibited_aliases": []
+    },
+    "generator": {
+      "description": "Producer.",
+      "introduced": "1.1.0-test.1",
+      "status": "active",
+      "location": "record",
+      "schema": {
+        "type": "object"
+      },
+      "sensitivity": "public",
+      "prohibited_aliases": []
+    },
+    "scope.providers": {
+      "description": "Covered providers.",
+      "introduced": "1.1.0-test.1",
+      "status": "active",
+      "location": "scope",
+      "schema": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "uniqueItems": true
+      },
+      "sensitivity": "public",
+      "prohibited_aliases": []
+    },
+    "scope.regions": {
+      "description": "Planned regions.",
+      "introduced": "1.1.0-test.1",
+      "status": "active",
+      "location": "scope",
+      "schema": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "uniqueItems": true
+      },
+      "sensitivity": "public",
+      "prohibited_aliases": []
+    },
+    "scope.tenant": {
+      "description": "Tenant label.",
+      "introduced": "1.1.0-test.1",
+      "status": "active",
+      "location": "scope",
+      "schema": {
+        "type": "string"
+      },
+      "sensitivity": "public",
+      "prohibited_aliases": [],
+      "allowed_severities": [
+        "debug"
+      ]
+    },
+    "verified": {
+      "description": "Whether the credential works.",
+      "introduced": "1.1.0-test.1",
+      "status": "active",
+      "location": "record",
+      "schema": {
+        "type": "boolean"
+      },
+      "sensitivity": "public",
+      "prohibited_aliases": []
+    },
+    "resource_id": {
+      "description": "Resource concerned.",
+      "introduced": "1.1.0-test.1",
+      "status": "active",
+      "location": "record",
+      "schema": {
+        "type": "string"
+      },
+      "sensitivity": "public",
+      "prohibited_aliases": []
     }
   },
   "scope_attributes": {
     "host": {
       "attribute": "scope.host",
       "scope": "target"
+    },
+    "tenant": {
+      "attribute": "scope.tenant",
+      "scope": "target"
+    },
+    "regions": {
+      "attribute": "scope.regions",
+      "scope": "run"
+    },
+    "providers": {
+      "attribute": "scope.providers",
+      "scope": "run_or_target"
     }
   },
   "record": {
     "required": [
       "timestamp",
       "severity",
-      "purpose",
-      "scope"
+      "event",
+      "message",
+      "log_contract_version",
+      "generator",
+      "scope",
+      "purpose"
     ],
-    "optional": [],
+    "optional": [
+      "resource_id"
+    ],
     "objects": {
       "generator": {
         "required": [
@@ -169,7 +307,7 @@
       },
       "scope": {
         "required": [
-          "scope.host"
+          "scope.providers"
         ]
       }
     }
@@ -206,6 +344,63 @@
       ],
       "introduced": "1.1.0-test.1",
       "status": "active"
+    },
+    "target_started": {
+      "family": "run",
+      "description": "Target started.",
+      "message": "target started",
+      "default_severity": "debug",
+      "severity_rules": [],
+      "required_attributes": [],
+      "optional_attributes": [],
+      "scope": "target",
+      "constraints": [],
+      "introduced": "1.1.0-test.1",
+      "status": "active"
+    },
+    "credential_checked": {
+      "family": "run",
+      "description": "Credential tested.",
+      "message": "credential checked",
+      "default_severity": "info",
+      "severity_rules": [
+        {
+          "when": {
+            "required": [
+              "targets"
+            ],
+            "properties": {
+              "targets": {
+                "minimum": 10
+              }
+            }
+          },
+          "severity": "debug"
+        },
+        {
+          "when": {
+            "required": [
+              "verified"
+            ],
+            "properties": {
+              "verified": {
+                "const": false
+              }
+            }
+          },
+          "severity": "warn"
+        }
+      ],
+      "required_attributes": [
+        "verified"
+      ],
+      "optional_attributes": [
+        "targets"
+      ],
+      "scope": "either",
+      "constraints": [],
+      "introduced": "1.1.0-test.1",
+      "status": "active"
     }
   },
   "reserved_keys": {
@@ -213,5 +408,63 @@
     "prohibited": {
       "user": "Login names are excluded."
     }
-  }
+  },
+  "examples": [
+    {
+      "timestamp": "2026-12-12T09:30:00.000Z",
+      "severity": "warn",
+      "event": "run_started",
+      "message": "run started",
+      "log_contract_version": "1.1.0-test.1",
+      "generator": {
+        "name": "osirisjson-producer-test"
+      },
+      "scope": {
+        "providers": [
+          "test"
+        ],
+        "regions": [
+          "MXP"
+        ]
+      },
+      "purpose": "documentation",
+      "targets": 2
+    },
+    {
+      "timestamp": "2026-12-12T09:30:00.000Z",
+      "severity": "debug",
+      "event": "target_started",
+      "message": "target started",
+      "log_contract_version": "1.1.0-test.1",
+      "generator": {
+        "name": "osirisjson-producer-test"
+      },
+      "scope": {
+        "providers": [
+          "test"
+        ],
+        "host": "192.0.2.10",
+        "tenant": "TEST-TENANT"
+      },
+      "purpose": "documentation"
+    },
+    {
+      "timestamp": "2026-12-12T09:30:00.000Z",
+      "severity": "info",
+      "event": "credential_checked",
+      "message": "credential checked",
+      "log_contract_version": "1.1.0-test.1",
+      "generator": {
+        "name": "osirisjson-producer-test"
+      },
+      "scope": {
+        "providers": [
+          "test"
+        ],
+        "host": "192.0.2.10"
+      },
+      "purpose": "documentation",
+      "verified": true
+    }
+  ]
 }

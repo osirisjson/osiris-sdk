@@ -12,9 +12,9 @@
 //   - the section an attribute schema names in "registry", such as
 //     "severity_levels" or "value_sets.purpose"
 //
-// The attribute "schema" fragments use the "registry" keyword, which is
-// not JSON Schema; they are compiled when the log schema is generated,
-// not here.
+// When these checks find nothing, the schema of a log record is derived
+// from the contract, which compiles the attribute "schema" fragments
+// and the conditions (see logschema.go).
 
 package lexicon
 
@@ -40,6 +40,7 @@ func (r *run) checkLog(src *source) {
 	if src.log == nil || !src.log.decoded {
 		return
 	}
+	n := len(r.findings)
 	lc := &logCheck{r: r, file: src.log.path, doc: object(src.log.doc)}
 	if lc.doc == nil {
 		r.report("T-LOG-001", lc.file, "", "log contract must be an object")
@@ -71,6 +72,9 @@ func (r *run) checkLog(src *source) {
 	lc.record()
 	lc.events()
 	lc.reservedKeys()
+	if len(r.findings) == n {
+		lc.deriveLogSchema()
+	}
 }
 
 // logCheck holds the log contract being checked.

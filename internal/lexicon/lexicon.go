@@ -46,6 +46,11 @@
 //   - log/log.json has its sections and fields, and every family,
 //     severity, attribute and registry it names is defined, including
 //     attributes named in conditions and constraints
+//   - the schema of a log record can be derived from log/log.json, and
+//     the example records there pass it
+//
+// [Checker.Generate] runs the same check and builds the files at the
+// Lexicon root from sources without errors.
 package lexicon
 
 import (
@@ -148,30 +153,41 @@ func New(reg *registry.Registry, core []byte) (*Checker, error) {
 // cancellation, or an exceeded evaluation or schema walk budget, which
 // wraps [schema.ErrBudgetExceeded].
 func (c *Checker) Check(ctx context.Context, fsys fs.FS, opts Options) ([]Finding, error) {
+	r, _, err := c.check(ctx, fsys, opts)
+	if err != nil {
+		return nil, err
+	}
+	return r.findings, nil
+}
+
+// check implements Check. It returns the completed run, with its
+// findings sorted, and the sources it read, so [Checker.Generate] can
+// build on both.
+func (c *Checker) check(ctx context.Context, fsys fs.FS, opts Options) (*run, *source, error) {
 	if opts.Mode != Documented && opts.Mode != Draft {
-		return nil, fmt.Errorf("lexicon: unknown mode %d", opts.Mode)
+		return nil, nil, fmt.Errorf("lexicon: unknown mode %d", opts.Mode)
 	}
 	r := &run{c: c, ctx: ctx, opts: opts, seen: make(map[Finding]bool),
 		walk: newWalk(ctx, opts.Limits.MaxSteps)}
 	src, err := r.load(fsys)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	steps := []func(*source){r.checkNaming, r.checkModules,
 		r.checkProfiles, r.checkLog}
 	for _, step := range steps {
 		if err := ctx.Err(); err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		step(src)
 		if r.stopped() {
-			return nil, r.err
+			return nil, nil, r.err
 		}
 	}
 	sort.SliceStable(r.findings, func(i, j int) bool {
 		return r.findings[i].File < r.findings[j].File
 	})
-	return r.findings, nil
+	return r, src, nil
 }
 
 // run holds the state of one Check call.
@@ -185,6 +201,8 @@ type run struct {
 	entries  []*entry // set by checkModules
 	err      error    // first evaluation that could not complete
 	walk     *walk    // bounds the schema walks
+
+	logSchema jsonObject // set by checkLog when it can be derived
 }
 
 // report records a finding for code, once.
@@ -260,5 +278,5 @@ var emittedCodes = []string{
 	"T-NAM-001", "T-NAM-002", "T-NAM-003", "T-NAM-004", "T-NAM-005",
 	"T-NAM-006", "T-NAM-007",
 	"T-EXM-001", "T-EXM-002", "T-EXM-003", "T-EXM-004",
-	"T-LOG-001", "T-LOG-002",
+	"T-LOG-001", "T-LOG-002", "T-LOG-003", "T-LOG-004",
 }

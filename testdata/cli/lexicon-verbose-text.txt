@@ -11,5 +11,5 @@ testdata/lexicon/invalid/lexicon/v1.1/log/log.json: failed, 1 error (mode docume
 
 Rules
   T-LOG-002 Log contract reference does not resolve
-    A log contract value names a family, severity level, attribute or registry section that is not defined in log/log.json. This includes attributes named in severity rule conditions and event constraints.
+    A log contract value names a family, severity level, attribute or registry section that is not defined in log/log.json. This includes attributes named in severity rule conditions and event constraints, attribute locations, scope classes, and a log_contract_version that differs from metadata.version.
 -- stderr --

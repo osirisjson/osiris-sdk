@@ -100,6 +100,20 @@ documents (excluding links, code examples and tables), we adhere to:
   and column of each finding and the digests of the core schema and the
   registry. The exit status is `0` without error findings, `1` with
   error findings and `2` when the sources could not be checked.
+- The schema of one operational log record is derived from
+  `log/log.json`: closed record, scope and generator objects, value
+  registries as enumerations, and for each event its attributes,
+  message, scope class, ordered severity rules and constraints.
+- `osirisjson lexicon check` derives that schema too. `T-LOG-003`
+  (error) reports an attribute schema, severity condition or
+  constraint that does not compile, and `T-LOG-004` (error) an example
+  record that fails the schema; example records are read from the
+  optional top-level `examples` array of `log/log.json`. `T-LOG-001`
+  and `T-LOG-002` also cover the record attributes the events rely on,
+  attribute locations, scope classes and a `log_contract_version`
+  that differs from the contract version. `T-CAT-001` rejects an entry
+  member named `category`, `module` or `source`, which the registry
+  sets.
 - The Lexicon checker bounds the schema walks of its declaration and
   example checks: at most 1000 nesting levels, and in total the step
   budget of `Limits.MaxSteps`. A walk past either bound, or a canceled
