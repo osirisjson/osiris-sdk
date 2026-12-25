@@ -155,7 +155,7 @@
       "code": "T-CAT-001",
       "defaultSeverity": "error",
       "title": "Lexicon entry field missing or invalid",
-      "description": "An entry needs kind, type, approval_status, title, definition, domains and osiris_example_resource. List fields hold strings and properties_schema, when present, is an object.",
+      "description": "An entry needs kind, type, approval_status, title, definition, domains and osiris_example_resource. List fields hold strings and properties_schema, when present, is an object. category, module and source are set by the generated registry and cannot be entry members.",
       "tags": [
         "catalog",
         "structural"
@@ -338,7 +338,7 @@
       "code": "T-LOG-001",
       "defaultSeverity": "error",
       "title": "Log contract section or field missing or invalid",
-      "description": "log/log.json is missing a required section or field, or a field has the wrong type.",
+      "description": "log/log.json is missing a required section or field, or a field has the wrong type. record.required must list event, severity and message, and the event and severity attributes must use the events and severity_levels registries.",
       "tags": [
         "log",
         "structural"
@@ -348,10 +348,30 @@
       "code": "T-LOG-002",
       "defaultSeverity": "error",
       "title": "Log contract reference does not resolve",
-      "description": "A log contract value names a family, severity level, attribute or registry section that is not defined in log/log.json. This includes attributes named in severity rule conditions and event constraints.",
+      "description": "A log contract value names a family, severity level, attribute or registry section that is not defined in log/log.json. This includes attributes named in severity rule conditions and event constraints, attribute locations, scope classes, and a log_contract_version that differs from metadata.version.",
       "tags": [
         "log",
         "ref"
+      ]
+    },
+    {
+      "code": "T-LOG-003",
+      "defaultSeverity": "error",
+      "title": "Log contract schema does not compile",
+      "description": "An attribute schema, severity rule condition or event constraint in log/log.json is not a valid JSON Schema Draft 2020-12 schema within the supported keywords, so the log record schema cannot be generated.",
+      "tags": [
+        "log",
+        "schema"
+      ]
+    },
+    {
+      "code": "T-LOG-004",
+      "defaultSeverity": "error",
+      "title": "Example log record fails the log record schema",
+      "description": "Each record in the examples array of log/log.json must be valid against the log record schema derived from the same file: its attributes, their location, the message, the severity and the scope of its event.",
+      "tags": [
+        "log",
+        "example"
       ]
     }
   ]

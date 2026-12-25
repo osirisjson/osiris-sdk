@@ -201,6 +201,12 @@ func (r *run) checkEntry(cat, file, at string, v any) *entry {
 				name+" must be an array of strings")
 		}
 	}
+	for _, name := range registryMembers {
+		if _, present := obj[name]; present {
+			r.report("T-CAT-001", file, at+"/"+name, name+
+				" is set by the generated registry and cannot be used here")
+		}
+	}
 	if object(obj["osiris_example_resource"]) == nil {
 		r.report("T-CAT-001", file, at+"/osiris_example_resource",
 			"osiris_example_resource must be an object")

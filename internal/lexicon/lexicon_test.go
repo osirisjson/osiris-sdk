@@ -610,7 +610,7 @@ func TestFindings(t *testing.T) {
 				ev["family"] = "session"
 				ev["default_severity"] = "fatal"
 				ev["required_attributes"] = []any{"count"}
-				obj(d, "/events/run_started/severity_rules/0")["severity"] = "debug"
+				obj(d, "/events/run_started/severity_rules/0")["severity"] = "trace"
 				obj(d, "/attributes/purpose/schema")["registry"] = "value_sets.stages"
 				obj(d, "/attributes/severity")["allowed_severities"] = []any{"error"}
 				obj(d, "/scope_attributes/host")["attribute"] = "scope.site"
