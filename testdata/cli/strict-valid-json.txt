@@ -9,18 +9,41 @@ exit 0
   "complete": true,
   "levelsRun": [
     1,
-    2
-  ],
-  "levelsUnavailable": [
+    2,
     3
   ],
+  "levelsUnavailable": [],
   "counts": {
     "error": 0,
-    "warning": 0,
+    "warning": 2,
     "info": 0
   },
   "truncated": false,
-  "diagnostics": [],
+  "diagnostics": [
+    {
+      "code": "V-DOM-001",
+      "title": "Unrecognized resource type",
+      "severity": "warning",
+      "level": 3,
+      "pointer": "/topology/resources/1/type",
+      "message": "the OSIRIS JSON Lexicon does not define this resource type"
+    },
+    {
+      "code": "V-DOM-001",
+      "title": "Unrecognized resource type",
+      "severity": "warning",
+      "level": 3,
+      "pointer": "/topology/resources/4/type",
+      "message": "the OSIRIS JSON Lexicon does not define this resource type"
+    }
+  ],
+  "codes": {
+    "V-DOM-001": {
+      "description": "Resource types SHOULD be standard types; consumers MAY warn but MUST NOT reject documents.",
+      "specRef": "OSIRIS-1.0.0 chapter 9.3.7",
+      "specUrl": "https://osirisjson.org/en/specification#9-validation"
+    }
+  },
   "report": {
     "contractVersion": "0.3",
     "engineVersion": "0.0.0-test",

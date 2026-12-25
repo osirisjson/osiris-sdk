@@ -90,6 +90,8 @@ func TestExpectedOutput(t *testing.T) {
 		{"strict-valid-text", string(valid), []string{"validate", "--profile", "strict", "-"}},
 		{"strict-valid-json", string(valid), []string{"validate", "--profile", "strict", "--format", "json", "-"}},
 		{"strict-invalid-text", "", []string{"validate", "--profile", "strict", corpus + "/invalid-graph/duplicate-resource-id.json"}},
+		{"strict-advice-text", "", []string{"validate", "--profile", "strict", corpus + "/valid/lexicon-advice.json"}},
+		{"strict-advice-json", "", []string{"validate", "--profile", "strict", "--format", "json", corpus + "/valid/lexicon-advice.json"}},
 		{"schema-version-hint", string(valid), []string{"validate", "--schema-version", "1.4.0"}},
 		{"schema-semver", string(valid), []string{"validate", "--schema", "1.4.0"}},
 		{"schema-conflict", "", []string{"validate", "--schema", "1.4.0", "--schema-version", "1.0.0", "x.json"}},
@@ -209,8 +211,8 @@ func TestJSONStdoutOnly(t *testing.T) {
 		t.Errorf("json mode wrote to stderr: %q", stderr)
 	}
 	lines := strings.Split(strings.TrimSuffix(stdout, "\n"), "\n")
-	if len(lines) != 7 { // 4 valid, 2 malformed, 1 missing
-		t.Fatalf("got %d NDJSON lines, want 7:\n%s", len(lines), stdout)
+	if len(lines) != 8 { // 5 valid, 2 malformed, 1 missing
+		t.Fatalf("got %d NDJSON lines, want 8:\n%s", len(lines), stdout)
 	}
 	for i, line := range lines {
 		var env envelope

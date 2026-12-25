@@ -1,8 +1,9 @@
 // Package validation validates OSIRIS JSON documents.
 //
 // An [Engine] is built once with [New]; it loads and verifies the
-// governed artifacts embedded in the SDK, the topology schema and the
-// diagnostic code registry, and compiles the schema.
+// governed artifacts embedded in the SDK, the topology schema, the
+// diagnostic code registry and the OSIRIS JSON Lexicon catalog, and
+// compiles the schema and the property profiles of the catalog.
 // [Engine.Validate] then checks the exact input bytes and returns a
 // [Report]. Engines are immutable and safe for concurrent use.
 //
@@ -24,12 +25,14 @@
 //	         Schema Draft 2020-12 with format checks
 //	Level 2  semantic: id uniqueness, references, group hierarchy
 //	         cycles and custom type naming
-//	Level 3  domain advice (no rules in this release)
+//	Level 3  domain advice: resource types and property values
+//	         compared with the OSIRIS JSON Lexicon catalog
 //
 // Profile basic runs Level 1, default Levels 1 and 2, and strict all
-// three. Level 2 runs only when Level 1 found no errors. Level 3 has
-// no rules yet, so strict reaches the same verdict as default and its
-// report lists Level 3 in [Report.LevelsUnavailable].
+// three. Levels 2 and 3 run only when Level 1 found no errors. Level 3
+// findings are warnings and info, so strict always reaches the same
+// verdict as default. [Report.Lexicon] names the catalog and its
+// status, which may be draft.
 //
 // Every diagnostic carries an OSIRIS JSON V-* code from the registry.
 // See [Engine.LookupCode] for a code's meaning.
@@ -53,6 +56,7 @@ import (
 	"slices"
 
 	"go.osirisjson.org/sdk/internal/bundle"
+	"go.osirisjson.org/sdk/internal/catalog"
 	"go.osirisjson.org/sdk/internal/registry"
 	"go.osirisjson.org/sdk/internal/schema"
 )
@@ -114,11 +118,13 @@ type Engine struct {
 	schemaID   ArtifactIdentity
 	registry   *registry.Registry
 	registryID ArtifactIdentity
-	lexiconID  *ArtifactIdentity // nil when no catalog is embedded
+	catalog    *catalog.Catalog  // nil when no catalog is embedded
+	lexiconID  *ArtifactIdentity // identity of catalog, or nil
 }
 
-// New verifies the embedded artifacts, compiles the schema and checks
-// that every code the engine can emit is registered and current.
+// New verifies the embedded artifacts, compiles the schema and the
+// property profiles of the Lexicon catalog, and checks that every code
+// the engine can emit is registered and current.
 func New(cfg Config) (*Engine, error) {
 	b, err := bundle.LoadEmbedded()
 	if err != nil {
@@ -163,20 +169,27 @@ func build(b *bundle.Bundle, cfg Config) (*Engine, error) {
 	if err := checkCodes(reg, 2, level2Codes); err != nil {
 		return nil, err
 	}
+	if err := checkCodes(reg, 3, level3Codes); err != nil {
+		return nil, err
+	}
 	e := &Engine{
 		schema:     s,
 		schemaID:   id,
 		registry:   reg,
 		registryID: identity(rid),
 	}
-	_, lid, err := b.Lexicon(lexiconVersion)
-	switch {
-	case err == nil:
-		lex := identity(lid)
-		e.lexiconID = &lex
-	case !errors.Is(err, bundle.ErrNotEmbedded):
+	ldata, lid, err := b.Lexicon(lexiconVersion)
+	if errors.Is(err, bundle.ErrNotEmbedded) {
+		return e, nil
+	}
+	if err != nil {
 		return nil, fmt.Errorf("validation: %w", err)
 	}
+	if e.catalog, err = catalog.Parse(ldata); err != nil {
+		return nil, fmt.Errorf("validation: %w", err)
+	}
+	lex := identity(lid)
+	e.lexiconID = &lex
 	return e, nil
 }
 
@@ -232,19 +245,32 @@ func (e *Engine) Validate(ctx context.Context, input []byte, opts Options) (Repo
 		diags = append(diags, d2...)
 		rep.LevelsRun = append(rep.LevelsRun, 2)
 	}
-	if opts.Profile == ProfileStrict {
+	switch {
+	case opts.Profile != ProfileStrict:
+	case e.catalog == nil:
 		rep.LevelsUnavailable = []int{3}
-		if e.lexiconID != nil {
-			lex := *e.lexiconID // the caller may modify the report
-			rep.Lexicon = &lex
+	default:
+		lex := *e.lexiconID // the caller may modify the report
+		rep.Lexicon = &lex
+		if l1Failed {
+			break
 		}
+		// Level 2 errors do not stop Level 3: its rules do not
+		// depend on ids or references.
+		d3, err := e.level3(ctx, doc,
+			schema.Limits{MaxSteps: opts.Limits.MaxSchemaSteps})
+		if err != nil {
+			return Report{}, err
+		}
+		diags = append(diags, d3...)
+		rep.LevelsRun = append(rep.LevelsRun, 3)
 	}
 	rep.Counts = countDiagnostics(diags)
 
-	// Every level with rules in this release ran, or a Level 1
-	// failure decided the outcome, so the verdict is final. A level
-	// without rules cannot report a finding and does not hold the
-	// verdict back. Warnings never fail a document.
+	// Every available level ran, or a Level 1 failure decided the
+	// outcome, so the verdict is final. Level 3 reports no errors, so
+	// it does not hold the verdict back when it is unavailable.
+	// Warnings never fail a document.
 	rep.Complete = true
 	rep.Conforms = rep.Counts.Errors == 0
 

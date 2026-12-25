@@ -242,8 +242,8 @@ func TestLevel2Strict(t *testing.T) {
 		topo([]string{res("r1"), res("r1")}, nil, nil),
 		Options{Profile: ProfileStrict})
 	if !reflect.DeepEqual(codes, []string{"V-ID-001"}) || !rep.Complete ||
-		rep.Conforms || !reflect.DeepEqual(rep.LevelsRun, []int{1, 2}) ||
-		!reflect.DeepEqual(rep.LevelsUnavailable, []int{3}) {
+		rep.Conforms || !reflect.DeepEqual(rep.LevelsRun, []int{1, 2, 3}) ||
+		rep.LevelsUnavailable != nil {
 		t.Errorf("codes=%v complete=%v conforms=%v",
 			codes, rep.Complete, rep.Conforms)
 	}

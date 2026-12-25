@@ -4,8 +4,8 @@
 // diagnostic registry, which owns its meaning, stage, severity, title
 // and specification reference. The engine refers to codes only through
 // these constants, and [New] checks that every code listed in
-// level1Codes and level2Codes is registered, current and assigned to
-// the level that emits it.
+// level1Codes, level2Codes and level3Codes is registered, current and
+// assigned to the level that emits it.
 
 package validation
 
@@ -63,6 +63,12 @@ const (
 	codeRefMember           = "V-REF-003"
 	codeRefChild            = "V-REF-004"
 	codeGroupCycle          = "V-REF-005"
+)
+
+// Level 3 domain advice codes.
+const (
+	codeUnknownResourceType = "V-DOM-001"
+	codePropertyProfile     = "V-DOM-004"
 )
 
 // codeOutputCapped notes that the diagnostic list was capped.

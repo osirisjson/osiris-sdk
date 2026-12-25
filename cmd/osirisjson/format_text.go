@@ -6,7 +6,7 @@
 // diagnostics in engine order:
 //
 //	snapshot.json: invalid, 1 error
-//	  note: Level 3 has no rules in this release and ran no checks
+//	  note: Level 3 advice comes from the OSIRIS JSON Lexicon 1.1 (draft)
 //	  error V-TYPE-006 Type does not match required pattern
 //	    /topology/resources/0/type: value does not match pattern ^...$
 //
@@ -36,6 +36,7 @@ package main
 import (
 	"fmt"
 	"io"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -131,8 +132,12 @@ func (f textFormat) writeHeader(b *strings.Builder, name, status string, rep *va
 			s.Source, s.SHA256)
 	}
 	for _, l := range rep.LevelsUnavailable {
-		fmt.Fprintf(b, "  note: Level %d has no rules in this "+
+		fmt.Fprintf(b, "  note: Level %d is not available in this "+
 			"release and ran no checks\n", l)
+	}
+	if rep.Lexicon != nil && slices.Contains(rep.LevelsRun, 3) {
+		fmt.Fprintf(b, "  note: Level 3 advice comes from the OSIRIS JSON "+
+			"Lexicon %s (%s)\n", rep.Lexicon.Version, rep.Lexicon.Status)
 	}
 }
 
