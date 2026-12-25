@@ -1,0 +1,17 @@
+exit 0
+-- stdout --
+testdata/conformance/v1.0/valid/lexicon-advice.json: valid, 1 warning, 1 info
+  note: Level 3 advice comes from the OSIRIS JSON Lexicon 1.1 (draft)
+  warning V-DOM-001 Unrecognized resource type
+    /topology/resources/2/type: the OSIRIS JSON Lexicon does not define this resource type
+  info V-DOM-004 Non-standard properties
+    /topology/resources/0/properties/mtu: differs from the property profile of network.switch.port: expected type integer
+
+Rules
+  V-DOM-001 Unrecognized resource type
+    Resource types SHOULD be standard types; consumers MAY warn but MUST NOT reject documents.
+    OSIRIS-1.0.0 chapter 9.3.7, https://osirisjson.org/en/specification#9-validation
+  V-DOM-004 Non-standard properties
+    Properties SHOULD follow naming conventions for the given resource type.
+    OSIRIS-1.0.0 chapter 9.3.7, https://osirisjson.org/en/specification#9-validation
+-- stderr --

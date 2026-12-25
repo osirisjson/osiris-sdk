@@ -45,7 +45,8 @@ type Diagnostic struct {
 	// Keyword is the failing JSON Schema keyword, for diagnostics
 	// produced by schema evaluation.
 	Keyword string
-	// SchemaPointer locates the failing keyword in the schema.
+	// SchemaPointer locates the failing keyword in the schema or, at
+	// Level 3, in the Lexicon catalog.
 	SchemaPointer string
 	Message       string
 	// Related lists other locations involved in the finding, such
@@ -86,13 +87,19 @@ func (e *Engine) schemaDiagnostics(doc any, errs []schema.Error) []Diagnostic {
 		d.SchemaPointer = se.KeywordLocation
 		out = append(out, d)
 	}
-	sort.SliceStable(out, func(i, j int) bool {
-		if c := comparePointers(out[i].Pointer, out[j].Pointer); c != 0 {
+	sortByLocation(out)
+	return out
+}
+
+// sortByLocation orders schema findings by instance location, then by
+// schema location.
+func sortByLocation(ds []Diagnostic) {
+	sort.SliceStable(ds, func(i, j int) bool {
+		if c := comparePointers(ds[i].Pointer, ds[j].Pointer); c != 0 {
 			return c < 0
 		}
-		return out[i].SchemaPointer < out[j].SchemaPointer
+		return ds[i].SchemaPointer < ds[j].SchemaPointer
 	})
-	return out
 }
 
 func schemaMessage(e schema.Error) string {

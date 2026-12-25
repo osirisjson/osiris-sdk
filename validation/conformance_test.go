@@ -3,8 +3,9 @@
 // TestConformance runs every document of the shared corpus in
 // testdata/conformance/v1.0 through [Engine.Validate] under the basic,
 // default and strict profiles and compares the verdict, codes and
-// pointers with expected/outcomes.json. Strict has no Level 3 rules
-// yet, so it is held to the default expectation. The osirisjson
+// pointers with expected/outcomes.json. A document without a strict
+// expectation gets no Level 3 finding, so strict is held to the default
+// expectation. The osirisjson
 // command tests read the same corpus, so the package and the command
 // are held to one expectation.
 
@@ -36,11 +37,13 @@ type expectedProfile struct {
 }
 
 // expectedOutcome is one document's entry in outcomes.json. A document
-// is either refused as malformed JSON or has an outcome per profile.
+// is either refused as malformed JSON or has an outcome per profile;
+// Strict is set only when it differs from Default.
 type expectedOutcome struct {
 	SyntaxError bool             `json:"syntaxError"`
 	Basic       *expectedProfile `json:"basic"`
 	Default     *expectedProfile `json:"default"`
+	Strict      *expectedProfile `json:"strict"`
 }
 
 func TestConformance(t *testing.T) {
@@ -65,13 +68,17 @@ func TestConformance(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		strict := want.Strict
+		if strict == nil {
+			strict = want.Default
+		}
 		for _, pc := range []struct {
 			profile Profile
 			want    *expectedProfile
 		}{
 			{ProfileBasic, want.Basic},
 			{ProfileDefault, want.Default},
-			{ProfileStrict, want.Default},
+			{ProfileStrict, strict},
 		} {
 			t.Run(name+"/"+string(pc.profile), func(t *testing.T) {
 				checkOutcome(t, e, doc, pc.profile, want.SyntaxError, pc.want)

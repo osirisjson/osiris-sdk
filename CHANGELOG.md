@@ -150,7 +150,15 @@ documents (excluding links, code examples and tables), we adhere to:
 - `Report.Lexicon`, and `report.lexicon` in the json envelope, name the
   embedded Lexicon catalog when the profile is `strict`.
   `ArtifactIdentity.Status`, json `status`, is its publication status.
-  Level 3 still has no rules, so the catalog does not affect results.
+- Level 3 domain advice for `--profile strict` and `ProfileStrict`,
+  from the embedded Lexicon catalog. V-DOM-001 (warning) reports a
+  resource type the catalog does not define in a category it covers, and
+  V-DOM-004 (info) a property value that fails the profile of its
+  resource type. Neither fails a document. Types of categories without
+  catalog entries, custom types, connection and group types and
+  undeclared properties get no finding. The catalog is a draft for
+  OSIRIS JSON v1.1, covers `network` resource types and is applied to
+  every 1.x document.
 - Every test binary of the module stops itself with exit status 2 and
   the stacks of its goroutines once the memory it holds passes 1 GiB,
   and caps the goroutine stack at 256 MiB. The limit applies to each
@@ -163,6 +171,12 @@ documents (excluding links, code examples and tables), we adhere to:
 
 - `Report.ContractVersion` is now `0.3`, for the new `Report.Lexicon`
   and `ArtifactIdentity.Status`.
+- A `strict` report lists Level 3 in `LevelsRun` instead of
+  `LevelsUnavailable`, and can hold warnings and info that `default`
+  does not. Verdicts and exit statuses are unchanged. Text output names
+  the Lexicon version and status in a `note:` line instead of saying
+  that Level 3 ran no checks.
+- `Limits.MaxSchemaSteps` also bounds each Level 3 property profile.
 - Every reference is resolved when a schema is compiled, including
   references in unused `$defs`, and a reference cycle that never
   descends into the instance is rejected at compile time instead of

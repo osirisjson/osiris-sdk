@@ -1,7 +1,7 @@
 exit 1
 -- stdout --
 testdata/conformance/v1.0/invalid-graph/duplicate-resource-id.json: invalid, 1 error
-  note: Level 3 has no rules in this release and ran no checks
+  note: Level 3 advice comes from the OSIRIS JSON Lexicon 1.1 (draft)
   error V-ID-001 Duplicate resource id
     /topology/resources/1/id: duplicate resource id; first used at /topology/resources/0/id
     related /topology/resources/0/id: first occurrence

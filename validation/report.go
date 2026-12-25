@@ -18,19 +18,20 @@ type Report struct {
 	Registry ArtifactIdentity // OSIRIS JSON diagnostic registry the codes come from
 	// Lexicon is the embedded OSIRIS JSON Lexicon catalog for Level 3.
 	// It is set when the profile selects Level 3 and this release
-	// embeds a catalog, otherwise nil. It does not mean that Level 3
-	// ran: see LevelsRun.
+	// embeds a catalog, otherwise nil. Level 3 does not run after a
+	// Level 1 error: see LevelsRun.
 	Lexicon *ArtifactIdentity
 	Profile Profile // effective profile
 
 	LevelsRun []int // validation levels that ran, in order
 	// LevelsUnavailable lists, in order, the levels the profile
-	// selects that have no rules in this engine release. They run no
-	// checks and do not prevent a verdict: strict lists Level 3.
+	// selects that this engine release cannot run. They run no checks
+	// and do not prevent a verdict. It lists Level 3 for strict in a
+	// release without a Lexicon catalog.
 	LevelsUnavailable []int
 
 	// Complete reports whether the verdict is final for the profile:
-	// every required level with rules ran, or a Level 1 failure
+	// every available level ran, or a Level 1 failure
 	// decided it.
 	Complete bool
 	// Conforms is true only when Complete is true and no error

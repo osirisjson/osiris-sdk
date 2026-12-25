@@ -16,15 +16,16 @@ that a correct validator MUST accept unchanged.
 |---|---|
 | `valid/` | Conforms under the `basic`, `default` and `strict` profiles. |
 | `invalid-schema/` | Fails Level 1 (document guards, version routing or the JSON Schema) under every profile. |
-| `invalid-graph/` | Passes Level 1 but fails Level 2 (ids and references), so it conforms under `basic` only. `strict` reaches the `default` outcome. |
+| `invalid-graph/` | Passes Level 1 but fails Level 2 (ids and references), so it conforms under `basic` only. `strict` reaches the `default` verdict. |
 | `malformed/` | Not exactly one well-formed JSON value; refused before validation runs. |
-| `expected/` | `outcomes.json`: the verdict and the ordered diagnostic codes and JSON Pointers per document and profile. |
+| `expected/` | `outcomes.json`: the verdict and the ordered diagnostic codes and JSON Pointers per document and profile. A `strict` entry is present only where Level 3 adds advice. |
 
 ### valid/
 
 | File | Covers |
 |---|---|
 | `mixed-provider.json` | Several providers, plus resource and connection types the Lexicon does not define. |
+| `lexicon-advice.json` | Level 3 advice under `strict`: V-DOM-001 for an unknown `network` type and V-DOM-004 for a string `mtu`. An undeclared property, a custom type, a `compute` type and a connection type get none. |
 | `no-provider.json` | A document whose provider is not a well-known one. |
 | `unknown-fields.json` | Declares version `1.4.0` and adds unknown members at every level. Its `$schema` names v1.0, which takes precedence in version routing, so no fallback warning is reported. |
 | `injection-strings.json` | Markup, control characters and quoting in string values. |

@@ -538,6 +538,38 @@
     "default": {
       "conforms": true,
       "diagnostics": []
+    },
+    "strict": {
+      "conforms": true,
+      "diagnostics": [
+        {
+          "code": "V-DOM-001",
+          "pointer": "/topology/resources/1/type"
+        }
+      ]
+    }
+  },
+  "valid/lexicon-advice.json": {
+    "basic": {
+      "conforms": true,
+      "diagnostics": []
+    },
+    "default": {
+      "conforms": true,
+      "diagnostics": []
+    },
+    "strict": {
+      "conforms": true,
+      "diagnostics": [
+        {
+          "code": "V-DOM-001",
+          "pointer": "/topology/resources/2/type"
+        },
+        {
+          "code": "V-DOM-004",
+          "pointer": "/topology/resources/0/properties/mtu"
+        }
+      ]
     }
   },
   "valid/mixed-provider.json": {
@@ -548,6 +580,19 @@
     "default": {
       "conforms": true,
       "diagnostics": []
+    },
+    "strict": {
+      "conforms": true,
+      "diagnostics": [
+        {
+          "code": "V-DOM-001",
+          "pointer": "/topology/resources/1/type"
+        },
+        {
+          "code": "V-DOM-001",
+          "pointer": "/topology/resources/4/type"
+        }
+      ]
     }
   },
   "valid/no-provider.json": {
@@ -568,6 +613,15 @@
     "default": {
       "conforms": true,
       "diagnostics": []
+    },
+    "strict": {
+      "conforms": true,
+      "diagnostics": [
+        {
+          "code": "V-DOM-001",
+          "pointer": "/topology/resources/1/type"
+        }
+      ]
     }
   }
 }

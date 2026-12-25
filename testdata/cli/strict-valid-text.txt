@@ -1,5 +1,14 @@
 exit 0
 -- stdout --
-<stdin>: valid
-  note: Level 3 has no rules in this release and ran no checks
+<stdin>: valid, 2 warnings
+  note: Level 3 advice comes from the OSIRIS JSON Lexicon 1.1 (draft)
+  warning V-DOM-001 Unrecognized resource type
+    /topology/resources/1/type: the OSIRIS JSON Lexicon does not define this resource type
+  warning V-DOM-001 Unrecognized resource type
+    /topology/resources/4/type: the OSIRIS JSON Lexicon does not define this resource type
+
+Rules
+  V-DOM-001 Unrecognized resource type
+    Resource types SHOULD be standard types; consumers MAY warn but MUST NOT reject documents.
+    OSIRIS-1.0.0 chapter 9.3.7, https://osirisjson.org/en/specification#9-validation
 -- stderr --

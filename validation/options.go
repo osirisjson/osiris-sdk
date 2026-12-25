@@ -14,9 +14,9 @@ const (
 	// ProfileDefault runs validation Levels 1 and 2.
 	// It is used when Options leaves Profile empty.
 	ProfileDefault Profile = "default"
-	// ProfileStrict runs validation Levels 1, 2 and 3. Level 3 has
-	// no rules in this release, so strict reaches the same verdict as
-	// ProfileDefault and lists Level 3 in Report.LevelsUnavailable.
+	// ProfileStrict runs validation Levels 1, 2 and 3. Level 3
+	// findings are advice, warnings and info, so strict reaches the
+	// same verdict as ProfileDefault.
 	ProfileStrict Profile = "strict"
 )
 
@@ -42,7 +42,8 @@ type Limits struct {
 	// MaxPerCode caps the listed diagnostics of any one code; one
 	// further entry notes that the rest were suppressed.
 	MaxPerCode int
-	// MaxSchemaSteps caps Level 1 subschema evaluations.
+	// MaxSchemaSteps caps the subschema evaluations of Level 1 and,
+	// separately, those of each property profile Level 3 applies.
 	MaxSchemaSteps int
 }
 

@@ -11,6 +11,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -98,6 +99,12 @@ func TestReportLexicon(t *testing.T) {
 				}
 				if !rep.Conforms {
 					t.Errorf("Conforms = false: %+v", rep.Diagnostics)
+				}
+				unavailable := tt.profile == ProfileStrict && !tt.catalog
+				if slices.Contains(rep.LevelsUnavailable, 3) != unavailable ||
+					slices.Contains(rep.LevelsRun, 3) != tt.named {
+					t.Errorf("levels run %v, unavailable %v",
+						rep.LevelsRun, rep.LevelsUnavailable)
 				}
 				if (rep.Lexicon != nil) != tt.named {
 					t.Fatalf("Lexicon = %+v, want named %v", rep.Lexicon, tt.named)

@@ -1,0 +1,79 @@
+exit 0
+-- stdout --
+{
+  "envelopeVersion": "1.0",
+  "file": "testdata/conformance/v1.0/valid/lexicon-advice.json",
+  "status": "success",
+  "valid": true,
+  "profile": "strict",
+  "complete": true,
+  "levelsRun": [
+    1,
+    2,
+    3
+  ],
+  "levelsUnavailable": [],
+  "counts": {
+    "error": 0,
+    "warning": 1,
+    "info": 1
+  },
+  "truncated": false,
+  "diagnostics": [
+    {
+      "code": "V-DOM-001",
+      "title": "Unrecognized resource type",
+      "severity": "warning",
+      "level": 3,
+      "pointer": "/topology/resources/2/type",
+      "message": "the OSIRIS JSON Lexicon does not define this resource type"
+    },
+    {
+      "code": "V-DOM-004",
+      "title": "Non-standard properties",
+      "severity": "info",
+      "level": 3,
+      "pointer": "/topology/resources/0/properties/mtu",
+      "message": "differs from the property profile of network.switch.port: expected type integer",
+      "keyword": "type",
+      "schemaPointer": "/types/39/properties_schema/properties/mtu/type"
+    }
+  ],
+  "codes": {
+    "V-DOM-001": {
+      "description": "Resource types SHOULD be standard types; consumers MAY warn but MUST NOT reject documents.",
+      "specRef": "OSIRIS-1.0.0 chapter 9.3.7",
+      "specUrl": "https://osirisjson.org/en/specification#9-validation"
+    },
+    "V-DOM-004": {
+      "description": "Properties SHOULD follow naming conventions for the given resource type.",
+      "specRef": "OSIRIS-1.0.0 chapter 9.3.7",
+      "specUrl": "https://osirisjson.org/en/specification#9-validation"
+    }
+  },
+  "report": {
+    "contractVersion": "0.3",
+    "engineVersion": "0.0.0-test",
+    "inputSha256": "ed0e4c7267aa98f8fe47a9f780b6afdb85f18b52b3af432c9a115f6f4e7db2b5",
+    "declaredVersion": "1.0.0",
+    "schema": {
+      "kind": "schema",
+      "version": "1.0",
+      "sha256": "cc227b581c0d0379e91b67630151de31aa1b00bf831cfcf3044c936f0e4f2301",
+      "source": "https://osirisjson.org/schema/v1.0/osiris.schema.json"
+    },
+    "registry": {
+      "kind": "diagnostics",
+      "version": "1.0",
+      "sha256": "995c2b86ee9ba885b961c38ace21f7247c2c771a446858168f519048666a4d8d"
+    },
+    "lexicon": {
+      "kind": "lexicon",
+      "version": "1.1",
+      "status": "draft",
+      "sha256": "03daaf8982769e91e20138456d91b55d5ad230f34110d244f6bb5f973ce9db42",
+      "source": "https://github.com/osirisjson/osiris/tree/64e5f50211f95a08aa8ce1b073134c80b6dd9c23/lexicon/v1.1"
+    }
+  }
+}
+-- stderr --
