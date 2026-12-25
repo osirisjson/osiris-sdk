@@ -5,7 +5,9 @@ package bundle
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
+	"io/fs"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -71,11 +73,38 @@ func TestLoadEmbeddedLexiconDiagnostics(t *testing.T) {
 		t.Fatalf("LexiconDiagnostics(1.1): %v", err)
 	}
 	if len(data) == 0 || id.Kind != "lexicon-diagnostics" ||
-		id.Version != "1.1" || id.Source != "" {
+		id.Version != "1.1" || id.Status != "draft" ||
+		!lexiconSource.MatchString(id.Source) {
 		t.Fatalf("unexpected identity %+v (%d bytes)", id, len(data))
 	}
 	if _, _, err := b.LexiconDiagnostics("1.0"); err == nil {
 		t.Fatal("LexiconDiagnostics(1.0): expected error")
+	}
+}
+
+// TestEmbeddedAssetsListed checks that the manifest lists every file
+// compiled into the binary, so no unverified file is embedded.
+func TestEmbeddedAssetsListed(t *testing.T) {
+	raw, err := embedded.ReadFile("assets/manifest.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	m, err := parseManifest(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	listed := map[string]bool{"assets/manifest.json": true}
+	for _, e := range m.Artifacts {
+		listed["assets/"+e.Path] = true
+	}
+	err = fs.WalkDir(embedded, "assets", func(p string, d fs.DirEntry, err error) error {
+		if err == nil && !d.IsDir() && !listed[p] {
+			t.Errorf("%s is embedded but not in the manifest", p)
+		}
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
 	}
 }
 
@@ -107,6 +136,8 @@ func TestLoadMaintainedArtifact(t *testing.T) {
 			manifestJSON(entryJSON("schema", "")), "no source URL"},
 		{"non-https source", manifestJSON(entryJSON("diagnostics",
 			`,"source":{"url":"http://example.org/c.json"}`)), "incomplete"},
+		{"diagnostics with status", manifestJSON(entryJSON("diagnostics",
+			`,"status":"draft"`)), "must not have a status"},
 		{"unknown member", manifestJSON(entryJSON("diagnostics",
 			`,"origin":{}`)), "unknown field"},
 		{"duplicate version", manifestJSON(entryJSON("diagnostics", ""),
@@ -118,7 +149,7 @@ func TestLoadMaintainedArtifact(t *testing.T) {
 				"manifest.json": {Data: []byte(tt.manifest)},
 				"s.json":        {Data: []byte("{}")},
 			}
-			_, err := load(fsys)
+			_, err := Load(fsys)
 			if tt.want == "" {
 				if err != nil {
 					t.Fatalf("load: %v", err)
@@ -165,7 +196,7 @@ func TestLoadRejects(t *testing.T) {
 				"manifest.json": {Data: []byte(tt.manifest)},
 				"s.json":        {Data: []byte(tt.content)},
 			}
-			_, err := load(fsys)
+			_, err := Load(fsys)
 			if err == nil || !strings.Contains(err.Error(), tt.want) {
 				t.Fatalf("got %v, want error containing %q", err, tt.want)
 			}
@@ -178,11 +209,117 @@ func TestLoadAcceptsMatchingDigest(t *testing.T) {
 		"manifest.json": {Data: []byte(testManifest(testURL, testSchema))},
 		"s.json":        {Data: []byte(testSchema)},
 	}
-	b, err := load(fsys)
+	b, err := Load(fsys)
 	if err != nil {
 		t.Fatalf("load: %v", err)
 	}
 	if _, id, _ := b.Schema("1.0"); id.Source != testURL {
 		t.Fatalf("source %q, want %q", id.Source, testURL)
+	}
+}
+
+// Synthetic Lexicon files and their source tree.
+const (
+	testTree    = "https://example.org/r/tree/0123456789abcdef0123456789abcdef01234567/lexicon/v1.1"
+	testCatalog = `{"metadata":{"contract":"osirisjson-resource-lexicon",` +
+		`"status":"draft","specification_version":"1.1.0"},"types":[]}`
+	testLogSchema = `{"$id":"osiris.log.schema.json"}`
+	testAuthoring = `{"metadata":{"contract":"osirisjson-lexicon-authoring-codes",` +
+		`"status":"draft","specification_version":"1.1.0"},"codes":{}}`
+)
+
+// lexiconEntry returns a version 1.1 manifest entry for file, holding
+// content, with the given kind, status and source URL.
+func lexiconEntry(kind, file, content, status, url string) string {
+	sum := sha256.Sum256([]byte(content))
+	return fmt.Sprintf(`{"kind":%q,"version":"1.1","status":%q,"path":%q,`+
+		`"sha256":"%s","source":{"url":%q}}`, kind, status, file,
+		hex.EncodeToString(sum[:]), url)
+}
+
+func TestLoadLexiconFiles(t *testing.T) {
+	fsys := fstest.MapFS{
+		"manifest.json": {Data: []byte(manifestJSON(
+			lexiconEntry("lexicon", "r.json", testCatalog, "draft", testTree),
+			lexiconEntry("log-schema", "l.json", testLogSchema, "draft", testTree),
+			lexiconEntry("lexicon-diagnostics", "a.json", testAuthoring, "draft", testTree)))},
+		"r.json": {Data: []byte(testCatalog)},
+		"l.json": {Data: []byte(testLogSchema)},
+		"a.json": {Data: []byte(testAuthoring)},
+	}
+	b, err := Load(fsys)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tt := range []struct {
+		kind, content string
+		get           func(string) ([]byte, ArtifactIdentity, error)
+	}{
+		{"lexicon", testCatalog, b.Lexicon},
+		{"log-schema", testLogSchema, b.LogSchema},
+		{"lexicon-diagnostics", testAuthoring, b.LexiconDiagnostics},
+	} {
+		data, id, err := tt.get("1.1")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if string(data) != tt.content || id.Kind != tt.kind ||
+			id.Version != "1.1" || id.Status != "draft" ||
+			id.Source != testTree || len(id.SHA256) != 64 {
+			t.Errorf("%s: unexpected identity %+v", tt.kind, id)
+		}
+		if _, _, err := tt.get("1.0"); !errors.Is(err, ErrNotEmbedded) {
+			t.Errorf("%s 1.0: got %v, want ErrNotEmbedded", tt.kind, err)
+		}
+	}
+}
+
+func TestLoadRejectsLexiconFiles(t *testing.T) {
+	branch := "https://example.org/r/tree/main/lexicon/v1.1"
+	other := strings.Replace(testTree, "0123", "3210", 1)
+	catalog := func(content, status, url string) string {
+		return lexiconEntry("lexicon", "r.json", content, status, url)
+	}
+	tests := []struct {
+		name, content, want string
+		entries             []string
+	}{
+		{"no status", testCatalog, "no status",
+			[]string{catalog(testCatalog, "", testTree)}},
+		{"no source", "{}", "full commit hash",
+			[]string{entryJSON("lexicon", `,"status":"draft"`)}},
+		{"branch source", testCatalog, "full commit hash",
+			[]string{catalog(testCatalog, "draft", branch)}},
+		{"other status", testCatalog, `has status "draft"`,
+			[]string{catalog(testCatalog, "approved", testTree)}},
+		{"not a catalog", testLogSchema, "has contract",
+			[]string{catalog(testLogSchema, "draft", testTree)}},
+		{"catalog as authoring registry", testCatalog, "has contract", []string{
+			lexiconEntry("lexicon-diagnostics", "r.json", testCatalog, "draft", testTree)}},
+		{"authoring registry from another source", testAuthoring, "different sources",
+			[]string{lexiconEntry("lexicon-diagnostics", "r.json", testAuthoring, "draft", testTree),
+				lexiconEntry("log-schema", "l.json", testLogSchema, "draft", other)}},
+		{"other specification", strings.Replace(testCatalog, "1.1.0", "1.10.0", 1),
+			"targets specification version", []string{catalog(
+				strings.Replace(testCatalog, "1.1.0", "1.10.0", 1), "draft", testTree)}},
+		{"not a log schema", testCatalog, "$id", []string{
+			lexiconEntry("log-schema", "r.json", testCatalog, "draft", testTree)}},
+		{"different sources", testCatalog, "different sources", []string{
+			catalog(testCatalog, "draft", testTree),
+			lexiconEntry("log-schema", "l.json", testLogSchema, "draft", other)}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			fsys := fstest.MapFS{
+				"manifest.json": {Data: []byte(manifestJSON(tt.entries...))},
+				"r.json":        {Data: []byte(tt.content)},
+				"s.json":        {Data: []byte("{}")},
+				"l.json":        {Data: []byte(testLogSchema)},
+			}
+			_, err := Load(fsys)
+			if err == nil || !strings.Contains(err.Error(), tt.want) {
+				t.Fatalf("got %v, want error containing %q", err, tt.want)
+			}
+		})
 	}
 }

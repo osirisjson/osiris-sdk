@@ -2,10 +2,12 @@
 //
 // manifest.json lists every embedded artifact with its version, path
 // and SHA-256 digest. An artifact published elsewhere, such as the
-// topology schema, also records the public URL it was imported from,
-// an artifact maintained in this repository, such as the diagnostic
-// registry, has no source. The loader in load.go verifies the digests
-// this file only declares the decoded shape.
+// topology schema, also records the public URL it was imported from. A
+// file of the OSIRIS JSON Lexicon records its status and the source
+// tree at one commit. An artifact maintained in this repository, such
+// as the document diagnostic registry, has no source. The
+// loader in load.go verifies the entries, this file only declares the
+// decoded shape.
 
 package bundle
 
@@ -21,17 +23,21 @@ type manifest struct {
 }
 
 // manifestEntry describes one embedded artifact. Source is nil for an
-// artifact maintained in this repository.
+// artifact maintained in this repository. Status is set only for a
+// Lexicon file and repeats the status of its sources, such as "draft".
 type manifestEntry struct {
 	Kind    string          `json:"kind"`
 	Version string          `json:"version"`
+	Status  string          `json:"status,omitempty"`
 	Path    string          `json:"path"`
 	SHA256  string          `json:"sha256"`
 	Source  *manifestSource `json:"source,omitempty"`
 }
 
 // manifestSource records the public location the artifact was
-// imported from. For a schema, URL must equal the schema's "$id".
+// imported from. For a schema, URL must equal the schema's "$id". For a
+// Lexicon file it is the Lexicon root at a full commit hash, such as
+// https://github.com/osirisjson/osiris/tree/<commit>/lexicon/v1.1.
 type manifestSource struct {
 	URL string `json:"url"`
 }

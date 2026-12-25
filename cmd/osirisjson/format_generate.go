@@ -2,7 +2,7 @@
 //
 // Text output starts with a header line naming the root, the outcome
 // and the number of files in each state, then a note naming the core
-// schema read from disk, then one line per file:
+// schema used, by path or published URL, then one line per file:
 //
 //	lexicon/v1.1: out of date, 1 changed, 5 unchanged
 //	  note: core schema lexicon/v1.1/../../schema/v1.1/osiris.schema.json (sha256 ...)

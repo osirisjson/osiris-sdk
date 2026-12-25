@@ -61,8 +61,13 @@ import (
 //
 // Version 0.2 added [Report.LevelsUnavailable], so that a strict report
 // without errors is complete and conforming instead of incomplete and
-// [ArtifactIdentity.Local].
-const ContractVersion = "0.2"
+// [ArtifactIdentity.Local]. Version 0.3 added [Report.Lexicon] and
+// [ArtifactIdentity.Status].
+const ContractVersion = "0.3"
+
+// lexiconVersion is the specification version of the Lexicon catalog
+// the engine reads.
+const lexiconVersion = "1.1"
 
 // EngineVersion is the SDK engine version recorded in every report
 // and printed by "osirisjson --version". Release builds of the
@@ -109,6 +114,7 @@ type Engine struct {
 	schemaID   ArtifactIdentity
 	registry   *registry.Registry
 	registryID ArtifactIdentity
+	lexiconID  *ArtifactIdentity // nil when no catalog is embedded
 }
 
 // New verifies the embedded artifacts, compiles the schema and checks
@@ -118,6 +124,11 @@ func New(cfg Config) (*Engine, error) {
 	if err != nil {
 		return nil, fmt.Errorf("validation: %w", err)
 	}
+	return build(b, cfg)
+}
+
+// build implements New with the artifacts of b.
+func build(b *bundle.Bundle, cfg Config) (*Engine, error) {
 	data, bid, err := b.Schema("1.0")
 	if err != nil {
 		return nil, fmt.Errorf("validation: %w", err)
@@ -152,18 +163,27 @@ func New(cfg Config) (*Engine, error) {
 	if err := checkCodes(reg, 2, level2Codes); err != nil {
 		return nil, err
 	}
-	return &Engine{
+	e := &Engine{
 		schema:     s,
 		schemaID:   id,
 		registry:   reg,
 		registryID: identity(rid),
-	}, nil
+	}
+	_, lid, err := b.Lexicon(lexiconVersion)
+	switch {
+	case err == nil:
+		lex := identity(lid)
+		e.lexiconID = &lex
+	case !errors.Is(err, bundle.ErrNotEmbedded):
+		return nil, fmt.Errorf("validation: %w", err)
+	}
+	return e, nil
 }
 
 // identity converts an embedded artifact identity.
 func identity(id bundle.ArtifactIdentity) ArtifactIdentity {
 	return ArtifactIdentity{Kind: id.Kind, Version: id.Version,
-		SHA256: id.SHA256, Source: id.Source}
+		Status: id.Status, SHA256: id.SHA256, Source: id.Source}
 }
 
 // Validate checks input, the exact bytes of one OSIRIS JSON document.
@@ -214,6 +234,10 @@ func (e *Engine) Validate(ctx context.Context, input []byte, opts Options) (Repo
 	}
 	if opts.Profile == ProfileStrict {
 		rep.LevelsUnavailable = []int{3}
+		if e.lexiconID != nil {
+			lex := *e.lexiconID // the caller may modify the report
+			rep.Lexicon = &lex
+		}
 	}
 	rep.Counts = countDiagnostics(diags)
 

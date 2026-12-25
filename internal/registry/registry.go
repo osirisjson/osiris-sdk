@@ -8,8 +8,9 @@
 // registered.
 //
 // The Lexicon authoring registry owns the T-* codes reported when
-// checking OSIRIS JSON Lexicon sources. It has the same format, except
-// that its entries have no validation stage.
+// checking OSIRIS JSON Lexicon sources. It is authored in the Lexicon
+// itself, as validate/authoring.json, and has the format used there: a
+// metadata object and entries keyed by code, without a stage.
 //
 // [Parse] and [ParseAuthoring] reject a registry with unknown fields,
 // duplicate or malformed codes, unknown severities or stages, or a
@@ -42,12 +43,14 @@ type Entry struct {
 // A Registry is a decoded diagnostic registry. It is immutable and
 // safe for concurrent use.
 type Registry struct {
+	// SpecVersion is the specification version as the registry writes
+	// it: "1.0" for documents, "1.1.0" for Lexicon authoring.
 	SpecVersion string
 	entries     map[string]Entry
 	order       []string
 }
 
-// file is the JSON shape of codes.json.
+// file is the JSON shape of the document registry, codes.json.
 type file struct {
 	SpecVersion string  `json:"specVersion"`
 	SpecURL     string  `json:"specUrl"`
@@ -69,25 +72,91 @@ var (
 // Parse decodes and checks a document registry of V-* codes, each with
 // a validation stage from 1 to 3.
 func Parse(data []byte) (*Registry, error) {
-	return parse(data, documentCodes)
+	var f file
+	if err := decodeStrict(data, &f); err != nil {
+		return nil, err
+	}
+	return build(f, documentCodes)
+}
+
+// authoringList decodes the codes object of authoring.json. It keeps
+// the order of the members and any repeated code, which a map would
+// lose, so the registry can reject the repetition.
+type authoringList []Entry
+
+// UnmarshalJSON implements [json.Unmarshaler].
+func (l *authoringList) UnmarshalJSON(data []byte) error {
+	dec := json.NewDecoder(bytes.NewReader(data))
+	dec.DisallowUnknownFields()
+	tok, err := dec.Token()
+	if err != nil {
+		return err
+	}
+	if tok != json.Delim('{') {
+		return fmt.Errorf("codes is not an object")
+	}
+	for dec.More() {
+		key, err := dec.Token()
+		if err != nil {
+			return err
+		}
+		code, _ := key.(string) // object keys are always strings
+		var e struct {
+			Origin          string   `json:"origin"`
+			DefaultSeverity string   `json:"default_severity"`
+			Title           string   `json:"title"`
+			Description     string   `json:"description"`
+			Tags            []string `json:"tags"`
+		}
+		if err := dec.Decode(&e); err != nil {
+			return fmt.Errorf("%s: %w", code, err)
+		}
+		*l = append(*l, Entry{Code: code, DefaultSeverity: e.DefaultSeverity,
+			Title: e.Title, Description: e.Description, Tags: e.Tags})
+	}
+	return nil
 }
 
 // ParseAuthoring decodes and checks a Lexicon authoring registry of
-// T-* codes. Its entries have no stage.
+// T-* codes. Its entries have no stage. The metadata object is checked
+// when the bundle is loaded, so members unknown here are accepted in it
+// and rejected everywhere else.
 func ParseAuthoring(data []byte) (*Registry, error) {
-	return parse(data, authoringCodes)
+	var raw struct {
+		Metadata   json.RawMessage `json:"metadata"`
+		Severities json.RawMessage `json:"severity_levels"`
+		Codes      authoringList   `json:"codes"`
+	}
+	if err := decodeStrict(data, &raw); err != nil {
+		return nil, err
+	}
+	var meta struct {
+		SpecVersion string `json:"specification_version"`
+	}
+	if raw.Metadata != nil {
+		if err := json.Unmarshal(raw.Metadata, &meta); err != nil {
+			return nil, fmt.Errorf("registry: decode metadata: %w", err)
+		}
+	}
+	return build(file{SpecVersion: meta.SpecVersion, Codes: raw.Codes},
+		authoringCodes)
 }
 
-// parse decodes a registry whose codes belong to fam.
-func parse(data []byte, fam family) (*Registry, error) {
-	var f file
+// decodeStrict decodes data into v and rejects unknown members.
+func decodeStrict(data []byte, v any) error {
 	dec := json.NewDecoder(bytes.NewReader(data))
 	dec.DisallowUnknownFields()
-	if err := dec.Decode(&f); err != nil {
-		return nil, fmt.Errorf("registry: decode: %w", err)
+	if err := dec.Decode(v); err != nil {
+		return fmt.Errorf("registry: decode: %w", err)
 	}
+	return nil
+}
+
+// build checks the entries of f, whose codes must belong to fam, and
+// returns their registry.
+func build(f file, fam family) (*Registry, error) {
 	if f.SpecVersion == "" || len(f.Codes) == 0 {
-		return nil, fmt.Errorf("registry: missing specVersion or codes")
+		return nil, fmt.Errorf("registry: missing specification version or codes")
 	}
 	r := &Registry{
 		SpecVersion: f.SpecVersion,

@@ -25,9 +25,11 @@
 // directory without modules. Selecting it could otherwise pass without
 // a single check. [lexicon.Sources] defines the files that are read.
 //
-// The OSIRIS JSON core schema the example resources are checked against
-// is read from schema/v1.1/osiris.schema.json two levels above the
-// root, as laid out in the OSIRIS JSON specification repository.
+// The example resources are checked against the OSIRIS JSON v1.1 core
+// schema embedded in the SDK. While the SDK embeds none, because the
+// schema is not published yet, it is read from
+// schema/v1.1/osiris.schema.json two levels above the root, as laid out
+// in the OSIRIS JSON specification repository.
 
 package main
 
@@ -83,8 +85,9 @@ as a module directly under resources/, is not checked and exits 2.
 The Lexicon root is the nearest directory at or above each path that
 holds resources/ and naming/ or log/. Every source under the root is
 checked; only findings in the given paths are reported. Example
-resources are checked against schema/v1.1/osiris.schema.json two
-levels above the root.
+resources are checked against the embedded OSIRIS JSON v1.1 core schema
+or, in a release that embeds none, schema/v1.1/osiris.schema.json two
+levels above the root. The output names the schema used.
 
 Flags:
   --mode documented|draft      naming checks: documented names, or the
@@ -115,8 +118,12 @@ const (
 // the check reports codes from.
 const lexiconRegistryVersion = "1.1"
 
-// coreSchemaPath is the location of the OSIRIS JSON core schema
-// relative to the Lexicon root.
+// coreSchemaVersion is the OSIRIS JSON core schema the example
+// resources are checked against.
+const coreSchemaVersion = "1.1"
+
+// coreSchemaPath is the location of that schema relative to the Lexicon
+// root, read when the SDK does not embed it.
 var coreSchemaPath = filepath.Join("..", "..", "schema", "v1.1", "osiris.schema.json")
 
 // Operational error kinds of the lexicon check, in addition to the
@@ -145,7 +152,7 @@ type lexiconResult struct {
 	mode     string
 	findings []lexicon.Finding
 	opErr    *opError
-	core     bundle.ArtifactIdentity // core schema read from disk
+	core     jsonArtifact // core schema, Local when read from disk
 	registry bundle.ArtifactIdentity
 	reg      *registry.Registry
 	sources  map[string][]byte // source bytes by root-relative path
@@ -342,14 +349,20 @@ func checkLexicon(ctx context.Context, cfg lexiconConfig) *lexiconResult {
 	return res
 }
 
-// newLexiconChecker builds the checker from the embedded Lexicon
-// authoring registry and the core schema beside root, and records both
-// identities in res.
+// newLexiconChecker builds the checker for root from the artifacts
+// embedded in the SDK.
 func newLexiconChecker(root string, res *lexiconResult) (*lexicon.Checker, *opError) {
 	b, err := bundle.LoadEmbedded()
 	if err != nil {
 		return nil, &opError{Kind: kindInternal, Message: err.Error()}
 	}
+	return newBundleChecker(b, root, res)
+}
+
+// newBundleChecker builds the checker from the Lexicon authoring
+// registry of b and the core schema for root, and records both
+// identities in res.
+func newBundleChecker(b *bundle.Bundle, root string, res *lexiconResult) (*lexicon.Checker, *opError) {
 	data, id, err := b.LexiconDiagnostics(lexiconRegistryVersion)
 	if err != nil {
 		return nil, &opError{Kind: kindInternal, Message: err.Error()}
@@ -360,9 +373,34 @@ func newLexiconChecker(root string, res *lexiconResult) (*lexicon.Checker, *opEr
 	}
 	res.registry, res.reg = id, reg
 
-	corePath := filepath.Join(root, coreSchemaPath)
-	coreDisplay := filepath.ToSlash(corePath)
-	core, err := os.ReadFile(corePath)
+	core, cid, opErr := loadCoreSchema(b, root)
+	if opErr != nil {
+		return nil, opErr
+	}
+	res.core = cid
+	c, err := lexicon.New(reg, core)
+	if err != nil {
+		return nil, &opError{Kind: kindCoreSchema, Message: cid.Source +
+			": " + strings.TrimPrefix(err.Error(), "lexicon: ")}
+	}
+	return c, nil
+}
+
+// loadCoreSchema returns the core schema of b or, when b holds none,
+// the one beside root.
+func loadCoreSchema(b *bundle.Bundle, root string) ([]byte, jsonArtifact, *opError) {
+	data, id, err := b.Schema(coreSchemaVersion)
+	if err == nil {
+		return data, jsonArtifact{Kind: id.Kind, Version: id.Version,
+			SHA256: id.SHA256, Source: id.Source}, nil
+	}
+	if !errors.Is(err, bundle.ErrNotEmbedded) {
+		return nil, jsonArtifact{}, &opError{Kind: kindInternal,
+			Message: err.Error()}
+	}
+	p := filepath.Join(root, coreSchemaPath)
+	display := filepath.ToSlash(p)
+	data, err = os.ReadFile(p)
 	if err != nil {
 		msg := readError(err).Message
 		if errors.Is(err, os.ErrNotExist) {
@@ -370,18 +408,12 @@ func newLexiconChecker(root string, res *lexiconResult) (*lexicon.Checker, *opEr
 				"schema/v1.1/osiris.schema.json two levels above the " +
 				"Lexicon root"
 		}
-		return nil, &opError{Kind: kindCoreSchema,
-			Message: coreDisplay + ": " + msg}
+		return nil, jsonArtifact{}, &opError{Kind: kindCoreSchema,
+			Message: display + ": " + msg}
 	}
-	sum := sha256.Sum256(core)
-	res.core = bundle.ArtifactIdentity{Kind: "schema", Version: "1.1",
-		SHA256: hex.EncodeToString(sum[:]), Source: coreDisplay}
-	c, err := lexicon.New(reg, core)
-	if err != nil {
-		return nil, &opError{Kind: kindCoreSchema, Message: coreDisplay +
-			": " + strings.TrimPrefix(err.Error(), "lexicon: ")}
-	}
-	return c, nil
+	sum := sha256.Sum256(data)
+	return data, jsonArtifact{Kind: "schema", Version: coreSchemaVersion,
+		SHA256: hex.EncodeToString(sum[:]), Source: display, Local: true}, nil
 }
 
 // checkError maps a check error, which means no result, to an

@@ -19,8 +19,9 @@ as a module directly under resources/, is not checked and exits 2.
 The Lexicon root is the nearest directory at or above each path that
 holds resources/ and naming/ or log/. Every source under the root is
 checked; only findings in the given paths are reported. Example
-resources are checked against schema/v1.1/osiris.schema.json two
-levels above the root.
+resources are checked against the embedded OSIRIS JSON v1.1 core schema
+or, in a release that embeds none, schema/v1.1/osiris.schema.json two
+levels above the root. The output names the schema used.
 
 Flags:
   --mode documented|draft      naming checks: documented names, or the

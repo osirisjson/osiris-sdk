@@ -284,7 +284,7 @@ order.
     }
   },
   "report": {
-    "contractVersion": "0.2",
+    "contractVersion": "0.3",
     "engineVersion": "0.2.0",
     "inputSha256": "<sha256 of the input bytes>",
     "declaredVersion": "1.0.0",
@@ -316,7 +316,7 @@ order.
 | `truncated` | Some findings are not listed. |
 | `diagnostics` | Present when validation ran, possibly empty. |
 | `codes` | Description and specification reference of each code present. |
-| `report` | Contract and engine versions, input digest, declared `version`, and the schema and registry identities. A local schema adds `"local": true` and its `source` is the path given. |
+| `report` | Contract and engine versions, input digest, declared `version`, and the schema and registry identities. A local schema adds `"local": true` and its `source` is the path given. With `--profile strict`, `lexicon` names the embedded OSIRIS JSON Lexicon catalog and its `status`. |
 | `operationalError` | Present only for `operational_error`. |
 
 | `status` | `valid` | Exit status |

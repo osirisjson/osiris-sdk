@@ -80,6 +80,31 @@ its source URL and digest in the bundle manifest. Never edit it by hand:
 a schema change starts in the specification repository and is imported
 here once it is published.
 
+### Embedded Lexicon files
+
+The files in `internal/bundle/assets/lexicon/v1.1/` come from the
+OSIRIS JSON Lexicon in the
+[specification repository](https://github.com/osirisjson/osiris):
+
+- `validate/authoring.json`, the authoritative list of `T-*` codes, is a
+  source file of the Lexicon;
+- `registry.json`, the catalog, and `osiris.log.schema.json`, the log
+  record schema, are generated from its sources.
+
+Never edit them here. A new `T-*` code is added to the Lexicon first and
+imported with the check that reports it. To import or refresh the files:
+
+1. Check out the specification repository at a pushed commit, without
+   local changes, and run `osirisjson lexicon generate` on its Lexicon
+   root.
+2. Copy the three files unchanged to the same paths below
+   `internal/bundle/assets/lexicon/v1.1/`.
+3. Update their `lexicon-diagnostics`, `lexicon` and `log-schema`
+   entries in the bundle manifest, all with version `1.1`, the `status`
+   of the sources, the digest and the same source URL,
+   `https://github.com/osirisjson/osiris/tree/<commit>/lexicon/v1.1`,
+   with the full commit hash.
+
 ### Behavior changes
 
 Any change to a verdict, a code, a JSON Pointer, the order of

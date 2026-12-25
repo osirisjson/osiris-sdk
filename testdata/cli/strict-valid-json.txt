@@ -22,7 +22,7 @@ exit 0
   "truncated": false,
   "diagnostics": [],
   "report": {
-    "contractVersion": "0.2",
+    "contractVersion": "0.3",
     "engineVersion": "0.0.0-test",
     "inputSha256": "3ef7b08ba4032405d9344ef7d60d4eaea4af8f52cba3d05e8f0aebca04092c52",
     "declaredVersion": "1.0.0",
@@ -36,6 +36,13 @@ exit 0
       "kind": "diagnostics",
       "version": "1.0",
       "sha256": "995c2b86ee9ba885b961c38ace21f7247c2c771a446858168f519048666a4d8d"
+    },
+    "lexicon": {
+      "kind": "lexicon",
+      "version": "1.1",
+      "status": "draft",
+      "sha256": "03daaf8982769e91e20138456d91b55d5ad230f34110d244f6bb5f973ce9db42",
+      "source": "https://github.com/osirisjson/osiris/tree/64e5f50211f95a08aa8ce1b073134c80b6dd9c23/lexicon/v1.1"
     }
   }
 }

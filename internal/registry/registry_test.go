@@ -78,7 +78,8 @@ func TestParseEmbeddedAuthoring(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ParseAuthoring: %v", err)
 	}
-	if r.SpecVersion != "1.1" || len(r.Codes()) == 0 {
+	if r.SpecVersion != "1.1.0" || len(r.Codes()) != 37 ||
+		r.Codes()[0] != "T-SRC-001" || r.Codes()[36] != "T-LOG-004" {
 		t.Fatalf("spec %q, %d codes", r.SpecVersion, len(r.Codes()))
 	}
 	if _, err := Parse(data); err == nil {
@@ -87,9 +88,10 @@ func TestParseEmbeddedAuthoring(t *testing.T) {
 }
 
 func authoring(fields string) string {
-	return `{"specVersion":"1.1","codes":[{"code":"T-SRC-001",` +
-		`"defaultSeverity":"error","title":"t","description":"d",` +
-		`"tags":[]` + fields + `}]}`
+	return `{"metadata":{"specification_version":"1.1.0","x":1},` +
+		`"severity_levels":{},"codes":{"T-SRC-001":{"origin":"specification",` +
+		`"default_severity":"error","title":"t","description":"d",` +
+		`"tags":[]` + fields + `}}}`
 }
 
 func TestParseAuthoring(t *testing.T) {
@@ -101,7 +103,15 @@ func TestParseAuthoring(t *testing.T) {
 		t.Fatalf("T-SRC-001: %+v %v", e, ok)
 	}
 	tests := []struct{ name, data, want string }{
-		{"stage", authoring(`,"stage":1`), "stage"},
+		{"stage", authoring(`,"stage":1`), "unknown field"},
+		{"duplicate", authoring(`},"T-SRC-001":{"default_severity":"error","title":"t"`),
+			"duplicate code"},
+		{"codes array", `{"metadata":{"specification_version":"1.1.0"},"codes":[]}`,
+			"not an object"},
+		{"no metadata", strings.Replace(authoring(""), `"specification_version":"1.1.0",`, "", 1),
+			"missing specification version"},
+		{"unknown member", strings.Replace(authoring(""), `"severity_levels"`, `"levels"`, 1),
+			"unknown field"},
 		{"V code", strings.Replace(authoring(""), "T-SRC-001", "V-DOC-001", 1), "malformed"},
 	}
 	for _, tt := range tests {

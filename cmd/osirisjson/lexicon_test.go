@@ -11,12 +11,17 @@ package main
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"testing/fstest"
 
+	"go.osirisjson.org/sdk/internal/bundle"
 	"go.osirisjson.org/sdk/internal/lexicon"
 )
 
@@ -140,6 +145,56 @@ func TestLexiconMissingCoreSchema(t *testing.T) {
 			!strings.Contains(stdout+stderr, "core schema not found") {
 			t.Errorf("%s: exit %d stdout %q stderr %q", format, code, stdout, stderr)
 		}
+	}
+}
+
+// TestLexiconEmbeddedCoreSchema checks that a core schema held by the
+// bundle is used, and named by its published URL, even without one
+// beside the Lexicon root.
+func TestLexiconEmbeddedCoreSchema(t *testing.T) {
+	const (
+		url  = "https://example.org/schema/v1.1/osiris.schema.json"
+		tree = "https://example.org/r/tree/0123456789abcdef0123456789abcdef01234567/lexicon/v1.1"
+	)
+	data, err := os.ReadFile("testdata/lexicon/valid/schema/v1.1/osiris.schema.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The published schema carries its URL as "$id".
+	core := strings.Replace(string(data), "{", `{"$id":"`+url+`",`, 1)
+	diag, err := os.ReadFile("internal/bundle/assets/lexicon/v1.1/validate/authoring.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	digest := func(b []byte) string {
+		sum := sha256.Sum256(b)
+		return hex.EncodeToString(sum[:])
+	}
+	b, err := bundle.Load(fstest.MapFS{
+		"core.json":      {Data: []byte(core)},
+		"authoring.json": {Data: diag},
+		"manifest.json": {Data: []byte(fmt.Sprintf(`{"manifestVersion":1,"artifacts":[`+
+			`{"kind":"schema","version":"1.1","path":"core.json","sha256":%q,"source":{"url":%q}},`+
+			`{"kind":"lexicon-diagnostics","version":"1.1","status":"draft","path":"authoring.json",`+
+			`"sha256":%q,"source":{"url":%q}}]}`,
+			digest([]byte(core)), url, digest(diag), tree))},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	res := &lexiconResult{sources: make(map[string][]byte)}
+	c, opErr := newBundleChecker(b, t.TempDir(), res)
+	if opErr != nil {
+		t.Fatal(opErr.Message)
+	}
+	want := jsonArtifact{Kind: "schema", Version: "1.1",
+		SHA256: digest([]byte(core)), Source: url}
+	if res.core != want {
+		t.Errorf("core schema %+v, want %+v", res.core, want)
+	}
+	findings, err := c.Check(context.Background(), os.DirFS(taxValid), lexicon.Options{})
+	if err != nil || len(findings) != 0 {
+		t.Errorf("findings %v, error %v", findings, err)
 	}
 }
 

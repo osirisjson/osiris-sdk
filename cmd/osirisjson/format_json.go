@@ -74,17 +74,19 @@ type jsonCode struct {
 
 // jsonReport records what produced the verdict.
 type jsonReport struct {
-	ContractVersion string       `json:"contractVersion"`
-	EngineVersion   string       `json:"engineVersion"`
-	InputSHA256     string       `json:"inputSha256"`
-	DeclaredVersion string       `json:"declaredVersion"`
-	Schema          jsonArtifact `json:"schema"`
-	Registry        jsonArtifact `json:"registry"`
+	ContractVersion string        `json:"contractVersion"`
+	EngineVersion   string        `json:"engineVersion"`
+	InputSHA256     string        `json:"inputSha256"`
+	DeclaredVersion string        `json:"declaredVersion"`
+	Schema          jsonArtifact  `json:"schema"`
+	Registry        jsonArtifact  `json:"registry"`
+	Lexicon         *jsonArtifact `json:"lexicon,omitempty"`
 }
 
 type jsonArtifact struct {
 	Kind    string `json:"kind"`
 	Version string `json:"version"`
+	Status  string `json:"status,omitempty"`
 	SHA256  string `json:"sha256"`
 	Source  string `json:"source,omitempty"`
 	Local   bool   `json:"local,omitempty"`
@@ -132,6 +134,7 @@ func buildEnvelope(eng *validation.Engine, profile validation.Profile, r result)
 		DeclaredVersion: rep.DeclaredVersion,
 		Schema:          jsonArtifact(rep.Schema),
 		Registry:        jsonArtifact(rep.Registry),
+		Lexicon:         (*jsonArtifact)(rep.Lexicon),
 	}
 	diags := make([]jsonDiagnostic, 0, len(rep.Diagnostics))
 	for _, d := range rep.Diagnostics {
