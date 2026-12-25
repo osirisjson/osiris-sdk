@@ -24,8 +24,9 @@
 // reference of every code shown, once per code. When several inputs
 // are validated a summary line closes the output.
 //
-// With color, the outcome word of each header and the severity of each
-// diagnostic are colored with ANSI escape sequences. Without color the
+// With color, the outcome of each header is a badge, capital letters on
+// a colored background, and the severity of each diagnostic is bold
+// colored text, both through ANSI escape sequences. Without color the
 // output is plain ASCII apart from document content.
 //
 // Results are written to standard output. An input that could not be
@@ -48,24 +49,42 @@ import (
 
 // textFormat holds the text output options.
 type textFormat struct {
-	color   bool // wrap outcome and severity words in ANSI colors
+	color   bool // show outcome badges and colored severities
 	verbose bool // show the location and an excerpt of each diagnostic
 }
 
-// ANSI select graphic rendition codes.
+// ANSI select graphic rendition codes for severity words.
 const (
-	sgrRed    = "31"
-	sgrGreen  = "32"
-	sgrYellow = "33"
-	sgrCyan   = "36"
+	sgrRed    = "1;31"
+	sgrYellow = "1;33"
+	sgrCyan   = "1;36"
 )
 
-// paint wraps s in the color sgr when color is enabled.
+// ANSI select graphic rendition codes for outcome badges. Each sets the
+// text color too, because the default text color of a terminal may be
+// unreadable on the background. Black text is not bold: some terminals
+// show bold black as gray.
+const (
+	badgeRed    = "97;41"
+	badgeGreen  = "30;42"
+	badgeYellow = "30;43"
+)
+
+// paint wraps s in the rendition sgr when color is enabled.
 func (f textFormat) paint(sgr, s string) string {
 	if !f.color {
 		return s
 	}
-	return "\x1b[" + sgr + "m" + s + "\x1b[39m"
+	return "\x1b[" + sgr + "m" + s + "\x1b[0m"
+}
+
+// badge shows an outcome in capital letters on the background sgr when
+// color is enabled, and returns it unchanged otherwise.
+func (f textFormat) badge(sgr, outcome string) string {
+	if !f.color {
+		return outcome
+	}
+	return f.paint(sgr, " "+strings.ToUpper(outcome)+" ")
 }
 
 func (f textFormat) severity(s validation.Severity) string {
@@ -115,15 +134,15 @@ func writeText(stdout, stderr io.Writer, eng *validation.Engine, f textFormat, r
 func (f textFormat) writeHeader(b *strings.Builder, name, status string, rep *validation.Report) {
 	switch status {
 	case statusInvalid:
-		fmt.Fprintf(b, "%s: %s%s\n", name, f.paint(sgrRed, "invalid"),
+		fmt.Fprintf(b, "%s: %s%s\n", name, f.badge(badgeRed, "invalid"),
 			countSuffix(rep.Counts))
 	case statusIncomplete:
 		fmt.Fprintf(b, "%s: %s, profile %s needs a validation "+
 			"level this release does not provide%s\n",
-			name, f.paint(sgrYellow, "no verdict"), rep.Profile,
+			name, f.badge(badgeYellow, "no verdict"), rep.Profile,
 			countSuffix(rep.Counts))
 	default:
-		fmt.Fprintf(b, "%s: %s%s\n", name, f.paint(sgrGreen, "valid"),
+		fmt.Fprintf(b, "%s: %s%s\n", name, f.badge(badgeGreen, "valid"),
 			countSuffix(rep.Counts))
 	}
 	if s := rep.Schema; s.Local {

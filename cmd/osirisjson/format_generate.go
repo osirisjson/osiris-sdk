@@ -45,7 +45,7 @@ func writeGenerateText(stdout, stderr io.Writer, f textFormat, res *generateResu
 	var b strings.Builder
 	fmt.Fprintf(&b, "%s: ", res.root)
 	if res.files == nil {
-		b.WriteString(f.paint(sgrRed, "not generated"))
+		b.WriteString(f.badge(badgeRed, "not generated"))
 		b.WriteString(findingSuffix(res.lexiconResult) + "\n")
 		writeCoreNote(&b, res.lexiconResult)
 		writeLexiconFindings(&b, f, res.lexiconResult)
@@ -54,11 +54,11 @@ func writeGenerateText(stdout, stderr io.Writer, f textFormat, res *generateResu
 	}
 	switch {
 	case res.status() == statusSuccess && res.count(stateWritten) > 0:
-		b.WriteString(f.paint(sgrGreen, "generated"))
+		b.WriteString(f.badge(badgeGreen, "generated"))
 	case res.status() == statusSuccess:
-		b.WriteString(f.paint(sgrGreen, "up to date"))
+		b.WriteString(f.badge(badgeGreen, "up to date"))
 	default:
-		b.WriteString(f.paint(sgrRed, "out of date"))
+		b.WriteString(f.badge(badgeRed, "out of date"))
 	}
 	for _, s := range []string{stateWritten, stateMissing, stateChanged,
 		stateUnexpected, stateUnchanged} {

@@ -121,9 +121,9 @@ func writeLexiconText(stdout, stderr io.Writer, f textFormat, res *lexiconResult
 	var b strings.Builder
 	fmt.Fprintf(&b, "%s: ", strings.Join(res.paths, ", "))
 	if res.status() == statusInvalid {
-		b.WriteString(f.paint(sgrRed, "failed"))
+		b.WriteString(f.badge(badgeRed, "failed"))
 	} else {
-		b.WriteString(f.paint(sgrGreen, "passed"))
+		b.WriteString(f.badge(badgeGreen, "passed"))
 	}
 	fmt.Fprintf(&b, "%s (mode %s)\n", findingSuffix(res), res.mode)
 	writeCoreNote(&b, res)
