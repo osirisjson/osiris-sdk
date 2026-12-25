@@ -55,7 +55,7 @@ func TestLexiconExpectedOutput(t *testing.T) {
 		{"lexicon-two-roots", []string{"lexicon", "check", taxValid, taxInvalid}},
 		{"lexicon-bad-mode", []string{"lexicon", "check", "--mode", "strict", taxValid}},
 		{"lexicon-stdin", []string{"lexicon", "check", "-"}},
-		{"lexicon-unknown-command", []string{"lexicon", "generate"}},
+		{"lexicon-unknown-command", []string{"lexicon", "publish"}},
 		{"lexicon-no-command", []string{"lexicon"}},
 		{"lexicon-help", []string{"lexicon", "--help"}},
 		{"lexicon-check-help", []string{"lexicon", "check", "--help"}},

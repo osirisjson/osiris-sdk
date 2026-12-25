@@ -1,1 +1,213 @@
-not json
+{
+  "metadata": {
+    "contract": "osirisjson-resource-lexicon",
+    "version": "1.1.0-test.1",
+    "status": "draft",
+    "specification_version": "1.1.0",
+    "introduced": "2026-12-13",
+    "schema_file": "osiris.lexicon.schema.json",
+    "schema_dialect": "https://json-schema.org/draft/2020-12/schema",
+    "description": "Combined registry of the OSIRIS JSON Lexicon type definitions. Generated from the Lexicon sources; do not edit.",
+    "generated_by": "osirisjson lexicon generate"
+  },
+  "types": [
+    {
+      "kind": "resource",
+      "type": "network.router",
+      "category": "network",
+      "module": "devices",
+      "source": {
+        "file": "resources/network/devices.json",
+        "pointer": "/resources/0"
+      },
+      "approval_status": "draft",
+      "title": "Router",
+      "definition": "Router used in tests.",
+      "domains": [
+        "it",
+        "ot"
+      ],
+      "use_when": [
+        "Testing."
+      ],
+      "do_not_use": [
+        "Production."
+      ],
+      "related_types": [],
+      "properties_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "additionalProperties": true,
+        "properties": {
+          "manufacturer": {
+            "type": "string",
+            "examples": [
+              "Example Networks"
+            ]
+          },
+          "model": {
+            "type": "string",
+            "examples": [
+              "TEST-RTR"
+            ]
+          },
+          "serial_number": {
+            "type": "string",
+            "examples": [
+              "TST0000001"
+            ]
+          },
+          "ip_address": {
+            "type": "string",
+            "format": "ipv4",
+            "examples": [
+              "192.0.2.1"
+            ]
+          },
+          "routing_protocol": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "examples": [
+              [
+                "bgp",
+                "ospf"
+              ]
+            ]
+          }
+        }
+      },
+      "osiris_example_resource": {
+        "id": "example::ROUTER",
+        "type": "network.router",
+        "name": "TEST-ROUTER",
+        "provider": {
+          "name": "custom",
+          "native_id": "TEST-01"
+        },
+        "properties": {
+          "manufacturer": "Example Networks",
+          "model": "TEST-RTR",
+          "serial_number": "TST0000001",
+          "ip_address": "192.0.2.1",
+          "routing_protocol": [
+            "bgp"
+          ]
+        }
+      }
+    },
+    {
+      "kind": "resource",
+      "type": "network.router.port",
+      "category": "network",
+      "module": "interfaces",
+      "source": {
+        "file": "resources/network/interfaces.json",
+        "pointer": "/resources/0"
+      },
+      "approval_status": "draft",
+      "title": "Router Port",
+      "definition": "Router Port used in tests.",
+      "domains": [
+        "it",
+        "ot"
+      ],
+      "use_when": [
+        "Testing."
+      ],
+      "do_not_use": [
+        "Production."
+      ],
+      "related_types": [
+        "network.router"
+      ],
+      "properties_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "additionalProperties": true,
+        "properties": {
+          "ip_address": {
+            "type": "string",
+            "format": "ipv4",
+            "examples": [
+              "198.51.100.1"
+            ]
+          },
+          "speed_mbps": {
+            "type": "integer",
+            "minimum": 0,
+            "x_osiris_unit": "Mbps",
+            "examples": [
+              1000
+            ]
+          }
+        }
+      },
+      "osiris_example_resource": {
+        "id": "example::ROUTER-PORT",
+        "type": "network.router.port",
+        "name": "TEST-ROUTER-PORT",
+        "provider": {
+          "name": "custom",
+          "native_id": "TEST-01"
+        },
+        "properties": {
+          "ip_address": "198.51.100.1",
+          "speed_mbps": 1000
+        }
+      }
+    },
+    {
+      "kind": "resource",
+      "type": "network.switch",
+      "category": "network",
+      "module": "devices",
+      "source": {
+        "file": "resources/network/devices.json",
+        "pointer": "/resources/1"
+      },
+      "approval_status": "draft",
+      "title": "Switch",
+      "definition": "Switch used in tests.",
+      "domains": [
+        "it",
+        "ot"
+      ],
+      "use_when": [
+        "Testing."
+      ],
+      "do_not_use": [
+        "Production."
+      ],
+      "related_types": [
+        "network.router"
+      ],
+      "properties_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "additionalProperties": true,
+        "properties": {
+          "serial_number": {
+            "type": "string",
+            "examples": [
+              "TST0000002"
+            ]
+          }
+        }
+      },
+      "osiris_example_resource": {
+        "id": "example::SWITCH",
+        "type": "network.switch",
+        "name": "TEST-SWITCH",
+        "provider": {
+          "name": "custom",
+          "native_id": "TEST-01"
+        },
+        "properties": {
+          "serial_number": "TST0000002"
+        }
+      }
+    }
+  ]
+}

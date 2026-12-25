@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "OSIRIS JSON Lexicon Property Index",
+  "description": "Structure of properties.json, the index of the OSIRIS JSON Lexicon property definitions and declarations. It does not validate the properties of an OSIRIS JSON resource.",
+  "$comment": "Written by osirisjson lexicon generate; do not edit.",
+  "type": "object",
+  "required": ["metadata", "properties"],
+  "properties": {
+    "metadata": { "$ref": "#/$defs/metadata" },
+    "properties": {
+      "description": "Index entries by property name.",
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/property" }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "text": { "type": "string", "minLength": 1 },
+    "metadata": {
+      "type": "object",
+      "required": ["contract", "version", "status", "specification_version", "introduced", "schema_file", "schema_dialect", "description", "generated_by"],
+      "properties": {
+        "contract": { "$ref": "#/$defs/text", "description": "Identity of the resource lexicon contract the source modules share." },
+        "version": { "$ref": "#/$defs/text", "description": "Version of that contract." },
+        "status": { "$ref": "#/$defs/text", "description": "Publication status of that contract." },
+        "specification_version": { "$ref": "#/$defs/text", "description": "Target OSIRIS JSON specification version." },
+        "introduced": { "$ref": "#/$defs/text", "description": "Date the contract was introduced." },
+        "schema_file": { "const": "osiris.properties.schema.json" },
+        "schema_dialect": { "const": "https://json-schema.org/draft/2020-12/schema" },
+        "description": { "$ref": "#/$defs/text" },
+        "generated_by": { "const": "osirisjson lexicon generate" }
+      },
+      "additionalProperties": false
+    },
+    "source": {
+      "description": "Location in the Lexicon sources.",
+      "type": "object",
+      "required": ["file", "pointer"],
+      "properties": {
+        "file": { "$ref": "#/$defs/text", "description": "Path relative to the Lexicon root." },
+        "pointer": { "type": "string", "description": "RFC 6901 JSON Pointer in that file." }
+      },
+      "additionalProperties": false
+    },
+    "jsonTypes": {
+      "description": "JSON types the value may have. Absent when any type is allowed.",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "enum": ["array", "boolean", "integer", "null", "number", "object", "string"] }
+    },
+    "unit": { "$ref": "#/$defs/text", "description": "Measurement unit. Absent when none is recorded." },
+    "property": {
+      "type": "object",
+      "required": ["definitions", "declarations"],
+      "properties": {
+        "definitions": {
+          "description": "Naming definitions of the property.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/definition" }
+        },
+        "declarations": {
+          "description": "Property profiles that declare the property at any depth, sorted by resource type and path.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/declaration" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "definition": {
+      "type": "object",
+      "required": ["scope", "status", "source"],
+      "properties": {
+        "scope": { "$ref": "#/$defs/text", "description": "shared, or the resource category the definition applies to." },
+        "status": { "enum": ["documented", "proposed"] },
+        "json_types": { "$ref": "#/$defs/jsonTypes" },
+        "x_osiris_unit": { "$ref": "#/$defs/unit" },
+        "source": { "$ref": "#/$defs/source" }
+      },
+      "additionalProperties": false
+    },
+    "declaration": {
+      "type": "object",
+      "required": ["resource_type", "path", "source"],
+      "properties": {
+        "resource_type": { "$ref": "#/$defs/text" },
+        "path": { "$ref": "#/$defs/text", "description": "Position in the properties object: [] stands for the items of an array and * for any member of an object, as in routes[].next_hop." },
+        "json_types": { "$ref": "#/$defs/jsonTypes" },
+        "x_osiris_unit": { "$ref": "#/$defs/unit" },
+        "source": { "$ref": "#/$defs/source" }
+      },
+      "additionalProperties": false
+    }
+  }
+}

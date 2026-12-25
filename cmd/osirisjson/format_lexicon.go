@@ -119,39 +119,54 @@ func writeLexiconText(stdout, stderr io.Writer, f textFormat, res *lexiconResult
 	}
 	var b strings.Builder
 	fmt.Fprintf(&b, "%s: ", strings.Join(res.paths, ", "))
-	c := res.counts()
-	suffix := countSuffix(validation.Counts{Errors: c.Error,
-		Warnings: c.Warning, Infos: c.Info})
 	if res.status() == statusInvalid {
 		b.WriteString(f.paint(sgrRed, "failed"))
 	} else {
 		b.WriteString(f.paint(sgrGreen, "passed"))
 	}
-	fmt.Fprintf(&b, "%s (mode %s)\n", suffix, res.mode)
-	fmt.Fprintf(&b, "  note: core schema %s (sha256 %s)\n",
-		res.core.Source, res.core.SHA256)
+	fmt.Fprintf(&b, "%s (mode %s)\n", findingSuffix(res), res.mode)
+	writeCoreNote(&b, res)
+	writeLexiconFindings(&b, f, res)
+	_, err := io.WriteString(stdout, b.String())
+	return err
+}
 
+// findingSuffix returns the finding counts for a header line, such as
+// ", 1 error", or "" without findings.
+func findingSuffix(res *lexiconResult) string {
+	c := res.counts()
+	return countSuffix(validation.Counts{Errors: c.Error,
+		Warnings: c.Warning, Infos: c.Info})
+}
+
+// writeCoreNote writes the note naming the core schema.
+func writeCoreNote(b *strings.Builder, res *lexiconResult) {
+	fmt.Fprintf(b, "  note: core schema %s (sha256 %s)\n",
+		res.core.Source, res.core.SHA256)
+}
+
+// writeLexiconFindings writes the findings of res and the "Rules"
+// section.
+func writeLexiconFindings(b *strings.Builder, f textFormat, res *lexiconResult) {
 	seen := make(map[string]bool)
 	for _, fd := range res.findings {
 		seen[fd.Code] = true
 		e := res.lookup(fd.Code)
 		name := res.display(fd.File)
-		fmt.Fprintf(&b, "  %s %s %s\n",
+		fmt.Fprintf(b, "  %s %s %s\n",
 			f.severity(validation.Severity(fd.Severity)), fd.Code, e.Title)
-		fmt.Fprintf(&b, "    %s#%s: %s\n", name, fd.Pointer, fd.Message)
+		fmt.Fprintf(b, "    %s#%s: %s\n", name, fd.Pointer, fd.Message)
 		if fd.Schema != "" {
-			fmt.Fprintf(&b, "    schema: %s#%s\n",
+			fmt.Fprintf(b, "    schema: %s#%s\n",
 				res.schemaDisplay(fd.Schema), fd.SchemaLocation)
 		}
 		if f.verbose {
 			if data := res.source(fd.File); data != nil {
-				writeExcerpt(&b, name, data, fd.Pointer)
+				writeExcerpt(b, name, data, fd.Pointer)
 			}
 		}
 	}
-	writeLexiconRules(&b, res, seen)
-	_, err := io.WriteString(stdout, b.String())
-	return err
+	writeLexiconRules(b, res, seen)
 }
 
 // writeLexiconRules writes the "Rules" section: the description of

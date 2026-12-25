@@ -2,12 +2,13 @@ exit 0
 -- stdout --
 Usage: osirisjson <command> [flags] [argument ...]
 
-Validate OSIRIS JSON documents and check OSIRIS JSON Lexicon sources,
-offline.
+Validate OSIRIS JSON documents, and check OSIRIS JSON Lexicon sources
+and generate the files derived from them, offline.
 
 Commands:
   validate          validate OSIRIS JSON documents
-  lexicon check    check OSIRIS JSON Lexicon sources
+  lexicon check     check OSIRIS JSON Lexicon sources
+  lexicon generate  generate the files at the Lexicon root
 
 Run "osirisjson <command> --help" for the flags of a command.
 

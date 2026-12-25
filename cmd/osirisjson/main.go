@@ -1,5 +1,5 @@
-// osirisjson validates OSIRIS JSON documents and checks OSIRIS JSON
-// Lexicon sources.
+// osirisjson validates OSIRIS JSON documents, checks OSIRIS JSON
+// Lexicon sources and generates the files derived from them.
 //
 // The validate command reads documents from files, directories or
 // standard input, checks each one with the OSIRIS JSON validation
@@ -11,6 +11,7 @@
 //
 //	osirisjson validate [flags] [input ...]
 //	osirisjson lexicon check [flags] [path ...]
+//	osirisjson lexicon generate [flags] [root]
 //	osirisjson --version | -v
 //	osirisjson --help | -h
 //
@@ -93,6 +94,27 @@
 // Its exit status is 0 when no error finding is reported, 1 when at
 // least one is, and 2 when the sources could not be checked or the
 // command line is invalid.
+//
+// The lexicon generate command writes the files at the root of a
+// Lexicon tree that are derived from its sources: registry.json,
+// resources.json, properties.json and the schemas
+// osiris.lexicon.schema.json, osiris.properties.schema.json and
+// osiris.log.schema.json. It checks the sources first, in documented
+// mode, and generates nothing when the check has an error finding. The
+// same sources always give the same bytes. Only files that are missing
+// or differ are written; another JSON file at the root is reported as
+// unexpected and kept.
+//
+// Its flags are --format, --color and --verbose, as for lexicon check
+// except that --format defaults to json, and:
+//
+//	--check
+//		Write nothing and report the files that are missing, changed
+//		or unexpected, to detect drift in CI.
+//
+// Its exit status is 0 when the files are up to date, 1 for error
+// findings, drift or an unexpected file, and 2 when the files could not
+// be generated or the command line is invalid.
 package main
 
 import (
@@ -135,12 +157,13 @@ type env struct {
 
 const usage = `Usage: osirisjson <command> [flags] [argument ...]
 
-Validate OSIRIS JSON documents and check OSIRIS JSON Lexicon sources,
-offline.
+Validate OSIRIS JSON documents, and check OSIRIS JSON Lexicon sources
+and generate the files derived from them, offline.
 
 Commands:
   validate          validate OSIRIS JSON documents
-  lexicon check    check OSIRIS JSON Lexicon sources
+  lexicon check     check OSIRIS JSON Lexicon sources
+  lexicon generate  generate the files at the Lexicon root
 
 Run "osirisjson <command> --help" for the flags of a command.
 

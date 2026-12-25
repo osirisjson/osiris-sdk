@@ -1,0 +1,245 @@
+{
+  "metadata": {
+    "contract": "osirisjson-resource-lexicon",
+    "version": "1.1.0-test.1",
+    "status": "draft",
+    "specification_version": "1.1.0",
+    "introduced": "2026-12-13",
+    "schema_file": "osiris.properties.schema.json",
+    "schema_dialect": "https://json-schema.org/draft/2020-12/schema",
+    "description": "Index of the OSIRIS JSON Lexicon property definitions and declarations. Generated from the Lexicon sources; do not edit.",
+    "generated_by": "osirisjson lexicon generate"
+  },
+  "properties": {
+    "ip_address": {
+      "definitions": [
+        {
+          "scope": "network",
+          "status": "documented",
+          "json_types": [
+            "string"
+          ],
+          "source": {
+            "file": "naming/resources.properties.network.json",
+            "pointer": "/properties/ip_address"
+          }
+        },
+        {
+          "scope": "network",
+          "status": "proposed",
+          "json_types": [
+            "array",
+            "string"
+          ],
+          "source": {
+            "file": "naming/resources.properties.network.json",
+            "pointer": "/$defs/proposals/properties/ip_address"
+          }
+        }
+      ],
+      "declarations": [
+        {
+          "resource_type": "network.router",
+          "path": "ip_address",
+          "json_types": [
+            "string"
+          ],
+          "source": {
+            "file": "resources/network/devices.json",
+            "pointer": "/resources/0/properties_schema/properties/ip_address"
+          }
+        },
+        {
+          "resource_type": "network.router.port",
+          "path": "ip_address",
+          "json_types": [
+            "string"
+          ],
+          "source": {
+            "file": "resources/network/interfaces.json",
+            "pointer": "/resources/0/properties_schema/properties/ip_address"
+          }
+        }
+      ]
+    },
+    "manufacturer": {
+      "definitions": [
+        {
+          "scope": "shared",
+          "status": "documented",
+          "json_types": [
+            "string"
+          ],
+          "source": {
+            "file": "naming/properties.json",
+            "pointer": "/properties/manufacturer"
+          }
+        }
+      ],
+      "declarations": [
+        {
+          "resource_type": "network.router",
+          "path": "manufacturer",
+          "json_types": [
+            "string"
+          ],
+          "source": {
+            "file": "resources/network/devices.json",
+            "pointer": "/resources/0/properties_schema/properties/manufacturer"
+          }
+        }
+      ]
+    },
+    "model": {
+      "definitions": [
+        {
+          "scope": "shared",
+          "status": "documented",
+          "source": {
+            "file": "naming/properties.json",
+            "pointer": "/properties/model"
+          }
+        }
+      ],
+      "declarations": [
+        {
+          "resource_type": "network.router",
+          "path": "model",
+          "json_types": [
+            "string"
+          ],
+          "source": {
+            "file": "resources/network/devices.json",
+            "pointer": "/resources/0/properties_schema/properties/model"
+          }
+        }
+      ]
+    },
+    "primary_ip_address": {
+      "definitions": [
+        {
+          "scope": "network",
+          "status": "proposed",
+          "json_types": [
+            "string"
+          ],
+          "source": {
+            "file": "naming/resources.properties.network.json",
+            "pointer": "/$defs/proposals/properties/primary_ip_address"
+          }
+        }
+      ],
+      "declarations": []
+    },
+    "routing_protocol": {
+      "definitions": [
+        {
+          "scope": "network",
+          "status": "documented",
+          "json_types": [
+            "array"
+          ],
+          "source": {
+            "file": "naming/resources.properties.network.json",
+            "pointer": "/$defs/network/properties/routing_protocol"
+          }
+        }
+      ],
+      "declarations": [
+        {
+          "resource_type": "network.router",
+          "path": "routing_protocol",
+          "json_types": [
+            "array"
+          ],
+          "source": {
+            "file": "resources/network/devices.json",
+            "pointer": "/resources/0/properties_schema/properties/routing_protocol"
+          }
+        }
+      ]
+    },
+    "serial": {
+      "definitions": [
+        {
+          "scope": "shared",
+          "status": "proposed",
+          "source": {
+            "file": "naming/properties.json",
+            "pointer": "/$defs/proposals/properties/serial"
+          }
+        }
+      ],
+      "declarations": []
+    },
+    "serial_number": {
+      "definitions": [
+        {
+          "scope": "shared",
+          "status": "documented",
+          "json_types": [
+            "string"
+          ],
+          "source": {
+            "file": "naming/properties.json",
+            "pointer": "/properties/serial_number"
+          }
+        }
+      ],
+      "declarations": [
+        {
+          "resource_type": "network.router",
+          "path": "serial_number",
+          "json_types": [
+            "string"
+          ],
+          "source": {
+            "file": "resources/network/devices.json",
+            "pointer": "/resources/0/properties_schema/properties/serial_number"
+          }
+        },
+        {
+          "resource_type": "network.switch",
+          "path": "serial_number",
+          "json_types": [
+            "string"
+          ],
+          "source": {
+            "file": "resources/network/devices.json",
+            "pointer": "/resources/1/properties_schema/properties/serial_number"
+          }
+        }
+      ]
+    },
+    "speed_mbps": {
+      "definitions": [
+        {
+          "scope": "network",
+          "status": "documented",
+          "json_types": [
+            "number"
+          ],
+          "x_osiris_unit": "Mbps",
+          "source": {
+            "file": "naming/resources.properties.network.json",
+            "pointer": "/$defs/network/properties/speed_mbps"
+          }
+        }
+      ],
+      "declarations": [
+        {
+          "resource_type": "network.router.port",
+          "path": "speed_mbps",
+          "json_types": [
+            "integer"
+          ],
+          "x_osiris_unit": "Mbps",
+          "source": {
+            "file": "resources/network/interfaces.json",
+            "pointer": "/resources/0/properties_schema/properties/speed_mbps"
+          }
+        }
+      ]
+    }
+  }
+}
