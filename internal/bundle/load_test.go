@@ -224,6 +224,8 @@ const (
 	testCatalog = `{"metadata":{"contract":"osirisjson-resource-lexicon",` +
 		`"status":"draft","specification_version":"1.1.0"},"types":[]}`
 	testLogSchema = `{"$id":"osiris.log.schema.json"}`
+	testLogCodes  = `{"metadata":{"contract":"osirisjson-log-record-codes",` +
+		`"status":"draft","specification_version":"1.1.0"},"codes":{}}`
 	testAuthoring = `{"metadata":{"contract":"osirisjson-lexicon-authoring-codes",` +
 		`"status":"draft","specification_version":"1.1.0"},"codes":{}}`
 )
@@ -242,10 +244,12 @@ func TestLoadLexiconFiles(t *testing.T) {
 		"manifest.json": {Data: []byte(manifestJSON(
 			lexiconEntry("lexicon", "r.json", testCatalog, "draft", testTree),
 			lexiconEntry("log-schema", "l.json", testLogSchema, "draft", testTree),
-			lexiconEntry("lexicon-diagnostics", "a.json", testAuthoring, "draft", testTree)))},
+			lexiconEntry("lexicon-diagnostics", "a.json", testAuthoring, "draft", testTree),
+			lexiconEntry("log-diagnostics", "c.json", testLogCodes, "draft", testTree)))},
 		"r.json": {Data: []byte(testCatalog)},
 		"l.json": {Data: []byte(testLogSchema)},
 		"a.json": {Data: []byte(testAuthoring)},
+		"c.json": {Data: []byte(testLogCodes)},
 	}
 	b, err := Load(fsys)
 	if err != nil {
@@ -258,6 +262,7 @@ func TestLoadLexiconFiles(t *testing.T) {
 		{"lexicon", testCatalog, b.Lexicon},
 		{"log-schema", testLogSchema, b.LogSchema},
 		{"lexicon-diagnostics", testAuthoring, b.LexiconDiagnostics},
+		{"log-diagnostics", testLogCodes, b.LogDiagnostics},
 	} {
 		data, id, err := tt.get("1.1")
 		if err != nil {
@@ -298,6 +303,11 @@ func TestLoadRejectsLexiconFiles(t *testing.T) {
 			lexiconEntry("lexicon-diagnostics", "r.json", testCatalog, "draft", testTree)}},
 		{"authoring registry from another source", testAuthoring, "different sources",
 			[]string{lexiconEntry("lexicon-diagnostics", "r.json", testAuthoring, "draft", testTree),
+				lexiconEntry("log-schema", "l.json", testLogSchema, "draft", other)}},
+		{"authoring registry as log registry", testAuthoring, "has contract", []string{
+			lexiconEntry("log-diagnostics", "r.json", testAuthoring, "draft", testTree)}},
+		{"log registry from another source", testLogCodes, "different sources",
+			[]string{lexiconEntry("log-diagnostics", "r.json", testLogCodes, "draft", testTree),
 				lexiconEntry("log-schema", "l.json", testLogSchema, "draft", other)}},
 		{"other specification", strings.Replace(testCatalog, "1.1.0", "1.10.0", 1),
 			"targets specification version", []string{catalog(

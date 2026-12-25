@@ -123,3 +123,28 @@ func TestParseAuthoring(t *testing.T) {
 		})
 	}
 }
+
+func TestParseEmbeddedLogRecords(t *testing.T) {
+	b, err := bundle.LoadEmbedded()
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, _, err := b.LogDiagnostics("1.1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	r, err := ParseLogRecords(data)
+	if err != nil {
+		t.Fatalf("ParseLogRecords: %v", err)
+	}
+	if r.SpecVersion != "1.1.0" || len(r.Codes()) != 16 ||
+		r.Codes()[0] != "L-LIN-001" || r.Codes()[15] != "L-EVT-007" {
+		t.Fatalf("spec %q, codes %v", r.SpecVersion, r.Codes())
+	}
+	if _, err := ParseAuthoring(data); err == nil {
+		t.Fatal("ParseAuthoring accepted an L-* registry")
+	}
+	if _, err := ParseLogRecords([]byte(authoring(""))); err == nil {
+		t.Fatal("ParseLogRecords accepted a T-* registry")
+	}
+}

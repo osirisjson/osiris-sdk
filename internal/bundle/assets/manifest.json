@@ -23,7 +23,17 @@
       "path": "lexicon/v1.1/validate/authoring.json",
       "sha256": "15006bbfff1e4ae6b45b8f0d726453adce442f50d2cdc570ff9e477a01579f42",
       "source": {
-        "url": "https://github.com/osirisjson/osiris/tree/64e5f50211f95a08aa8ce1b073134c80b6dd9c23/lexicon/v1.1"
+        "url": "https://github.com/osirisjson/osiris/tree/b88bd8c695510b0853fb21ee21d52b01fe811d7e/lexicon/v1.1"
+      }
+    },
+    {
+      "kind": "log-diagnostics",
+      "version": "1.1",
+      "status": "draft",
+      "path": "lexicon/v1.1/validate/log-records.json",
+      "sha256": "d8fbb2833d3bf33863084205e62daff670ee42e26fb328132a38394437aa25f2",
+      "source": {
+        "url": "https://github.com/osirisjson/osiris/tree/b88bd8c695510b0853fb21ee21d52b01fe811d7e/lexicon/v1.1"
       }
     },
     {
@@ -33,7 +43,7 @@
       "path": "lexicon/v1.1/registry.json",
       "sha256": "03daaf8982769e91e20138456d91b55d5ad230f34110d244f6bb5f973ce9db42",
       "source": {
-        "url": "https://github.com/osirisjson/osiris/tree/64e5f50211f95a08aa8ce1b073134c80b6dd9c23/lexicon/v1.1"
+        "url": "https://github.com/osirisjson/osiris/tree/b88bd8c695510b0853fb21ee21d52b01fe811d7e/lexicon/v1.1"
       }
     },
     {
@@ -43,7 +53,7 @@
       "path": "lexicon/v1.1/osiris.log.schema.json",
       "sha256": "34c610ecd52190bdc49ace484b1b33fc2a1848b6de0f14368c1b75d461eaf06b",
       "source": {
-        "url": "https://github.com/osirisjson/osiris/tree/64e5f50211f95a08aa8ce1b073134c80b6dd9c23/lexicon/v1.1"
+        "url": "https://github.com/osirisjson/osiris/tree/b88bd8c695510b0853fb21ee21d52b01fe811d7e/lexicon/v1.1"
       }
     }
   ]
