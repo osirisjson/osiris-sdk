@@ -142,14 +142,16 @@ verify and how to use its flags and exit statuses.
 |---|---|---|---|---|
 | 1 Structural | Document guards, version routing, JSON Schema Draft 2020-12 with `date-time` and `uri` formats | Yes | Yes | Yes |
 | 2 Semantic | Unique ids per scope, connection endpoints, group members and children, group hierarchy cycles, custom type naming | - | Yes | Yes |
-| 3 Domain advice | Lexicon-backed advice | - | - | Unavailable |
+| 3 Domain advice | Resource types and property values compared with the OSIRIS JSON Lexicon | - | - | Yes |
 
-Level 2 runs only when Level 1 found no errors.
+Levels 2 and 3 run only when Level 1 found no errors.
 
 > [!IMPORTANT]
-> Level 3 has no rules yet. `strict` therefore reaches the same verdict
-> as `default`, and its report lists Level 3 as unavailable
-> (`levelsUnavailable` in JSON output, a `note:` line in text output).
+> Level 3 findings are warnings and info, so `strict` reaches the same
+> verdict as `default`. They come from the draft OSIRIS JSON v1.1
+> Lexicon, which so far covers `network` resource types. Types of other
+> categories are not checked. See
+> [Level 3 domain advice](docs/guidelines/v1.0/OSIRIS-SDK-VALIDATION-ENGINE.md#43-level-3-domain-advice).
 
 When [version routing](docs/guidelines/v1.0/OSIRIS-SDK-VALIDATION-ENGINE.md#5-version-routing)
 selects a newer minor of a supported major, the SDK uses the newest

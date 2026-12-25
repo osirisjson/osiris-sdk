@@ -4,7 +4,7 @@
 | Authors   | Tia Zanella [skhell](https://github.com/skhell) |
 | Revision  | 1.0.0-DRAFT |
 | Creation date      | 17 December 2026 |
-| Last revision date | 17 December 2026 |
+| Last revision date | 25 December 2026 |
 | Status    | Draft |
 | Document ID | OSIRIS-ADG-SDK-VE-1.0 |
 | Document URI | [OSIRIS-ADG-SDK-VE-1.0](https://github.com/osirisjson/osiris-sdk/tree/main/docs/guidelines/v1.0/OSIRIS-SDK-VALIDATION-ENGINE.md) |
@@ -63,7 +63,7 @@ described in [OSIRIS-ADG-SDK-CLI-1.0](OSIRIS-SDK-CLI.md).
 
 | Principle | What it means for callers |
 |---|---|
-| Offline | The schema and the diagnostic registry are embedded in the module and verified by SHA-256 digest when an engine is built. Validation makes no network request and never fetches a schema named by a document. |
+| Offline | The schema, the diagnostic registry and the OSIRIS JSON Lexicon catalog are embedded in the module and verified by SHA-256 digest when an engine is built. Validation makes no network request and never fetches a schema named by a document. |
 | Exact | The engine reads the exact input bytes. It never rounds numbers through floating point, never drops unknown members and never modifies or rewrites the input. |
 | Fail closed | Input that cannot be validated returns an error, never a conforming report. A report is a positive assertion only when it is complete and conforming. |
 | Explainable | Every finding carries a registered `V-*` code, an RFC 6901 JSON Pointer and, through the registry, a link to the specification section it enforces. |
@@ -77,8 +77,10 @@ described in [OSIRIS-ADG-SDK-CLI-1.0](OSIRIS-SDK-CLI.md).
 `validation.New(cfg)` builds an `Engine`. It:
 
 1. loads the embedded artifact manifest and verifies the SHA-256 digest
-   of the OSIRIS JSON v1.0 Schema and of the v1.0 diagnostic registry;
-2. compiles the OSIRIS JSON Schema, rejecting any keyword, format or
+   of every embedded artifact, among them the OSIRIS JSON v1.0 Schema,
+   the v1.0 diagnostic registry and the OSIRIS JSON Lexicon catalog;
+2. compiles the OSIRIS JSON Schema and the property profiles of the
+   catalog, rejecting any keyword, format or
    reference form the evaluator does not implement (see
    [9 Schema evaluator](#9-schema-evaluator));
 3. checks that every code the engine can emit is registered, not
@@ -164,7 +166,7 @@ nor rejected by the decoder.
 |---|---|---|
 | `basic` | 1 | Fast structural checks, for example while a producer is being written. |
 | `default` | 1, 2 | Publication and import gates. A document that passes is structurally valid and referentially sound. |
-| `strict` | 1, 2, 3 | Gates that want Level 3 advice. Level 3 has no rules in this release, so `strict` reaches the same verdict as `default` and lists Level 3 in `Report.LevelsUnavailable`. |
+| `strict` | 1, 2, 3 | Reviews that also want Level 3 advice. Its findings are warnings and info, so `strict` reaches the same verdict as `default`. |
 
 ## 3.3 Report or error
 
@@ -205,13 +207,17 @@ flowchart TD
   S -- "Level 1 errors or basic" --> R
   S -- "no errors, default or strict" --> L2["Level 2 semantic
   V-ID, V-REF, V-TYPE-007"]
-  L2 --> R
+  L2 -- "default" --> R
+  L2 -- "strict" --> L3["Level 3 domain advice
+  V-DOM-001, 004"]
+  L3 --> R
 ```
 
 Each level assumes the guarantees of the levels before it. Level 1
-errors stop validation: Level 2 does not run, because a structurally
+errors stop validation: Levels 2 and 3 do not run, because a structurally
 invalid document cannot be checked reliably and more levels cannot
-clear an error. Level 1 warnings, such as V-DOC-005, do not stop
+clear an error. Level 2 errors do not stop Level 3, whose rules do not
+use ids or references. Level 1 warnings, such as V-DOC-005, do not stop
 validation.
 
 ## 4.1 Level 1 structural
@@ -272,10 +278,35 @@ connection graph.
 
 ## 4.3 Level 3 domain advice
 
-Level 3 has no rules in this release. The `strict` profile records
-it in `Report.LevelsUnavailable` and its verdict comes from Levels 1
-and 2. When Level 3 rules arrive they will produce advice; the release
-notes will state any effect on the verdict.
+Level 3 compares resources with the embedded OSIRIS JSON Lexicon
+catalog. Rules run in this order, each in document order:
+
+1. Resource types (V-DOM-001, warning): the catalog does not define the
+   type, although it defines other types of the same category, the first
+   segment of the type.
+2. Property values (V-DOM-004, info): a value in the `properties` of a
+   known type fails the property profile of that type.
+
+| Resource in the document | Finding |
+|---|---|
+| `network.switch.port` with `"mtu": 9000` | none |
+| `network.switch.port` with `"mtu": "9000"` | V-DOM-004 at the `mtu` value, because the profile expects an integer |
+| `network.switch.port` with a property the profile does not declare | none, because the profiles allow additional properties |
+| `network.switch.ports` | V-DOM-001 |
+| `compute.vm` | none, because the catalog in this release defines no `compute` types |
+| `osiris.example.widget` | none, a custom type |
+
+Level 3 findings are advice. They never fail a document, and an unknown
+type remains valid. No finding does not mean that a type is standard: a
+category the catalog does not cover is not checked. The catalog in this
+release covers `network` resource types. It defines no connection or
+group types, so those are not checked either.
+
+> [!IMPORTANT]
+> The embedded catalog is a draft for OSIRIS JSON v1.1, as
+> `Report.Lexicon.Status` records. The engine applies it to every
+> OSIRIS JSON 1.x document, including those that declare `1.0.0`. Types
+> and profiles MAY change before publication, and findings with them.
 
 # 5 Version routing
 
@@ -314,10 +345,10 @@ need an SDK release that bundles that schema.
 | `InputSHA256` | Lowercase hex SHA-256 of the exact input bytes. |
 | `DeclaredVersion` | The document's `version` when it is a string, otherwise empty. |
 | `Schema`, `Registry` | Identities of the artifacts used, see [6.2](#62-artifact-identities). |
-| `Lexicon` | Identity of the embedded OSIRIS JSON Lexicon catalog when `Profile` is `strict`, otherwise nil. It does not mean that Level 3 ran, see `LevelsRun`. |
+| `Lexicon` | Identity of the embedded OSIRIS JSON Lexicon catalog when `Profile` is `strict`, otherwise nil. Level 3 does not run after a Level 1 error, see `LevelsRun`. |
 | `Profile` | The effective profile. |
 | `LevelsRun` | Levels that ran, in order. |
-| `LevelsUnavailable` | Levels the profile selects that have no rules in this release. |
+| `LevelsUnavailable` | Levels the profile selects that this release cannot run. Empty in this release. |
 | `Complete` | The verdict is final for the profile. |
 | `Conforms` | `Complete` and no error diagnostic. |
 | `Counts` | Errors, warnings and infos over every finding. |
@@ -329,9 +360,9 @@ need an SDK release that bundles that schema.
 A report is a positive assertion only when `Complete` and `Conforms`
 are both true. Warnings and info findings never fail a document.
 
-`Complete` is true when every required level with rules ran, or when a
-Level 1 failure decided the outcome. In this release every report
-returned without an error is complete, because Level 3 has no rules.
+`Complete` is true when every available level of the profile ran, or
+when a Level 1 failure decided the outcome. In this release every report
+returned without an error is complete.
 Callers SHOULD still check `Complete`: a future release MAY return an
 incomplete report, for example when a required level cannot run.
 
@@ -353,7 +384,7 @@ status of the catalog, such as `draft`, and its `Source` is the source
 tree it was generated from, at one commit. `Status` is empty for the
 other artifacts.
 
-To reproduce a decision, retain the input digest, both artifact
+To reproduce a decision, retain the input digest, the artifact
 digests, `EngineVersion`, `Profile` and any `Options.SchemaHint` and
 custom limits used for the call. Record the hint and limits alongside
 the report because the report does not include them.
@@ -368,8 +399,8 @@ the report because the report does not include them.
 | `Level` | Validation level that produced it. |
 | `Severity` | `error`, `warning` or `info`. |
 | `Pointer` | RFC 6901 JSON Pointer of the offending value. The document root is the empty pointer `""`, never `/`, which names the member whose name is empty. |
-| `Keyword`, `SchemaPointer` | For schema findings, the failing keyword and its location in the schema. |
-| `Message` | A fixed template filled only with schema-defined text, never with document values. |
+| `Keyword`, `SchemaPointer` | For schema findings, the failing keyword and its location in the schema. For V-DOM-004 the location is in the Lexicon catalog. |
+| `Message` | A fixed template filled only with text of the schema or the Lexicon catalog, never with document values. |
 | `Related` | Other locations involved: the first occurrence of a duplicate id, or the groups on a cycle in path order. |
 
 A missing property is reported at the containing object; the message
@@ -386,7 +417,9 @@ same order:
 2. Level 1 schema findings by instance pointer, comparing array
    indices numerically so `/10` follows `/2`, then by schema pointer;
 3. Level 2 findings in rule order (see [4.2](#42-level-2-semantic)),
-   each rule in document order.
+   each rule in document order;
+4. Level 3 findings in rule order (see [4.3](#43-level-3-domain-advice)),
+   each rule in document order, and those of one resource by pointer.
 
 Reordering arrays in a document can change pointers and order but not
 the set of violations.
@@ -397,7 +430,7 @@ the set of violations.
 |---|---|---|
 | `MaxPerCode` | 50 | At most this many diagnostics of one code are listed. The next one is replaced by a notice with the same code that further occurrences were suppressed. |
 | `MaxDiagnostics` | 500 | Once this many entries are listed, a V-DIAG-001 warning at `""` is appended and listing stops. |
-| `MaxSchemaSteps` | 50,000,000 | Subschema evaluations allowed in Level 1. Exceeding it returns `ErrBudgetExceeded`, no verdict. |
+| `MaxSchemaSteps` | 50,000,000 | Subschema evaluations allowed in Level 1 and, separately, in each property profile Level 3 applies. Exceeding it returns `ErrBudgetExceeded`, no verdict. |
 
 `Counts` covers every finding, including those not listed, and
 excludes the V-DIAG-001 notice. `Truncated` is true when any finding is
@@ -423,11 +456,11 @@ and identifies it by version and SHA-256 digest.
 | `tags` | Free classification. |
 | `deprecated`, `replacedBy` | A deprecated code is no longer emitted and names its replacement. |
 
-The registry also reserves codes no engine emits yet, such as Level 3
-`V-DOM-*` codes. Read entries through `Engine.LookupCode(code)` and
-`Engine.Codes()`. The JSON output of `osirisjson` includes the title of
-each diagnostic and the description and specification reference of each
-code present.
+The registry also reserves codes no engine emits yet, such as
+`V-DOM-002` for connection types. Read entries through
+`Engine.LookupCode(code)` and `Engine.Codes()`. The JSON output of
+`osirisjson` includes the title of each diagnostic and the description
+and specification reference of each code present.
 
 ## 8.2 Stability rules
 
@@ -452,11 +485,12 @@ code present.
 |---|---|---|
 | New or changed classification of a schema error | `validation/level1.go` | A fixture under `testdata/conformance/v1.0` with the expected code and pointer per profile; the Go API and the CLI share it. |
 | New or changed Level 2 rule | `validation/level2.go` | A fixture under `testdata/conformance/v1.0/invalid-graph`. |
+| New or changed Level 3 rule | `validation/level3.go` | A test with a synthetic catalog, and a `strict` expectation in the corpus. |
 | New code or changed code text | the embedded registry and its manifest digest | `New` MUST still succeed; the CHANGELOG records the digest change. |
 | Updated OSIRIS JSON schema | the embedded schema, byte-identical to the published file, and its manifest digest | The schema MUST compile with the supported keyword subset. |
 
-A code the engine emits MUST be added to `level1Codes` or
-`level2Codes` so that `New` verifies it against the registry.
+A code the engine emits MUST be added to `level1Codes`, `level2Codes` or
+`level3Codes` so that `New` verifies it against the registry.
 
 # 9 Schema evaluator
 
@@ -516,6 +550,7 @@ Schema Test Suite.
 | `ContractVersion` | `Report.ContractVersion` | The shape or meaning of `Report` changes. `0.2` added `LevelsUnavailable` and `ArtifactIdentity.Local`; `0.3` added `Lexicon` and `ArtifactIdentity.Status`. |
 | Schema identity | `Report.Schema` | A new OSIRIS JSON schema is bundled. |
 | Registry identity | `Report.Registry` | Any registry entry changes. |
+| Lexicon identity | `Report.Lexicon` | A new OSIRIS JSON Lexicon catalog is bundled. Level 3 findings MAY change; the verdict does not. |
 
 The OSIRIS JSON specification version that documents declare is
 independent of the SDK version: SDK `v0.2.0` validates OSIRIS JSON

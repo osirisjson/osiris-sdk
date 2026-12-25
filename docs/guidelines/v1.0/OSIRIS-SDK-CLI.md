@@ -110,7 +110,7 @@ whose name starts with `-` can follow it.
 
 | Flag | Values | Default | Meaning |
 |---|---|---|---|
-| `--profile` | `basic`, `default`, `strict` | `default` | Validation levels a document MUST pass. `basic` runs Level 1, `default` Levels 1 and 2, `strict` Levels 1, 2 and 3. Level 3 has no rules in this release, so `strict` reaches the same verdict as `default` and notes that Level 3 ran no checks. |
+| `--profile` | `basic`, `default`, `strict` | `default` | Validation levels a document MUST pass. `basic` runs Level 1, `default` Levels 1 and 2, `strict` Levels 1, 2 and 3. Level 3 reports only warnings and info, so `strict` reaches the same verdict and exit status as `default`. |
 | `--format` | `text`, `json` | `text` | Output format, see [7](#7-text-output) and [8](#8-json-output). |
 | `--color` | `always`, `never`, `auto` | `auto` | Color in text output, see [7.2](#72-color). |
 | `--verbose` | | off | Text output adds line, column and a document excerpt for each diagnostic, see [7.1](#71-verbose-locations). |
@@ -195,9 +195,10 @@ Rules
 2 inputs: 1 valid, 1 invalid, 0 no verdict, 0 not validated
 ```
 
-With `--profile strict` each validated input also carries the line
-`note: Level 3 has no rules in this release and ran no checks`, and
-with a local schema a note naming the file and its digest.
+With `--profile strict` each input that Level 3 checked also carries a
+note naming the OSIRIS JSON Lexicon version and its status, such as
+`note: Level 3 advice comes from the OSIRIS JSON Lexicon 1.1 (draft)`.
+With a local schema a note names the file and its digest.
 
 | Outcome word | Meaning |
 |---|---|
@@ -311,7 +312,7 @@ order.
 | `valid` | `true` only for `success`: complete and no error diagnostic. |
 | `profile` | The effective profile. |
 | `complete` | The verdict is final for the profile. |
-| `levelsRun`, `levelsUnavailable` | Levels that ran, and selected levels without rules in this release. |
+| `levelsRun`, `levelsUnavailable` | Levels that ran, and selected levels this release cannot run. |
 | `counts` | Errors, warnings and infos over every finding, including findings not listed. |
 | `truncated` | Some findings are not listed. |
 | `diagnostics` | Present when validation ran, possibly empty. |
@@ -333,11 +334,12 @@ profile whose required level cannot run.
 
 Each diagnostic carries `code`, `title`, `severity`, `level`, `pointer`
 and `message`, plus `keyword` and `schemaPointer` for schema findings
-and `related` when other locations are involved. `pointer` is an
-RFC 6901 JSON Pointer; the document root is `""`. Diagnostics are listed
-in the engine's deterministic order and capped as the engine describes:
-at most 50 per code, followed by one suppression notice, and at most 500
-in total, followed by a V-DIAG-001 notice.
+and `related` when other locations are involved. The `schemaPointer` of
+a Level 3 finding is a location in the OSIRIS JSON Lexicon catalog.
+`pointer` is an RFC 6901 JSON Pointer; the document root is `""`.
+Diagnostics are listed in the engine's deterministic order and capped as
+the engine describes: at most 50 per code, followed by one suppression
+notice, and at most 500 in total, followed by a V-DIAG-001 notice.
 
 Each envelope stands alone: titles, descriptions and specification
 references come from the registry embedded in the same binary, so an
