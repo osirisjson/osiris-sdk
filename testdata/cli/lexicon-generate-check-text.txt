@@ -1,0 +1,11 @@
+exit 0
+-- stdout --
+testdata/lexicon/valid/lexicon/v1.1: up to date, 6 unchanged
+  note: core schema testdata/lexicon/valid/schema/v1.1/osiris.schema.json (sha256 e16c5aa54f8dbe40856dc509f2e5c65f6f77d037e24c1a06a582add00903acf2)
+  unchanged  testdata/lexicon/valid/lexicon/v1.1/osiris.lexicon.schema.json
+  unchanged  testdata/lexicon/valid/lexicon/v1.1/osiris.log.schema.json
+  unchanged  testdata/lexicon/valid/lexicon/v1.1/osiris.properties.schema.json
+  unchanged  testdata/lexicon/valid/lexicon/v1.1/properties.json
+  unchanged  testdata/lexicon/valid/lexicon/v1.1/registry.json
+  unchanged  testdata/lexicon/valid/lexicon/v1.1/resources.json
+-- stderr --

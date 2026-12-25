@@ -2,10 +2,13 @@ exit 0
 -- stdout --
 Usage: osirisjson lexicon <command> [flags] [path ...]
 
-Check OSIRIS JSON Lexicon sources offline.
+Check OSIRIS JSON Lexicon sources and generate the files derived from
+them, offline.
 
 Commands:
   check     check the naming schemas, resource modules and log contract
+  generate  write the indexes, registry and schemas at the Lexicon root,
+            or detect drift with --check
 
-Run "osirisjson lexicon check --help" for its flags.
+Run "osirisjson lexicon <command> --help" for the flags of a command.
 -- stderr --

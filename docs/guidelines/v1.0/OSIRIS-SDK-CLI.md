@@ -4,7 +4,7 @@
 | Authors   | Tia Zanella [skhell](https://github.com/skhell) |
 | Revision  | 1.0.0-DRAFT |
 | Creation date      | 17 December 2026 |
-| Last revision date | 17 December 2026 |
+| Last revision date | 25 December 2026 |
 | Status    | Draft |
 | Document ID | OSIRIS-ADG-SDK-CLI-1.0 |
 | Document URI | [OSIRIS-ADG-SDK-CLI-1.0](https://github.com/osirisjson/osiris-sdk/tree/main/docs/guidelines/v1.0/OSIRIS-SDK-CLI.md) |
@@ -46,7 +46,7 @@ Installation is described in [INSTALL.md](../../../INSTALL.md).
 
 # 1 Principles
 
-- **Offline and read-only.** The command validates against the schema
+- **Offline and read-only.** The `validate` command validates against the schema
   and registry embedded in the binary. It makes no network request,
   checks for no updates, fetches no schema named by a document and
   MUST never modifies an input.
@@ -63,6 +63,7 @@ Installation is described in [INSTALL.md](../../../INSTALL.md).
 ```text
 osirisjson validate [flags] [input ...]
 osirisjson lexicon check [flags] [path ...]
+osirisjson lexicon generate [flags] [root]
 osirisjson --version | -v | version
 osirisjson --help | -h | help
 ```
@@ -78,6 +79,14 @@ and exits with `2`. An unknown command exits with `2`.
 This guideline describes `validate`. `lexicon check` checks the sources
 of an OSIRIS JSON Lexicon tree for contributors and maintainers; run
 `osirisjson lexicon check --help` for its paths, flags and exit statuses.
+
+`lexicon generate` writes the files at the root of that tree that are
+derived from its sources, and is the only command that writes files. With
+`--check` it writes nothing and exits with `1` when a file is missing,
+changed or unexpected, so CI can detect drift. Its report is JSON by
+default, unlike the other commands; use `--format text` to read it in a
+terminal. Run `osirisjson lexicon generate --help` for the files, flags
+and exit statuses.
 
 # 3 Inputs
 

@@ -53,12 +53,15 @@ import (
 
 const lexiconUsage = `Usage: osirisjson lexicon <command> [flags] [path ...]
 
-Check OSIRIS JSON Lexicon sources offline.
+Check OSIRIS JSON Lexicon sources and generate the files derived from
+them, offline.
 
 Commands:
   check     check the naming schemas, resource modules and log contract
+  generate  write the indexes, registry and schemas at the Lexicon root,
+            or detect drift with --check
 
-Run "osirisjson lexicon check --help" for its flags.
+Run "osirisjson lexicon <command> --help" for the flags of a command.
 `
 
 const lexiconCheckUsage = `Usage: osirisjson lexicon check [flags] [path ...]
@@ -174,8 +177,11 @@ func (r *lexiconResult) status() string {
 	return statusSuccess
 }
 
-func (r *lexiconResult) exitCode() int {
-	switch r.status() {
+func (r *lexiconResult) exitCode() int { return exitCodeOf(r.status()) }
+
+// exitCodeOf returns the exit status of a result status.
+func exitCodeOf(status string) int {
+	switch status {
 	case statusSuccess:
 		return exitOK
 	case statusInvalid:
@@ -217,6 +223,8 @@ func runLexicon(ctx context.Context, args []string, e env) int {
 		return exitOK
 	case "check":
 		return runLexiconCheck(ctx, args[1:], e)
+	case "generate":
+		return runLexiconGenerate(ctx, args[1:], e)
 	}
 	printf(e.stderr, "osirisjson: unknown lexicon command %q; "+
 		"run \"osirisjson lexicon --help\" for usage\n", args[0])

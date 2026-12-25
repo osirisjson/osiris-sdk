@@ -1,0 +1,68 @@
+exit 0
+-- stdout --
+{
+  "envelopeVersion": "1.0",
+  "command": "lexicon generate",
+  "root": "testdata/lexicon/valid/lexicon/v1.1",
+  "paths": [
+    "testdata/lexicon/valid/lexicon/v1.1"
+  ],
+  "mode": "documented",
+  "status": "success",
+  "passed": true,
+  "counts": {
+    "error": 0,
+    "warning": 0,
+    "info": 0
+  },
+  "findings": [],
+  "report": {
+    "engineVersion": "0.0.0-test",
+    "coreSchema": {
+      "kind": "schema",
+      "version": "1.1",
+      "sha256": "e16c5aa54f8dbe40856dc509f2e5c65f6f77d037e24c1a06a582add00903acf2",
+      "source": "testdata/lexicon/valid/schema/v1.1/osiris.schema.json",
+      "local": true
+    },
+    "registry": {
+      "kind": "lexicon-diagnostics",
+      "version": "1.1",
+      "sha256": "76d89c77b85951d4f424d0f9c5c9e3f37bd188badbf320e4d40c314040d1eec7"
+    }
+  },
+  "check": true,
+  "files": [
+    {
+      "file": "testdata/lexicon/valid/lexicon/v1.1/osiris.lexicon.schema.json",
+      "state": "unchanged",
+      "sha256": "5f77ab2c08d4c9b92c5839880b3176b790c8bb1df5080842c597a12b283f78d2"
+    },
+    {
+      "file": "testdata/lexicon/valid/lexicon/v1.1/osiris.log.schema.json",
+      "state": "unchanged",
+      "sha256": "b36dad9b365b4b6d053830705d531319d3b3a46fa95fb730049cc5ce72d0f799"
+    },
+    {
+      "file": "testdata/lexicon/valid/lexicon/v1.1/osiris.properties.schema.json",
+      "state": "unchanged",
+      "sha256": "bdc969b2a2f10ad2f08c9af199f56027b7a8edc47f1d55ec0d23bfc5e4f74c69"
+    },
+    {
+      "file": "testdata/lexicon/valid/lexicon/v1.1/properties.json",
+      "state": "unchanged",
+      "sha256": "cbd3f2fbd11aa001ea14b72e59167632bf2b4c8572ce85367ba62ae2ec35ebe1"
+    },
+    {
+      "file": "testdata/lexicon/valid/lexicon/v1.1/registry.json",
+      "state": "unchanged",
+      "sha256": "2b2027fce7ccf4aa0092851a01d2d19c8534cf6814e0a546de59e68bfe874958"
+    },
+    {
+      "file": "testdata/lexicon/valid/lexicon/v1.1/resources.json",
+      "state": "unchanged",
+      "sha256": "efe8aa786dd8d95ba47c8a79ce6025323dcfe06b80bf0b4aeef8c20d56bc2ee9"
+    }
+  ]
+}
+-- stderr --

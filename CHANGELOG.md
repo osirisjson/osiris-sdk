@@ -120,6 +120,23 @@ documents (excluding links, code examples and tables), we adhere to:
   context, stops the check at once with an error that wraps the
   evaluation budget error and no findings, wherever the budget runs
   out, so a large or recursive profile cannot exhaust memory.
+- `osirisjson lexicon generate [root]` writes the files at the
+  Lexicon root from the sources: `registry.json` (every type
+  definition with its property profile, category, module and source
+  location), `resources.json` (index of the resource types),
+  `properties.json` (naming definitions and profile declarations of
+  each property, at any depth, with JSON types, unit and source
+  location) and the schemas `osiris.lexicon.schema.json`,
+  `osiris.properties.schema.json` and `osiris.log.schema.json`. The
+  same sources always give the same bytes. The sources are checked
+  first and nothing is generated when an error is found; warnings are
+  counted. Only files that are missing or differ are written, each
+  through a temporary file. `--check` writes nothing and exits with
+  `1` when a file is missing or changed. A JSON file at the root that
+  is not generated exits with `1` in both forms and is never deleted.
+  The report is JSON by default; `--format text` prints it as text.
+  `connections.json` and `groups.json` are not generated, because the
+  sources define no connection or group types.
 - Every test binary of the module stops itself with exit status 2 and
   the stacks of its goroutines once the memory it holds passes 1 GiB,
   and caps the goroutine stack at 256 MiB. The limit applies to each

@@ -1,0 +1,398 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "osiris.log.schema.json",
+  "title": "OSIRIS JSON Producer Operational Log Record",
+  "description": "One operational log record of the OSIRIS JSON Producer log contract 1.1.0-test.1. It does not validate OSIRIS JSON documents.",
+  "$comment": "Generated from log/log.json by osirisjson lexicon generate; do not edit.",
+  "type": "object",
+  "required": [
+    "timestamp",
+    "severity",
+    "event",
+    "message",
+    "log_contract_version",
+    "generator",
+    "scope",
+    "purpose"
+  ],
+  "properties": {
+    "event": {
+      "description": "Event identifier.",
+      "type": "string",
+      "enum": [
+        "credential_checked",
+        "run_started",
+        "target_started"
+      ]
+    },
+    "generator": {
+      "description": "Producer.",
+      "type": "object",
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "name": {
+          "description": "Generator name.",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "log_contract_version": {
+      "description": "Contract version.",
+      "type": "string",
+      "const": "1.1.0-test.1"
+    },
+    "message": {
+      "description": "Message of the event.",
+      "type": "string",
+      "minLength": 1
+    },
+    "purpose": {
+      "description": "Purpose.",
+      "type": "string",
+      "enum": [
+        "documentation"
+      ]
+    },
+    "resource_id": {
+      "description": "Resource concerned.",
+      "type": "string"
+    },
+    "scope": {
+      "description": "Collection scope.",
+      "type": "object",
+      "required": [
+        "providers"
+      ],
+      "properties": {
+        "host": {
+          "description": "Target host.",
+          "type": "string"
+        },
+        "providers": {
+          "description": "Covered providers.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "regions": {
+          "description": "Planned regions.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "tenant": {
+          "description": "Tenant label.",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "severity": {
+      "description": "Severity.",
+      "type": "string",
+      "enum": [
+        "debug",
+        "info",
+        "warn"
+      ]
+    },
+    "targets": {
+      "description": "Planned targets.",
+      "type": "integer",
+      "minimum": 0,
+      "x_osiris_unit": "targets"
+    },
+    "timestamp": {
+      "description": "Record time.",
+      "type": "string",
+      "format": "date-time"
+    },
+    "verified": {
+      "description": "Whether the credential works.",
+      "type": "boolean"
+    }
+  },
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "required": [
+          "event"
+        ],
+        "properties": {
+          "event": {
+            "const": "credential_checked"
+          }
+        }
+      },
+      "then": {
+        "$ref": "#/$defs/event.credential_checked"
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "event"
+        ],
+        "properties": {
+          "event": {
+            "const": "run_started"
+          }
+        }
+      },
+      "then": {
+        "$ref": "#/$defs/event.run_started"
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "event"
+        ],
+        "properties": {
+          "event": {
+            "const": "target_started"
+          }
+        }
+      },
+      "then": {
+        "$ref": "#/$defs/event.target_started"
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "scope"
+        ],
+        "properties": {
+          "scope": {
+            "required": [
+              "tenant"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "severity": {
+            "enum": [
+              "debug"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "severity"
+        ]
+      },
+      "then": {
+        "properties": {
+          "severity": {
+            "enum": [
+              "debug",
+              "info",
+              "warn"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "event.credential_checked": {
+      "description": "Credential tested.",
+      "required": [
+        "verified"
+      ],
+      "properties": {
+        "message": {
+          "const": "credential checked"
+        },
+        "scope": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/scope.run"
+            },
+            {
+              "$ref": "#/$defs/scope.target"
+            }
+          ]
+        }
+      },
+      "propertyNames": {
+        "enum": [
+          "event",
+          "generator",
+          "log_contract_version",
+          "message",
+          "purpose",
+          "resource_id",
+          "scope",
+          "severity",
+          "targets",
+          "timestamp",
+          "verified"
+        ]
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "targets": {
+                "minimum": 10
+              }
+            },
+            "required": [
+              "targets"
+            ]
+          },
+          "then": {
+            "properties": {
+              "severity": {
+                "const": "debug"
+              }
+            }
+          },
+          "else": {
+            "if": {
+              "properties": {
+                "verified": {
+                  "const": false
+                }
+              },
+              "required": [
+                "verified"
+              ]
+            },
+            "then": {
+              "properties": {
+                "severity": {
+                  "const": "warn"
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "severity": {
+                  "const": "info"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "event.run_started": {
+      "description": "Run initialized.",
+      "required": [
+        "targets"
+      ],
+      "properties": {
+        "message": {
+          "const": "run started"
+        },
+        "scope": {
+          "$ref": "#/$defs/scope.run"
+        }
+      },
+      "propertyNames": {
+        "enum": [
+          "event",
+          "generator",
+          "log_contract_version",
+          "message",
+          "purpose",
+          "resource_id",
+          "scope",
+          "severity",
+          "targets",
+          "timestamp"
+        ]
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "targets"
+            ]
+          },
+          "then": {
+            "properties": {
+              "severity": {
+                "const": "warn"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "severity": {
+                "const": "info"
+              }
+            }
+          }
+        },
+        {
+          "properties": {
+            "targets": {
+              "type": "integer"
+            }
+          }
+        }
+      ]
+    },
+    "event.target_started": {
+      "description": "Target started.",
+      "properties": {
+        "message": {
+          "const": "target started"
+        },
+        "severity": {
+          "const": "debug"
+        },
+        "scope": {
+          "$ref": "#/$defs/scope.target"
+        }
+      },
+      "propertyNames": {
+        "enum": [
+          "event",
+          "generator",
+          "log_contract_version",
+          "message",
+          "purpose",
+          "resource_id",
+          "scope",
+          "severity",
+          "timestamp"
+        ]
+      }
+    },
+    "scope.run": {
+      "propertyNames": {
+        "enum": [
+          "providers",
+          "regions"
+        ]
+      }
+    },
+    "scope.target": {
+      "propertyNames": {
+        "enum": [
+          "host",
+          "providers",
+          "tenant"
+        ]
+      }
+    }
+  }
+}

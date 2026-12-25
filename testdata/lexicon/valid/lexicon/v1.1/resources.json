@@ -1,0 +1,59 @@
+{
+  "metadata": {
+    "contract": "osirisjson-resource-lexicon",
+    "version": "1.1.0-test.1",
+    "status": "draft",
+    "specification_version": "1.1.0",
+    "introduced": "2026-12-13",
+    "description": "Index of the OSIRIS JSON Lexicon resource types. Generated from the Lexicon sources; do not edit.",
+    "generated_by": "osirisjson lexicon generate"
+  },
+  "kind": "resource",
+  "types": [
+    {
+      "type": "network.router",
+      "title": "Router",
+      "approval_status": "draft",
+      "domains": [
+        "it",
+        "ot"
+      ],
+      "category": "network",
+      "module": "devices",
+      "source": {
+        "file": "resources/network/devices.json",
+        "pointer": "/resources/0"
+      }
+    },
+    {
+      "type": "network.router.port",
+      "title": "Router Port",
+      "approval_status": "draft",
+      "domains": [
+        "it",
+        "ot"
+      ],
+      "category": "network",
+      "module": "interfaces",
+      "source": {
+        "file": "resources/network/interfaces.json",
+        "pointer": "/resources/0"
+      }
+    },
+    {
+      "type": "network.switch",
+      "title": "Switch",
+      "approval_status": "draft",
+      "domains": [
+        "it",
+        "ot"
+      ],
+      "category": "network",
+      "module": "devices",
+      "source": {
+        "file": "resources/network/devices.json",
+        "pointer": "/resources/1"
+      }
+    }
+  ]
+}
