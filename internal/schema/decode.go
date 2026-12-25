@@ -34,6 +34,9 @@ func (e *SyntaxError) Error() string {
 	return fmt.Sprintf("json syntax error at byte %d: %s", e.Offset, e.msg)
 }
 
+// Reason describes the problem without its offset.
+func (e *SyntaxError) Reason() string { return e.msg }
+
 // Decode parses data as exactly one JSON value.
 func Decode(data []byte) (any, error) {
 	if bytes.HasPrefix(data, []byte("\xef\xbb\xbf")) {
