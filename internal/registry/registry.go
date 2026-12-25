@@ -12,10 +12,13 @@
 // itself, as validate/authoring.json, and has the format used there: a
 // metadata object and entries keyed by code, without a stage.
 //
-// [Parse] and [ParseAuthoring] reject a registry with unknown fields,
-// duplicate or malformed codes, unknown severities or stages, or a
-// replacement that is missing, deprecated itself or the code it
-// replaces.
+// The log record registry owns the L-* codes reported when checking the
+// operational log of an OSIRIS JSON Producer. It is authored in the
+// Lexicon too, as validate/log-records.json, in the same format.
+//
+// The parse functions reject a registry with unknown fields, duplicate
+// or malformed codes, unknown severities or stages, or a replacement
+// that is missing, deprecated itself or the code it replaces.
 package registry
 
 import (
@@ -44,7 +47,7 @@ type Entry struct {
 // safe for concurrent use.
 type Registry struct {
 	// SpecVersion is the specification version as the registry writes
-	// it: "1.0" for documents, "1.1.0" for Lexicon authoring.
+	// it: "1.0" for documents, "1.1.0" for the Lexicon registries.
 	SpecVersion string
 	entries     map[string]Entry
 	order       []string
@@ -67,6 +70,7 @@ type family struct {
 var (
 	documentCodes  = family{regexp.MustCompile(`^V-[A-Z]+-[0-9]{3}$`), 1, 3}
 	authoringCodes = family{regexp.MustCompile(`^T-[A-Z]+-[0-9]{3}$`), 0, 0}
+	logCodes       = family{regexp.MustCompile(`^L-[A-Z]+-[0-9]{3}$`), 0, 0}
 )
 
 // Parse decodes and checks a document registry of V-* codes, each with
@@ -79,13 +83,13 @@ func Parse(data []byte) (*Registry, error) {
 	return build(f, documentCodes)
 }
 
-// authoringList decodes the codes object of authoring.json. It keeps
+// lexiconList decodes the codes object of a Lexicon registry. It keeps
 // the order of the members and any repeated code, which a map would
 // lose, so the registry can reject the repetition.
-type authoringList []Entry
+type lexiconList []Entry
 
 // UnmarshalJSON implements [json.Unmarshaler].
-func (l *authoringList) UnmarshalJSON(data []byte) error {
+func (l *lexiconList) UnmarshalJSON(data []byte) error {
 	dec := json.NewDecoder(bytes.NewReader(data))
 	dec.DisallowUnknownFields()
 	tok, err := dec.Token()
@@ -118,14 +122,26 @@ func (l *authoringList) UnmarshalJSON(data []byte) error {
 }
 
 // ParseAuthoring decodes and checks a Lexicon authoring registry of
-// T-* codes. Its entries have no stage. The metadata object is checked
-// when the bundle is loaded, so members unknown here are accepted in it
-// and rejected everywhere else.
+// T-* codes. Its entries have no stage.
 func ParseAuthoring(data []byte) (*Registry, error) {
+	return parseLexicon(data, authoringCodes)
+}
+
+// ParseLogRecords decodes and checks a log record registry of L-*
+// codes. Its entries have no stage.
+func ParseLogRecords(data []byte) (*Registry, error) {
+	return parseLexicon(data, logCodes)
+}
+
+// parseLexicon decodes a registry authored in the Lexicon, whose codes
+// must belong to fam. The metadata object is checked when the bundle is
+// loaded, so members unknown here are accepted in it and rejected
+// everywhere else.
+func parseLexicon(data []byte, fam family) (*Registry, error) {
 	var raw struct {
 		Metadata   json.RawMessage `json:"metadata"`
 		Severities json.RawMessage `json:"severity_levels"`
-		Codes      authoringList   `json:"codes"`
+		Codes      lexiconList     `json:"codes"`
 	}
 	if err := decodeStrict(data, &raw); err != nil {
 		return nil, err
@@ -138,8 +154,7 @@ func ParseAuthoring(data []byte) (*Registry, error) {
 			return nil, fmt.Errorf("registry: decode metadata: %w", err)
 		}
 	}
-	return build(file{SpecVersion: meta.SpecVersion, Codes: raw.Codes},
-		authoringCodes)
+	return build(file{SpecVersion: meta.SpecVersion, Codes: raw.Codes}, fam)
 }
 
 // decodeStrict decodes data into v and rejects unknown members.

@@ -38,6 +38,7 @@ const (
 	kindSchema             = "schema"
 	kindDiagnostics        = "diagnostics"
 	kindLexiconDiagnostics = "lexicon-diagnostics"
+	kindLogDiagnostics     = "log-diagnostics"
 	kindLexicon            = "lexicon"
 	kindLogSchema          = "log-schema"
 )
@@ -49,7 +50,7 @@ var ErrNotEmbedded = errors.New("not embedded")
 // An ArtifactIdentity names one verified artifact.
 type ArtifactIdentity struct {
 	// Kind is "schema", "diagnostics", "lexicon-diagnostics",
-	// "lexicon" or "log-schema".
+	// "log-diagnostics", "lexicon" or "log-schema".
 	Kind    string
 	Version string // artifact version, e.g. "1.0"
 	// Status is the publication status of a Lexicon file, such as
@@ -125,7 +126,8 @@ func (b *Bundle) add(fsys fs.FS, e manifestEntry) error {
 	switch e.Kind {
 	case kindSchema:
 		err = checkSchemaSource(e, data)
-	case kindLexicon, kindLogSchema, kindLexiconDiagnostics:
+	case kindLexicon, kindLogSchema, kindLexiconDiagnostics,
+		kindLogDiagnostics:
 		err = checkLexiconFile(e, data)
 	case kindDiagnostics:
 		if e.Status != "" {
@@ -177,6 +179,7 @@ var lexiconSource = regexp.MustCompile(`/tree/[0-9a-f]{40}/`)
 var lexiconContracts = map[string]string{
 	kindLexicon:            "osirisjson-resource-lexicon",
 	kindLexiconDiagnostics: "osirisjson-lexicon-authoring-codes",
+	kindLogDiagnostics:     "osirisjson-log-record-codes",
 }
 
 // checkLexiconFile checks that the entry of a Lexicon file names its
@@ -224,7 +227,8 @@ func checkLexiconFile(e manifestEntry, data []byte) error {
 // checkLexiconSources checks that the Lexicon files of one version come
 // from the same source, so one is not refreshed without the others.
 func (b *Bundle) checkLexiconSources() error {
-	kinds := []string{kindLexiconDiagnostics, kindLexicon, kindLogSchema}
+	kinds := []string{kindLexiconDiagnostics, kindLogDiagnostics,
+		kindLexicon, kindLogSchema}
 	for key, a := range b.artifacts {
 		if !slices.Contains(kinds, key.kind) {
 			continue
@@ -258,6 +262,13 @@ func (b *Bundle) Diagnostics(version string) ([]byte, ArtifactIdentity, error) {
 // slice must not be modified.
 func (b *Bundle) LexiconDiagnostics(version string) ([]byte, ArtifactIdentity, error) {
 	return b.get(kindLexiconDiagnostics, version)
+}
+
+// LogDiagnostics returns the bytes and identity of the log record
+// diagnostic registry with the given version. The returned slice must
+// not be modified.
+func (b *Bundle) LogDiagnostics(version string) ([]byte, ArtifactIdentity, error) {
+	return b.get(kindLogDiagnostics, version)
 }
 
 // Lexicon returns the bytes and identity of the Lexicon catalog, the
