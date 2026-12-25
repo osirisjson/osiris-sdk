@@ -237,8 +237,12 @@ names, including extension keys.
 
 ## 7.2 Color
 
-With color, the outcome word and the severity of each diagnostic are
-wrapped in ANSI color sequences. `auto` colors when standard output is
+With color, the outcome of each input is a badge: capital letters on a
+colored background, such as `VALID` on green, `INVALID` on red and
+`NO VERDICT` on yellow. The severity of each diagnostic is bold colored
+text. Both use ANSI color sequences, so the exact shades depend on the
+terminal theme. Without color the outcome words are in lowercase, as
+shown above. `auto` colors when standard output is
 a terminal, the `NO_COLOR` environment variable is empty and `TERM` is
 not `dumb`. `always` and `never` override the detection. JSON output
 is never colored.

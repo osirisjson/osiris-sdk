@@ -177,6 +177,10 @@ documents (excluding links, code examples and tables), we adhere to:
   the Lexicon version and status in a `note:` line instead of saying
   that Level 3 ran no checks.
 - `Limits.MaxSchemaSteps` also bounds each Level 3 property profile.
+- Colored text output shows the outcome of `validate`, `lexicon check`
+  and `lexicon generate` as a badge, capital letters on a colored
+  background, and severities in bold. Output without color and JSON
+  output are unchanged.
 - Every reference is resolved when a schema is compiled, including
   references in unused `$defs`, and a reference cycle that never
   descends into the instance is rejected at compile time instead of

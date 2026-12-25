@@ -1,8 +1,8 @@
 exit 1
 -- stdout --
-testdata/lexicon/invalid/lexicon/v1.1/log: [31mfailed[39m, 1 error (mode documented)
+testdata/lexicon/invalid/lexicon/v1.1/log: [97;41m FAILED [0m, 1 error (mode documented)
   note: core schema testdata/lexicon/invalid/schema/v1.1/osiris.schema.json (sha256 e16c5aa54f8dbe40856dc509f2e5c65f6f77d037e24c1a06a582add00903acf2)
-  [31merror[39m T-LOG-002 Log contract reference does not resolve
+  [1;31merror[0m T-LOG-002 Log contract reference does not resolve
     testdata/lexicon/invalid/lexicon/v1.1/log/log.json#/events/run_started/family: "runtime" is not defined in families
 
 Rules

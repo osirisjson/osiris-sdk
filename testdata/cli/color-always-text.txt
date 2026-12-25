@@ -1,10 +1,10 @@
 exit 1
 -- stdout --
-testdata/conformance/v1.0/invalid-graph/duplicate-resource-id.json: [31minvalid[39m, 1 error
-  [31merror[39m V-ID-001 Duplicate resource id
+testdata/conformance/v1.0/invalid-graph/duplicate-resource-id.json: [97;41m INVALID [0m, 1 error
+  [1;31merror[0m V-ID-001 Duplicate resource id
     /topology/resources/1/id: duplicate resource id; first used at /topology/resources/0/id
     related /topology/resources/0/id: first occurrence
-testdata/conformance/v1.0/valid/no-provider.json: [32mvalid[39m
+testdata/conformance/v1.0/valid/no-provider.json: [30;42m VALID [0m
 
 Rules
   V-ID-001 Duplicate resource id
