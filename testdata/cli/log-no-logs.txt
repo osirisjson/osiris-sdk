@@ -1,0 +1,4 @@
+exit 2
+-- stdout --
+-- stderr --
+testdata/log: not validated: directory contains no .jsonl files

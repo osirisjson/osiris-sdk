@@ -218,7 +218,7 @@ func validateAll(ctx context.Context, eng *validation.Engine, cfg config, stdin 
 		SchemaHint: cfg.schemaVersion,
 	}
 	var results []result
-	for _, in := range expandInputs(cfg.inputs) {
+	for _, in := range expandInputs(cfg.inputs, ".json") {
 		if in.opErr != nil {
 			results = append(results, result{file: in.file, opErr: in.opErr})
 			continue
@@ -366,10 +366,11 @@ type input struct {
 }
 
 // expandInputs turns command line inputs into document sources. A
-// directory expands to the "*.json" files directly inside it. Files
+// directory expands to the files directly inside it whose names end in
+// ext. Files
 // are ordered by display path and standard input comes last, so the
 // output order does not depend on argument or directory order.
-func expandInputs(args []string) []input {
+func expandInputs(args []string, ext string) []input {
 	var files []input
 	stdin := false
 	for _, arg := range args {
@@ -377,7 +378,7 @@ func expandInputs(args []string) []input {
 			stdin = true
 			continue
 		}
-		files = append(files, expandArg(arg)...)
+		files = append(files, expandArg(arg, ext)...)
 	}
 	sort.SliceStable(files, func(i, j int) bool {
 		return files[i].file < files[j].file
@@ -389,8 +390,8 @@ func expandInputs(args []string) []input {
 }
 
 // expandArg turns one file or directory argument into document
-// sources.
-func expandArg(arg string) []input {
+// sources, see expandInputs.
+func expandArg(arg, ext string) []input {
 	display := filepath.ToSlash(arg)
 	fi, err := os.Stat(arg)
 	if err != nil {
@@ -405,7 +406,7 @@ func expandArg(arg string) []input {
 	}
 	var files []input
 	for _, e := range entries {
-		if e.IsDir() || !strings.HasSuffix(e.Name(), ".json") {
+		if e.IsDir() || !strings.HasSuffix(e.Name(), ext) {
 			continue
 		}
 		p := filepath.Join(arg, e.Name())
@@ -415,7 +416,7 @@ func expandArg(arg string) []input {
 	if len(files) == 0 {
 		return []input{{file: display, opErr: &opError{
 			Kind:    kindNoInputs,
-			Message: "directory contains no .json files",
+			Message: "directory contains no " + ext + " files",
 		}}}
 	}
 	return files

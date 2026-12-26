@@ -85,6 +85,10 @@ expect_exit 0 validate - <"$corpus/valid/no-provider.json"
 expect_exit 2 validate --profile unknown "$corpus/valid"
 mkdir -p "$work/empty"
 expect_exit 2 validate "$work/empty"
+expect_exit 0 log validate "$root/testdata/log/valid"
+expect_exit 1 log validate "$root/testdata/log/invalid"
+expect_exit 0 log validate - <"$root/testdata/log/valid/contract-examples.jsonl"
+expect_exit 2 log validate "$work/empty"
 
 # Every NDJSON line of a multi-input run must be a JSON object.
 "$bin" validate --format json "$corpus/valid" "$corpus/invalid-graph" \

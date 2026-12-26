@@ -3,11 +3,13 @@ exit 2
 -- stderr --
 Usage: osirisjson <command> [flags] [argument ...]
 
-Validate OSIRIS JSON documents, and check OSIRIS JSON Lexicon sources
-and generate the files derived from them, offline.
+Validate OSIRIS JSON documents and OSIRIS JSON Producer logs, and check
+OSIRIS JSON Lexicon sources and generate the files derived from them,
+offline.
 
 Commands:
   validate          validate OSIRIS JSON documents
+  log validate      validate operational logs of OSIRIS JSON Producers
   lexicon check     check OSIRIS JSON Lexicon sources
   lexicon generate  generate the files at the Lexicon root
 

@@ -94,8 +94,8 @@ type Finding struct {
 	Severity validation.Severity
 	Line     int // 1-based line
 	// Column is the 1-based byte column of the value at Pointer. For
-	// malformed JSON it is near the problem, or 1 when the line ends too
-	// early.
+	// malformed JSON it is near the problem, or 1 when the line ends
+	// too early.
 	Column int
 	// Pointer is the RFC 6901 JSON Pointer of the value within the
 	// record; "" is the record itself.

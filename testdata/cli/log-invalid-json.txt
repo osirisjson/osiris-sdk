@@ -1,0 +1,147 @@
+exit 1
+-- stdout --
+{
+  "envelopeVersion": "1.0",
+  "command": "log validate",
+  "file": "testdata/log/invalid/producer-mistakes.jsonl",
+  "status": "validation_error",
+  "valid": false,
+  "lines": 9,
+  "records": 8,
+  "counts": {
+    "error": 8,
+    "warning": 0,
+    "info": 0
+  },
+  "truncated": false,
+  "findings": [
+    {
+      "code": "L-EVT-004",
+      "title": "Message differs from the registered event message",
+      "severity": "error",
+      "line": 2,
+      "column": 96,
+      "pointer": "/message",
+      "event": "target_collected",
+      "message": "value must be \"target collected\"",
+      "keyword": "const",
+      "schemaPointer": "/$defs/event.target_collected/properties/message/const"
+    },
+    {
+      "code": "L-REC-004",
+      "title": "Unknown or misplaced attribute",
+      "severity": "error",
+      "line": 3,
+      "column": 337,
+      "pointer": "/site_name",
+      "event": "target_collected",
+      "message": "attribute is not registered at this location",
+      "keyword": "false",
+      "schemaPointer": "/additionalProperties"
+    },
+    {
+      "code": "L-EVT-002",
+      "title": "Required event attribute missing",
+      "severity": "error",
+      "line": 4,
+      "column": 1,
+      "pointer": "",
+      "event": "target_collected",
+      "message": "event target_collected requires attribute \"discovered\"",
+      "keyword": "required",
+      "schemaPointer": "/$defs/event.target_collected/required"
+    },
+    {
+      "code": "L-LIN-002",
+      "title": "Blank line",
+      "severity": "error",
+      "line": 5,
+      "column": 1,
+      "pointer": "",
+      "message": "line is blank"
+    },
+    {
+      "code": "L-LIN-004",
+      "title": "Repeated member name",
+      "severity": "error",
+      "line": 6,
+      "column": 70,
+      "pointer": "/severity",
+      "message": "member name repeated in the same object"
+    },
+    {
+      "code": "L-REC-002",
+      "title": "Unsupported log contract version",
+      "severity": "error",
+      "line": 7,
+      "column": 138,
+      "pointer": "/log_contract_version",
+      "message": "only version 1.1.0-draft.1 is supported; the record was not checked further"
+    },
+    {
+      "code": "L-LIN-001",
+      "title": "Line is not valid JSON",
+      "severity": "error",
+      "line": 8,
+      "column": 2,
+      "pointer": "",
+      "message": "malformed JSON"
+    },
+    {
+      "code": "L-LIN-003",
+      "title": "Last line has no newline",
+      "severity": "error",
+      "line": 9,
+      "column": 451,
+      "pointer": "",
+      "message": "no newline after the last record"
+    }
+  ],
+  "codes": {
+    "L-EVT-002": {
+      "description": "The record is missing an attribute listed in required_attributes for this event."
+    },
+    "L-EVT-004": {
+      "description": "The message must match the static text in the event definition. Put variable data in attributes."
+    },
+    "L-LIN-001": {
+      "description": "Each line must contain exactly one UTF-8 JSON value without a byte order mark. An interrupted write can leave an incomplete value on the last line."
+    },
+    "L-LIN-002": {
+      "description": "Each line must contain a record. Empty lines and lines containing only whitespace are invalid."
+    },
+    "L-LIN-003": {
+      "description": "Every record, including the last one, must end with a newline. Report this when the last line contains a complete JSON value without its terminator."
+    },
+    "L-LIN-004": {
+      "description": "Each member name must be unique within its object, including inside generator and scope. Check for duplicates before a decoder can discard a value."
+    },
+    "L-REC-002": {
+      "description": "The declared log_contract_version is well formed but unsupported by the validator. Report only this record diagnostic and skip further record and event checks. This finding does not establish whether the record conforms to its declared version."
+    },
+    "L-REC-004": {
+      "description": "The attribute is unknown or appears in the wrong location. Only registered attributes are allowed at the top level and inside generator and scope. Aliases are prohibited."
+    }
+  },
+  "report": {
+    "contractVersion": "0.1",
+    "engineVersion": "0.0.0-test",
+    "inputSha256": "f677db689345a6ed56b3d4dfee54d3e121552cdd564b660ac34072e578d2509e",
+    "logContractVersion": "1.1.0-draft.1",
+    "schema": {
+      "kind": "log-schema",
+      "version": "1.1",
+      "status": "draft",
+      "sha256": "34c610ecd52190bdc49ace484b1b33fc2a1848b6de0f14368c1b75d461eaf06b",
+      "source": "https://github.com/osirisjson/osiris/tree/b88bd8c695510b0853fb21ee21d52b01fe811d7e/lexicon/v1.1"
+    },
+    "registry": {
+      "kind": "log-diagnostics",
+      "version": "1.1",
+      "status": "draft",
+      "sha256": "d8fbb2833d3bf33863084205e62daff670ee42e26fb328132a38394437aa25f2",
+      "source": "https://github.com/osirisjson/osiris/tree/b88bd8c695510b0853fb21ee21d52b01fe811d7e/lexicon/v1.1"
+    }
+  }
+}
+-- stderr --
