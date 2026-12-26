@@ -7,12 +7,12 @@
 | Last revision date | 26 December 2026 |
 | Status    | Draft |
 | Document ID | OSIRIS-ADG-SDK-CLI-1.0 |
-| Document URI | [OSIRIS-ADG-SDK-CLI-1.0](https://github.com/osirisjson/osiris-sdk/tree/main/docs/guidelines/v1.0/OSIRIS-SDK-CLI.md) |
+| Document URI | [OSIRIS-ADG-SDK-CLI-1.0](https://github.com/osirisjson/osiris-sdk/tree/main/docs/guidelines/v1.0/OSIRIS-JSON-SDK-CLI.md) |
 | Document Name | OSIRIS JSON SDK Command Line Guidelines |
-| Specification ID | OSIRIS-1.0 |
-| Specification URI | [OSIRIS-1.0](https://github.com/osirisjson/osiris/tree/main/specification/v1.0/OSIRIS-JSON-v1.0.md) |
-| Schema URI | [OSIRIS-1.0](https://osirisjson.org/schema/v1.0/osiris.schema.json) |
-| SDK release | `go.osirisjson.org/sdk` v0.2.0 |
+| OSIRIS JSON Specification ID | OSIRIS-1.0 |
+| OSIRIS JSON Specification URI | [OSIRIS-1.0](https://github.com/osirisjson/osiris/tree/main/specification/v1.0/OSIRIS-JSON-v1.0.md) |
+| OSIRIS JSON Schema URI | [OSIRIS-1.0](https://osirisjson.org/schema/v1.0/osiris.schema.json) |
+| OSIRIS JSON SDK release | `go.osirisjson.org/sdk` v0.3.0 |
 | License   | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Repository | [github.com/osirisjson/osiris-sdk](https://github.com/osirisjson/osiris-sdk) |
 
@@ -20,7 +20,7 @@ This document describes the `osirisjson` command of the OSIRIS JSON
 SDK: its inputs, flags, output formats, streams and exit statuses. It
 is written for people who run the command in a terminal or a CI
 pipeline and for developers who parse its output. The command calls
-the validation engine described in [OSIRIS-ADG-SDK-VE-1.0](OSIRIS-SDK-VALIDATION-ENGINE.md)
+the validation engine described in [OSIRIS-ADG-SDK-VE-1.0](OSIRIS-JSON-SDK-VALIDATION-ENGINE.md)
 and adds no validation rule of its own: the Go package and the command
 report the same verdict, codes and pointers for the same input.
 
@@ -47,10 +47,10 @@ Installation is described in [INSTALL.md](../../../INSTALL.md).
 
 # 1 Principles
 
-- **Offline and read-only.** The `validate` command validates against the schema
-  and registry embedded in the binary. It makes no network request,
-  checks for no updates, fetches no schema named by a document and
-  MUST never modifies an input.
+- **Offline and read-only.** The `validate` command validates against
+  the schema and registry embedded in the binary. It makes no network
+  request, checks for no updates, fetches no schema named by a document
+  and never modifies an input.
 - **Results on standard output, problems on standard error.** A
   caller can redirect the report and still see why an input was not
   validated.
@@ -71,25 +71,20 @@ osirisjson --help | -h | help
 ```
 
 `--version` prints `osirisjson <version>`, for example
-`osirisjson 0.2.0`; the version is the SDK release recorded in every
-report. `--help` prints an overview of the commands, and
+`osirisjson 0.3.0`; the version is the OSIRIS JSON SDK release recorded
+in every report. `--help` prints an overview of the commands, and
 `osirisjson validate --help` prints the flags of `validate`. `-v`,
 `--version`, `-h` and `--help` are also accepted after `validate`.
 With no arguments the command prints the overview on standard error
 and exits with `2`. An unknown command exits with `2`.
 
 Sections 3 to 9 describe `validate`, and section 10 `log validate`.
-`lexicon check` checks the sources
-of an OSIRIS JSON Lexicon tree for contributors and maintainers; run
-`osirisjson lexicon check --help` for its paths, flags and exit statuses.
-
-`lexicon generate` writes the files at the root of that tree that are
-derived from its sources, and is the only command that writes files. With
-`--check` it writes nothing and exits with `1` when a file is missing,
-changed or unexpected, so CI can detect drift. Its report is JSON by
-default, unlike the other commands; use `--format text` to read it in a
-terminal. Run `osirisjson lexicon generate --help` for the files, flags
-and exit statuses.
+`lexicon check` checks the sources of an OSIRIS JSON Lexicon tree, and
+`lexicon generate` writes the files derived from them. It is the only
+command that writes files, and its report is JSON by default, unlike the
+other commands. Both are described in [OSIRIS-ADG-SDK-LEX-1.0](OSIRIS-JSON-SDK-LEXICON.md),
+with a CI job and a reference of the `T-*` codes. Add `--help` to either
+command for its flags and exit statuses.
 
 # 3 Inputs
 
@@ -143,7 +138,7 @@ this.
   routing version. Write `./1.0.0` for a file named like a version.
   The engine assumes Draft 2020-12 when the schema omits its dialect.
   An unreadable file, a different dialect or a keyword outside the
-  [supported subset](OSIRIS-SDK-VALIDATION-ENGINE.md#9-schema-evaluator)
+  [supported subset](OSIRIS-JSON-SDK-VALIDATION-ENGINE.md#9-schema-evaluator)
   causes exit `2` before validation.
 
 > [!NOTE]
@@ -293,7 +288,7 @@ order.
   },
   "report": {
     "contractVersion": "0.3",
-    "engineVersion": "0.2.0",
+    "engineVersion": "0.3.0",
     "inputSha256": "<sha256 of the input bytes>",
     "declaredVersion": "1.0.0",
     "schema": {
@@ -350,7 +345,7 @@ notice, and at most 500 in total, followed by a V-DIAG-001 notice.
 
 Each envelope stands alone: titles, descriptions and specification
 references come from the registry embedded in the same binary, so an
-envelope can be read without the SDK at hand.
+envelope can be read without the OSIRIS JSON SDK at hand.
 
 ## 8.3 Operational errors
 
@@ -393,8 +388,8 @@ wording MAY change.
 Within one `envelopeVersion`, members are added but never removed,
 renamed or given a new meaning. Parsers SHOULD ignore members they do
 not know. A change that removes or redefines a member gets a new
-`envelopeVersion`, announced in the SDK `CHANGELOG.md`. The `report`
-member also carries the engine `contractVersion`.
+`envelopeVersion`, announced in the OSIRIS JSON SDK `CHANGELOG.md`.
+The `report` member also carries the engine `contractVersion`.
 
 # 9 CI usage
 
@@ -418,7 +413,7 @@ exit "$status"
 
 Record the profile, any schema hint, `report.engineVersion`,
 `report.schema.sha256` and `report.registry.sha256` with the results.
-[Pin the CLI version](OSIRIS-SDK-MIGRATION.md#9-pinning-a-release)
+[Pin the CLI version](OSIRIS-JSON-SDK-MIGRATION.md#9-pinning-a-release)
 to reproduce a run later.
 
 # 10 OSIRIS JSON Producer logs
