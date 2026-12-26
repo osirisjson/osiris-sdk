@@ -257,15 +257,25 @@ func writeLocation(b *strings.Builder, name string, data []byte, pointer string)
 }
 
 // writeExcerpt writes the position of pointer in data and the lines
-// around it. Long lines, such as those of minified documents, are cut
-// to a window around the column, marked with "...".
+// around it. Long lines, such as those of minified documents, are cut,
+// marked with "...".
 func writeExcerpt(b *strings.Builder, name string, data []byte, pointer string) {
 	line, col, ok := writeLocation(b, name, data, pointer)
 	if !ok {
 		return
 	}
-	// A final newline ends the last line; it does not start another.
-	lines := strings.Split(strings.TrimSuffix(string(data), "\n"), "\n")
+	writeLines(b, splitLines(data), line, col)
+}
+
+// splitLines returns the lines of data. A final newline ends the last
+// line; it does not start another.
+func splitLines(data []byte) []string {
+	return strings.Split(strings.TrimSuffix(string(data), "\n"), "\n")
+}
+
+// writeLines writes the lines around the 1-based line, cut to a window
+// around the 1-based byte column col.
+func writeLines(b *strings.Builder, lines []string, line, col int) {
 	first := max(line-excerptContext, 1)
 	last := min(line+excerptContext, len(lines))
 	width := len(strconv.Itoa(last))

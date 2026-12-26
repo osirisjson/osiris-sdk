@@ -1,0 +1,22 @@
+exit 2
+-- stdout --
+{
+  "envelopeVersion": "1.0",
+  "command": "log validate",
+  "file": "missing.jsonl",
+  "status": "operational_error",
+  "valid": false,
+  "lines": 0,
+  "records": 0,
+  "counts": {
+    "error": 0,
+    "warning": 0,
+    "info": 0
+  },
+  "truncated": false,
+  "operationalError": {
+    "kind": "file_not_found",
+    "message": "file not found"
+  }
+}
+-- stderr --

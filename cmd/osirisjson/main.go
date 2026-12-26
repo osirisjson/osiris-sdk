@@ -1,5 +1,6 @@
-// osirisjson validates OSIRIS JSON documents, checks OSIRIS JSON
-// Lexicon sources and generates the files derived from them.
+// osirisjson validates OSIRIS JSON documents and the operational logs of
+// OSIRIS JSON Producers, checks OSIRIS JSON Lexicon sources and generates
+// the files derived from them.
 //
 // The validate command reads documents from files, directories or
 // standard input, checks each one with the OSIRIS JSON validation
@@ -10,6 +11,7 @@
 // Usage:
 //
 //	osirisjson validate [flags] [input ...]
+//	osirisjson log validate [flags] [input ...]
 //	osirisjson lexicon check [flags] [path ...]
 //	osirisjson lexicon generate [flags] [root]
 //	osirisjson --version | -v
@@ -64,6 +66,19 @@
 //	1  at least one input has an error diagnostic
 //	2  an input could not be validated or reached no verdict, or the
 //	   command line is invalid
+//
+// The log validate command checks the operational logs that OSIRIS JSON
+// Producers write in JSON mode, JSON Lines with one record per line,
+// against the log contract of the OSIRIS JSON Lexicon. Each finding
+// carries an L-* code. An input is a file, a directory, which contributes
+// the files directly inside it whose names end in ".jsonl", or "-" for
+// standard input. The order of events is not checked, and a log without
+// records conforms.
+//
+// Its flags are --format, --color and --verbose, as for validate, and
+// its exit status is 0 when every log conforms, 1 when at least one has a
+// finding of severity error, and 2 when a log could not be checked or the
+// command line is invalid.
 //
 // The lexicon check command checks the naming schemas, resource
 // modules and operational log contract of an OSIRIS JSON Lexicon
@@ -158,11 +173,13 @@ type env struct {
 
 const usage = `Usage: osirisjson <command> [flags] [argument ...]
 
-Validate OSIRIS JSON documents, and check OSIRIS JSON Lexicon sources
-and generate the files derived from them, offline.
+Validate OSIRIS JSON documents and OSIRIS JSON Producer logs, and check
+OSIRIS JSON Lexicon sources and generate the files derived from them,
+offline.
 
 Commands:
   validate          validate OSIRIS JSON documents
+  log validate      validate operational logs of OSIRIS JSON Producers
   lexicon check     check OSIRIS JSON Lexicon sources
   lexicon generate  generate the files at the Lexicon root
 
@@ -196,6 +213,8 @@ func run(ctx context.Context, args []string, e env) int {
 		return exitOK
 	case "validate":
 		return runValidate(ctx, args[1:], e)
+	case "log":
+		return runLog(ctx, args[1:], e)
 	case "lexicon":
 		return runLexicon(ctx, args[1:], e)
 	}

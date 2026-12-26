@@ -1,0 +1,11 @@
+exit 2
+-- stdout --
+-- stderr --
+Usage: osirisjson log <command> [flags] [input ...]
+
+Validate the operational logs of OSIRIS JSON Producers, offline.
+
+Commands:
+  validate  check the lines and records of a log against the log contract
+
+Run "osirisjson log <command> --help" for the flags of a command.

@@ -1,0 +1,4 @@
+exit 2
+-- stdout --
+-- stderr --
+<stdin>: not validated: line 1: line too long: more than 1048576 bytes

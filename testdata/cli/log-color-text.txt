@@ -1,0 +1,39 @@
+exit 1
+-- stdout --
+testdata/log/invalid/producer-mistakes.jsonl: [97;41m INVALID [0m, 8 errors, 8 records
+  note: log contract 1.1.0-draft.1 (draft)
+  [1;31merror[0m L-EVT-004 Message differs from the registered event message
+    testdata/log/invalid/producer-mistakes.jsonl:2:96 /message in target_collected: value must be "target collected"
+  [1;31merror[0m L-REC-004 Unknown or misplaced attribute
+    testdata/log/invalid/producer-mistakes.jsonl:3:337 /site_name in target_collected: attribute is not registered at this location
+  [1;31merror[0m L-EVT-002 Required event attribute missing
+    testdata/log/invalid/producer-mistakes.jsonl:4:1 in target_collected: event target_collected requires attribute "discovered"
+  [1;31merror[0m L-LIN-002 Blank line
+    testdata/log/invalid/producer-mistakes.jsonl:5:1: line is blank
+  [1;31merror[0m L-LIN-004 Repeated member name
+    testdata/log/invalid/producer-mistakes.jsonl:6:70 /severity: member name repeated in the same object
+  [1;31merror[0m L-REC-002 Unsupported log contract version
+    testdata/log/invalid/producer-mistakes.jsonl:7:138 /log_contract_version: only version 1.1.0-draft.1 is supported; the record was not checked further
+  [1;31merror[0m L-LIN-001 Line is not valid JSON
+    testdata/log/invalid/producer-mistakes.jsonl:8:2: malformed JSON
+  [1;31merror[0m L-LIN-003 Last line has no newline
+    testdata/log/invalid/producer-mistakes.jsonl:9:451: no newline after the last record
+
+Rules
+  L-EVT-002 Required event attribute missing
+    The record is missing an attribute listed in required_attributes for this event.
+  L-EVT-004 Message differs from the registered event message
+    The message must match the static text in the event definition. Put variable data in attributes.
+  L-LIN-001 Line is not valid JSON
+    Each line must contain exactly one UTF-8 JSON value without a byte order mark. An interrupted write can leave an incomplete value on the last line.
+  L-LIN-002 Blank line
+    Each line must contain a record. Empty lines and lines containing only whitespace are invalid.
+  L-LIN-003 Last line has no newline
+    Every record, including the last one, must end with a newline. Report this when the last line contains a complete JSON value without its terminator.
+  L-LIN-004 Repeated member name
+    Each member name must be unique within its object, including inside generator and scope. Check for duplicates before a decoder can discard a value.
+  L-REC-002 Unsupported log contract version
+    The declared log_contract_version is well formed but unsupported by the validator. Report only this record diagnostic and skip further record and event checks. This finding does not establish whether the record conforms to its declared version.
+  L-REC-004 Unknown or misplaced attribute
+    The attribute is unknown or appears in the wrong location. Only registered attributes are allowed at the top level and inside generator and scope. Aliases are prohibited.
+-- stderr --

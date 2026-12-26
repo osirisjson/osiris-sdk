@@ -1,0 +1,33 @@
+exit 0
+-- stdout --
+Usage: osirisjson log validate [flags] [input ...]
+
+Validate operational logs of OSIRIS JSON Producers: JSON Lines, one
+record per line, as written in JSON mode.
+
+Inputs:
+  <file>    validate a file
+  <dir>     validate the *.jsonl files directly inside a directory
+  -         read one log from standard input (the default when no input
+            is given and standard input is not a terminal)
+
+Each record is checked on its own. The order of events and missing
+lifecycle events are not reported, because a log can be filtered by
+severity. A log without records conforms; the output shows the number
+of records.
+
+Flags:
+  --format text|json                output format (default "text")
+  --color always|never|auto         color text output (default "auto")
+  --verbose                         show an excerpt of the log for each
+                                    finding (text format)
+  -h, --help                        show this help
+  -v, --version                     show the version
+
+Exit status:
+  0 conforms, 1 error findings, 2 not validated or usage error.
+
+Examples:
+  osirisjson log validate run.jsonl
+  osirisjson log validate --format json ./logs/
+-- stderr --
