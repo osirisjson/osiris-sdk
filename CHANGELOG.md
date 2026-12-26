@@ -17,6 +17,19 @@ documents (excluding links, code examples and tables), we adhere to:
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-26
+
+This release adds Level 3 domain advice, validation of OSIRIS JSON
+Producer logs, and offline checks and file generation for OSIRIS JSON
+Lexicon sources. Verdicts and exit statuses of `validate` with the
+embedded schema are unchanged from v0.2.0, but `--profile strict` can
+now report warnings and info. Programs that expect a `strict` report
+without them, or that use `--schema` with their own schema file, should
+review the Changed section below. The OSIRIS JSON v1.1 Lexicon files
+embedded in this release are drafts, so the advice and the log contract
+can change in a later release. The [migration guide](docs/guidelines/v1.0/OSIRIS-JSON-SDK-MIGRATION.md)
+describes how to pin and roll back a release.
+
 ### Added
 
 - The schema evaluator supports the keywords introduced in the draft
@@ -154,8 +167,8 @@ documents (excluding links, code examples and tables), we adhere to:
   `Report.Counts` covers all of them. A line longer than 1 MiB ends the
   validation without a verdict. The limits can be changed.
 - The `L-*` registry, `validate/log-records.json` of the OSIRIS JSON
-  OSIRIS JSON Lexicon, is embedded unchanged with the other OSIRIS JSON
-  Lexicon files, all from the same commit.
+  Lexicon, is embedded unchanged with the other OSIRIS JSON Lexicon
+  files, all from the same commit.
 - Two files generated from the draft OSIRIS JSON v1.1 Lexicon are
   embedded: its catalog, `registry.json`, with 48 network resource
   types, and the log record schema, `osiris.log.schema.json`. For these
@@ -220,9 +233,11 @@ documents (excluding links, code examples and tables), we adhere to:
   reported as an unresolved reference instead of an unsupported
   feature. `$anchor` remains unsupported.
 - `osirisjson --help`, and `osirisjson` with no arguments, print an
-  overview of the `validate` and `lexicon check` commands instead of
-  the `validate` usage, which `osirisjson validate --help` prints.
+  overview of all commands instead of the `validate` usage, which
+  `osirisjson validate --help` prints.
   Usage errors of `validate` now point to `osirisjson validate --help`.
+- The guideline files are renamed from `OSIRIS-SDK-*.md` to
+  `OSIRIS-JSON-SDK-*.md`; links to the old names on `main` break.
 
 ## [0.2.0] - 2026-12-17
 
@@ -428,6 +443,7 @@ roll back a release.
   invalid metadata" and also covers metadata values that fail the
   schema other than the timestamp format.
 
-[Unreleased]: https://github.com/osirisjson/osiris-sdk/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/osirisjson/osiris-sdk/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/osirisjson/osiris-sdk/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/osirisjson/osiris-sdk/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/osirisjson/osiris-sdk/releases/tag/v0.1.0
