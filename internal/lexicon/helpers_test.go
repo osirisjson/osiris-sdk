@@ -1,4 +1,5 @@
-// OSIRIS JSON SDK - shared helpers for the Lexicon source check tests.
+// OSIRIS JSON SDK - shared helpers for the OSIRIS JSON Lexicon source
+// check tests.
 
 package lexicon
 
@@ -9,7 +10,8 @@ import (
 	"go.osirisjson.org/sdk/internal/registry"
 )
 
-// embeddedRegistry returns the embedded Lexicon authoring registry.
+// embeddedRegistry returns the embedded OSIRIS JSON Lexicon authoring
+// registry.
 func embeddedRegistry(t *testing.T) *registry.Registry {
 	t.Helper()
 	b, err := bundle.LoadEmbedded()

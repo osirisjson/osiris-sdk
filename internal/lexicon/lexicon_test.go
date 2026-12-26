@@ -1,10 +1,11 @@
-// OSIRIS JSON SDK - tests for the Lexicon source checks.
+// OSIRIS JSON SDK - tests for the OSIRIS JSON Lexicon source checks.
 //
-// testdata/valid is a small synthetic Lexicon root that passes every
-// check in both modes. Each case copies it into memory, changes one
-// file and expects an exact set of findings, so a check that reports
-// more than it should fails as well as one that misses a problem.
-// testdata/core.schema.json stands in for the OSIRIS JSON core schema.
+// testdata/valid is a small synthetic OSIRIS JSON Lexicon root that
+// passes every check in both modes. Each case copies it into memory,
+// changes one file and expects an exact set of findings, so a check
+// that reports more than it should fails as well as one that misses a
+// problem. testdata/core.schema.json stands in for the OSIRIS JSON core
+// schema.
 
 package lexicon
 

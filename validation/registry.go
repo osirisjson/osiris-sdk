@@ -2,7 +2,8 @@
 //
 // The embedded registry owns the meaning of every OSIRIS V-* code.
 // This file exposes read-only lookups so callers such as a CLI or an
-// editor can show a code's title, description and specification link.
+// editor can show a code's title, description and OSIRIS JSON
+// Specification link.
 
 package validation
 

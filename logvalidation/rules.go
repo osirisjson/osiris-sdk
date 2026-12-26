@@ -1,7 +1,7 @@
 // OSIRIS JSON SDK - log record rules and their L-* codes.
 //
 // checkLine applies the rules to one line in the order the OSIRIS JSON
-// Lexicon sets, so one problem gives one finding:
+// OSIRIS JSON Lexicon sets, so one problem gives one finding:
 //
 //  1. A blank line is L-LIN-002 and a line that is not one JSON value
 //     L-LIN-001; neither is checked further. A last line without a

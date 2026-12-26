@@ -1,7 +1,7 @@
 // OSIRIS JSON SDK - generated files of the OSIRIS JSON Lexicon.
 //
-// Generate builds the files at the Lexicon root from the sources in
-// naming/, resources/<category>/ and log/:
+// Generate builds the files at the OSIRIS JSON Lexicon root from the
+// sources in naming/, resources/<category>/ and log/:
 //
 //	registry.json                  every type definition, with its
 //	                               property profile and source location
@@ -64,17 +64,17 @@ var templates embed.FS
 
 // An Artifact is one generated file.
 type Artifact struct {
-	// Name is the file name at the Lexicon root.
+	// Name is the file name at the OSIRIS JSON Lexicon root.
 	Name string
 	// Data is the exact content of the file.
 	Data []byte
 }
 
-// Generate checks the Lexicon root fsys in Documented mode and, when
-// the check has no error finding, builds the files derived from it,
-// sorted by name. It writes nothing. The findings of the check are
-// always returned; artifacts is nil when one of them is an error. The
-// error is non-nil only when the check or the generation could not
+// Generate checks the OSIRIS JSON Lexicon root fsys in Documented mode
+// and, when the check has no error finding, builds the files derived
+// from it, sorted by name. It writes nothing. The findings of the check
+// are always returned; artifacts is nil when one of them is an error.
+// The error is non-nil only when the check or the generation could not
 // complete, as for [Checker.Check].
 func (c *Checker) Generate(ctx context.Context, fsys fs.FS, limits schema.Limits) (artifacts []Artifact, findings []Finding, err error) {
 	r, src, err := c.check(ctx, fsys, Options{Mode: Documented, Limits: limits})

@@ -27,7 +27,7 @@ type Report struct {
 	// LevelsUnavailable lists, in order, the levels the profile
 	// selects that this engine release cannot run. They run no checks
 	// and do not prevent a verdict. It lists Level 3 for strict in a
-	// release without a Lexicon catalog.
+	// release without an OSIRIS JSON Lexicon catalog.
 	LevelsUnavailable []int
 
 	// Complete reports whether the verdict is final for the profile:
@@ -64,15 +64,15 @@ type ArtifactIdentity struct {
 	// Version is the artifact version, e.g. "1.0". For a local
 	// artifact it is the version of the embedded artifact it replaces.
 	Version string
-	// Status is the publication status of a Lexicon catalog, such as
-	// "draft", and empty for other artifacts.
+	// Status is the publication status of an OSIRIS JSON Lexicon
+	// catalog, such as "draft", and empty for other artifacts.
 	Status string
 	SHA256 string // lowercase hex digest of the artifact
 	// Source is the public URL the artifact was imported from, or
 	// empty for an artifact maintained in this SDK, such as the
-	// diagnostic registry. For a Lexicon catalog it is the source tree
-	// it was generated from, at one commit. For a local artifact it is
-	// the source the caller named, such as a file path.
+	// diagnostic registry. For an OSIRIS JSON Lexicon catalog it is the
+	// source tree it was generated from, at one commit. For a local
+	// artifact it is the source the caller named, such as a file path.
 	Source string
 	// Local reports that the artifact was supplied by the caller and
 	// not verified against the SDK manifest. A report naming a local

@@ -1,4 +1,4 @@
-// OSIRIS JSON SDK - tests for the Lexicon catalog reader.
+// OSIRIS JSON SDK - tests for the OSIRIS JSON Lexicon catalog reader.
 
 package catalog
 

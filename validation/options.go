@@ -52,8 +52,8 @@ type Limits struct {
 // The limits bound only the diagnostics listed in [Report]; they never
 // change the verdict or [Report.Counts], which always cover every
 // finding. They keep reports readable and their size predictable when
-// a document repeats one mistake many times, for example a producer
-// that omits "id" from every resource.
+// a document repeats one mistake many times, for example an OSIRIS JSON
+// Producer that omits "id" from every resource.
 const (
 	// DefaultMaxDiagnostics is the default for Limits.MaxDiagnostics:
 	// at most 500 diagnostics are listed, followed by one V-DIAG-001

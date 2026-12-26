@@ -18,9 +18,10 @@ import (
 	"go.osirisjson.org/sdk/internal/schema"
 )
 
-// maxWalkDepth is the deepest nesting a schema walk follows. Lexicon
-// sources nest a few dozen levels; the bound keeps the per-level state
-// of a walk, such as the instance position of an example, small.
+// maxWalkDepth is the deepest nesting a schema walk follows. OSIRIS
+// JSON Lexicon sources nest a few dozen levels; the bound keeps the
+// per-level state of a walk, such as the instance position of an
+// example, small.
 const maxWalkDepth = 1000
 
 // A walk bounds the schema walks of one Check call. The first limit

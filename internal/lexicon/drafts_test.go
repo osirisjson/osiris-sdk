@@ -1,10 +1,10 @@
 // OSIRIS JSON SDK - opt-in check of the OSIRIS JSON v1.1 draft
-// Lexicon sources.
+// OSIRIS JSON Lexicon sources.
 //
-// The v1.1 Lexicon and core schema are still drafts maintained in the
-// OSIRIS JSON specification repository, so they are not copied here.
-// Set OSIRIS_SPEC_DIR to the root of a checkout of that repository to
-// check lexicon/v1.1 offline, in both modes, against
+// The v1.1 OSIRIS JSON Lexicon and core schema are still drafts
+// maintained in the OSIRIS JSON specification repository, so they are
+// not copied here. Set OSIRIS_SPEC_DIR to the root of a checkout of
+// that repository to check lexicon/v1.1 offline, in both modes, against
 // schema/v1.1/osiris.schema.json. The test fails on an operational
 // error and logs every finding; the drafts may still have findings.
 //

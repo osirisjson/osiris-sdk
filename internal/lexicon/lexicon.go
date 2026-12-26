@@ -4,15 +4,15 @@
 // log/log.json.
 //
 // The checks serve contributors before they open a pull request and
-// maintainers before they regenerate the derived files at the Lexicon
-// root. They are read-only, offline and never decide whether an OSIRIS
-// JSON document is valid; that remains the job of the core schema and
-// the validation engine.
+// maintainers before they regenerate the derived files at the OSIRIS
+// JSON Lexicon root. They are read-only, offline and never decide
+// whether an OSIRIS JSON document is valid; that remains the job of the
+// core schema and the validation engine.
 //
-// A [Checker] is created once with the Lexicon authoring diagnostic
-// registry and the OSIRIS JSON core schema, then [Checker.Check] reads
-// a Lexicon root from an [io/fs.FS] and returns [Finding] values that
-// each carry a registered T-* code.
+// A [Checker] is created once with the OSIRIS JSON Lexicon authoring
+// diagnostic registry and the OSIRIS JSON core schema, then
+// [Checker.Check] reads an OSIRIS JSON Lexicon root from an [io/fs.FS]
+// and returns [Finding] values that each carry a registered T-* code.
 //
 // A resource category is the first segment of a resource type, network
 // in network.router. Categories are discovered by convention: every
@@ -50,7 +50,7 @@
 //     the example records there pass it
 //
 // [Checker.Generate] runs the same check and builds the files at the
-// Lexicon root from sources without errors.
+// OSIRIS JSON Lexicon root from sources without errors.
 package lexicon
 
 import (
@@ -88,7 +88,7 @@ type Options struct {
 	Limits schema.Limits
 }
 
-// A Finding is one problem in the Lexicon sources.
+// A Finding is one problem in the OSIRIS JSON Lexicon sources.
 type Finding struct {
 	// Code is the registered T-* diagnostic code.
 	Code string
@@ -96,7 +96,7 @@ type Finding struct {
 	// "info".
 	Severity string
 	// File is the slash-separated path of the source file, relative to
-	// the Lexicon root.
+	// the OSIRIS JSON Lexicon root.
 	File string
 	// Pointer is the RFC 6901 JSON Pointer of the value in File.
 	Pointer string
@@ -118,14 +118,15 @@ const CoreSchema = "core"
 // coreURI is the registration URI of the core schema.
 const coreURI = "urn:osirisjson:core"
 
-// A Checker checks Lexicon sources. It is safe for concurrent use.
+// A Checker checks OSIRIS JSON Lexicon sources. It is safe for
+// concurrent use.
 type Checker struct {
 	reg      *registry.Registry
 	resource *schema.Schema // core #/$defs/resource
 }
 
-// New returns a Checker that reports codes from reg, a Lexicon
-// authoring registry, and checks example resources against
+// New returns a Checker that reports codes from reg, an OSIRIS JSON
+// Lexicon authoring registry, and checks example resources against
 // #/$defs/resource of core, the bytes of the OSIRIS JSON core schema.
 // It fails if reg lacks a code the checks emit or core does not
 // compile.
@@ -146,12 +147,12 @@ func New(reg *registry.Registry, core []byte) (*Checker, error) {
 	return &Checker{reg: reg, resource: res}, nil
 }
 
-// Check reads the Lexicon root fsys and returns its findings, sorted
-// by file and, within a file, in check order. An empty result means
-// the sources pass every check. The error is non-nil only when the
-// check could not complete: a read failure other than a missing file,
-// cancellation, or an exceeded evaluation or schema walk budget, which
-// wraps [schema.ErrBudgetExceeded].
+// Check reads the OSIRIS JSON Lexicon root fsys and returns its
+// findings, sorted by file and, within a file, in check order. An empty
+// result means the sources pass every check. The error is non-nil only
+// when the check could not complete: a read failure other than a
+// missing file, cancellation, or an exceeded evaluation or schema walk
+// budget, which wraps [schema.ErrBudgetExceeded].
 func (c *Checker) Check(ctx context.Context, fsys fs.FS, opts Options) ([]Finding, error) {
 	r, _, err := c.check(ctx, fsys, opts)
 	if err != nil {

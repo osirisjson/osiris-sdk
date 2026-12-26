@@ -1,10 +1,10 @@
 // OSIRIS JSON SDK - opt-in compilation check of the OSIRIS JSON v1.1
 // draft schemas.
 //
-// The v1.1 core schema and Lexicon are still drafts maintained in the
-// OSIRIS JSON specification repository, so they are not copied here.
-// Set OSIRIS_SPEC_DIR to the root of a checkout of that repository to
-// compile, offline:
+// The v1.1 core schema and OSIRIS JSON Lexicon are still drafts
+// maintained in the OSIRIS JSON specification repository, so they are
+// not copied here. Set OSIRIS_SPEC_DIR to the root of a checkout of
+// that repository to compile, offline:
 //
 //   - schema/v1.1/osiris.schema.json
 //   - every lexicon/v1.1/naming/*.json schema, registered together so

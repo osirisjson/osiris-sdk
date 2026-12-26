@@ -1,5 +1,6 @@
 // Package logvalidation checks the operational log that an OSIRIS JSON
-// Producer writes in JSON mode: JSON Lines, one record per line.
+// OSIRIS JSON Producer writes in JSON mode: JSON Lines, one record per
+// line.
 //
 // A [Validator] is built once with [New]; it loads and verifies the log
 // record schema and the L-* diagnostic registry embedded in the SDK,
@@ -60,8 +61,8 @@ import (
 // ContractVersion identifies the shape and semantics of [Report].
 const ContractVersion = "0.1"
 
-// lexiconVersion is the specification version of the embedded Lexicon
-// files the validator reads.
+// lexiconVersion is the OSIRIS JSON Specification version of the
+// embedded OSIRIS JSON Lexicon files the validator reads.
 const lexiconVersion = "1.1"
 
 // schemaURI is the registration URI of the log record schema, whose
