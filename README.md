@@ -7,10 +7,11 @@
 
 > [!NOTE]
 > During `v0.x`, OSIRIS JSON SDK behavior may change between minor
-> releases. We record changes in the [changelog](CHANGELOG.md). We plan
-> to deprecate `osirisjson/osiris-toolbox` after OSIRIS JSON SDK `v0.3.0`
-> introduces Level 3 validation. See the [migration guide](docs/guidelines/v1.0/OSIRIS-JSON-SDK-MIGRATION.md)
-> if you use `@osirisjson/cli`.
+> releases. We record changes in the [changelog](CHANGELOG.md).
+>
+> The OSIRIS JSON SDK replaces `osirisjson/osiris-toolbox`, which will
+> be deprecated. If you use `@osirisjson/cli`, follow the
+> [migration guide](docs/guidelines/v1.0/OSIRIS-JSON-SDK-MIGRATION.md).
 
 The **OSIRIS JSON SDK** is the reference validation engine for
 [OSIRIS JSON](https://github.com/osirisjson/osiris) documents.
