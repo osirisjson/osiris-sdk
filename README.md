@@ -6,16 +6,44 @@
 [![Security Rating](https://sonarcloud.io/api/project_badges/measure?project=osirisjson_osiris-sdk&metric=security_rating)](https://sonarcloud.io/component_measures?metric=security_rating&id=osirisjson_osiris-sdk)
 
 > [!NOTE]
-> During `v0.x`, SDK behavior may change between minor releases.
-> We record changes in the [changelog](CHANGELOG.md). We plan to
-> deprecate `osirisjson/osiris-toolbox` after SDK `v0.3.0` introduces
-> Level 3 validation. See the [migration guide](docs/guidelines/v1.0/OSIRIS-SDK-MIGRATION.md)
+> During `v0.x`, OSIRIS JSON SDK behavior may change between minor
+> releases. We record changes in the [changelog](CHANGELOG.md). We plan
+> to deprecate `osirisjson/osiris-toolbox` after OSIRIS JSON SDK `v0.3.0`
+> introduces Level 3 validation. See the [migration guide](docs/guidelines/v1.0/OSIRIS-JSON-SDK-MIGRATION.md)
 > if you use `@osirisjson/cli`.
 
 The **OSIRIS JSON SDK** is the reference validation engine for
 [OSIRIS JSON](https://github.com/osirisjson/osiris) documents.
 It ships as Go packages and as a command, `osirisjson`, that share the
 same rules, codes and results. See [Go packages](#go-packages).
+
+## Where the OSIRIS JSON SDK fits
+
+OSIRIS JSON is an Open Specification that describe infrastructures at a
+point in time generating a vendor-neutral JSON document: its resources,
+how they connect and how they are grouped. The OSIRIS JSON SDK is the
+part that checks documents against the rules of the Specification format.
+
+```mermaid
+flowchart LR
+  SPEC["Specification and schema"] -- "define the rules" --> OSIRIS JSON SDK["OSIRIS JSON SDK"]
+  PROD["Producer"] -- "writes" --> DOC["OSIRIS JSON document"]
+  DOC -- "is read by" --> CONS["Consumer"]
+  OSIRIS JSON SDK -- "validates" --> DOC
+```
+
+| Part | What it does | Repository |
+|---|---|---|
+| OSIRIS JSON Specification | Defines the vendor-neutral format, its JSON Schema and the Lexicon of types and property names | [osiris](https://github.com/osirisjson/osiris) |
+| OSIRIS JSON SDK | Validates documents, producer logs and Lexicon sources | This repository |
+| OSIRIS JSON Producers | Read infrastructure from a vendor and write OSIRIS JSON documents | [osiris-producers](https://github.com/osirisjson/osiris-producers) |
+| OSIRIS JSON Consumers | Read OSIRIS JSON documents and turn them into documentation and diagrams | [osiris-consumers](https://github.com/osirisjson/osiris-consumers) |
+
+An OSIRIS JSON Producer can validate a document before it publishes it,
+and an OSIRIS JSON Consumer before it imports it. You can also run
+`osirisjson` yourself, on any document.
+
+## Principles
 
 | Principle | Description |
 |---|---|
@@ -28,7 +56,7 @@ same rules, codes and results. See [Go packages](#go-packages).
 ## Getting started
 
 This example sets up a Go project that validates an OSIRIS JSON document
-with the SDK. It needs Go 1.25 or later.
+with the OSIRIS JSON SDK. It needs Go 1.25 or later.
 
 **Create the project**
 
@@ -38,10 +66,10 @@ cd ~/osirisjson/hello
 go mod init osirisjsonhello
 ```
 
-**Add the SDK dependency**
+**Add the OSIRIS JSON SDK dependency**
 
 ```bash
-go get go.osirisjson.org/sdk@v0.2.0
+go get go.osirisjson.org/sdk@v0.3.0
 ```
 
 **Write the code** in `main.go`
@@ -151,10 +179,10 @@ Levels 2 and 3 run only when Level 1 found no errors.
 > verdict as `default`. They come from the draft OSIRIS JSON v1.1
 > Lexicon, which so far covers `network` resource types. Types of other
 > categories are not checked. See
-> [Level 3 domain advice](docs/guidelines/v1.0/OSIRIS-SDK-VALIDATION-ENGINE.md#43-level-3-domain-advice).
+> [Level 3 domain advice](docs/guidelines/v1.0/OSIRIS-JSON-SDK-VALIDATION-ENGINE.md#43-level-3-domain-advice).
 
-When [version routing](docs/guidelines/v1.0/OSIRIS-SDK-VALIDATION-ENGINE.md#5-version-routing)
-selects a newer minor of a supported major, the SDK uses the newest
+When [version routing](docs/guidelines/v1.0/OSIRIS-JSON-SDK-VALIDATION-ENGINE.md#5-version-routing)
+selects a newer minor of a supported major, the OSIRIS JSON SDK uses the newest
 bundled schema of that major and reports `V-DOC-005`. An unsupported
 declared major stops validation with `V-DOC-004`.
 
@@ -166,7 +194,7 @@ declared major stops validation with `V-DOC-004`.
 | `go.osirisjson.org/sdk/logvalidation` | The operational log of an OSIRIS JSON Producer | A stream, read line by line | `L-*` |
 
 The packages are separate because a log is not an OSIRIS JSON document:
-a conforming log says nothing about the documents the OSIRI JSON
+a conforming log says nothing about the documents the OSIRIS JSON
 Producer wrote.
 `logvalidation` has no profiles or validation levels, and has its own
 `Options` and `Report`. Packages under `internal/` are implementation
@@ -178,13 +206,25 @@ details that other Go modules cannot import.
 OSIRIS JSON Producer writes in JSON mode, one JSON record per line. Go
 programs use the package `go.osirisjson.org/sdk/logvalidation`. Findings
 carry `L-*` codes and say nothing about the validity of a document. The
-log contract is a draft for OSIRIS JSON v1.1. See [OSIRIS JSON Producer logs](docs/guidelines/v1.0/OSIRIS-SDK-CLI.md#10-producer-logs).
+log contract is a draft for OSIRIS JSON v1.1. See [OSIRIS JSON Producer logs](docs/guidelines/v1.0/OSIRIS-JSON-SDK-CLI.md#10-osiris-json-producer-logs).
+
+## OSIRIS JSON Lexicon sources
+
+`osirisjson lexicon check lexicon/v1.1` checks the source files of the
+[OSIRIS JSON Lexicon](https://github.com/osirisjson/osiris) before you
+open a pull request there, and `osirisjson lexicon generate` builds the
+files derived from them. Findings carry `T-*` codes. The
+[Lexicon guidelines](docs/guidelines/v1.0/OSIRIS-JSON-SDK-LEXICON.md) explain
+how to add a property or a type, what to do about each code and how to
+run the checks in CI. The v1.1 Lexicon is a draft on a
+[feature branch](https://github.com/osirisjson/osiris/tree/feature/osiris-1-1-spec-and-taxonomy/lexicon/v1.1)
+of the specification repository and is not on its `main` branch yet.
 
 ## Guidelines
 
-The [SDK guidelines](docs/guidelines/v1.0/README.md) describe the
-validation engine, the `osirisjson` command and how to migrate, pin a
-release and roll back.
+The [OSIRIS JSON SDK guidelines](docs/guidelines/v1.0/README.md)
+describe the validation engine, the `osirisjson` command, the Lexicon
+checks and how to migrate, pin a release and roll back.
 
 ## Opening issues
 
@@ -223,7 +263,7 @@ We welcome ideas and feedback, you can [start a discussion](https://github.com/o
 The OSIRIS JSON SDK is licensed under the [Apache License 2.0](LICENSE).
 The JSON Schema Test Suite files under `internal/schema/testdata` keep
 their MIT license. The JSON Schema Draft 2020-12 meta-schemas under
-`internal/schema/metaschema`, embedded in the SDK and the `osirisjson`
-command, are used under the BSD 3-clause license in
+`internal/schema/metaschema`, embedded in the OSIRIS JSON SDK and the
+`osirisjson` command, are used under the BSD 3-clause license in
 [their `LICENSE`](internal/schema/metaschema/LICENSE). The guidelines
 under `docs/guidelines` are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
