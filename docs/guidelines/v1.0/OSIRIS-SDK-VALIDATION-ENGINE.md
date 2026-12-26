@@ -4,7 +4,7 @@
 | Authors   | Tia Zanella [skhell](https://github.com/skhell) |
 | Revision  | 1.0.0-DRAFT |
 | Creation date      | 17 December 2026 |
-| Last revision date | 25 December 2026 |
+| Last revision date | 26 December 2026 |
 | Status    | Draft |
 | Document ID | OSIRIS-ADG-SDK-VE-1.0 |
 | Document URI | [OSIRIS-ADG-SDK-VE-1.0](https://github.com/osirisjson/osiris-sdk/tree/main/docs/guidelines/v1.0/OSIRIS-SDK-VALIDATION-ENGINE.md) |
@@ -29,6 +29,12 @@ document is. This guideline defines how the SDK reports on it.
 The [package reference](https://pkg.go.dev/go.osirisjson.org/sdk/validation)
 documents every exported identifier. The `osirisjson` command is
 described in [OSIRIS-ADG-SDK-CLI-1.0](OSIRIS-SDK-CLI.md).
+
+The operational logs of OSIRIS JSON Producers are not OSIRIS JSON
+documents. A separate package, `go.osirisjson.org/sdk/logvalidation`,
+validates them, with its own report and `L-*` codes. This guideline does
+not cover it; see
+[Producer logs](OSIRIS-SDK-CLI.md#10-producer-logs) in the CLI guideline.
 
 # Table of contents<!-- omit in toc -->
 - [1 Principles](#1-principles)

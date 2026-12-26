@@ -4,7 +4,7 @@
 | Authors   | Tia Zanella [skhell](https://github.com/skhell) |
 | Revision  | 1.0.0-DRAFT |
 | Creation date      | 17 December 2026 |
-| Last revision date | 25 December 2026 |
+| Last revision date | 26 December 2026 |
 | Status    | Draft |
 | Document ID | OSIRIS-ADG-SDK-CLI-1.0 |
 | Document URI | [OSIRIS-ADG-SDK-CLI-1.0](https://github.com/osirisjson/osiris-sdk/tree/main/docs/guidelines/v1.0/OSIRIS-SDK-CLI.md) |
@@ -43,6 +43,7 @@ Installation is described in [INSTALL.md](../../../INSTALL.md).
   - [8.3 Operational errors](#83-operational-errors)
   - [8.4 Envelope stability](#84-envelope-stability)
 - [9 CI usage](#9-ci-usage)
+- [10 OSIRIS JSON Producer logs](#10-osiris-json-producer-logs)
 
 # 1 Principles
 
@@ -62,6 +63,7 @@ Installation is described in [INSTALL.md](../../../INSTALL.md).
 
 ```text
 osirisjson validate [flags] [input ...]
+osirisjson log validate [flags] [input ...]
 osirisjson lexicon check [flags] [path ...]
 osirisjson lexicon generate [flags] [root]
 osirisjson --version | -v | version
@@ -76,7 +78,8 @@ report. `--help` prints an overview of the commands, and
 With no arguments the command prints the overview on standard error
 and exits with `2`. An unknown command exits with `2`.
 
-This guideline describes `validate`. `lexicon check` checks the sources
+Sections 3 to 9 describe `validate`, and section 10 `log validate`.
+`lexicon check` checks the sources
 of an OSIRIS JSON Lexicon tree for contributors and maintainers; run
 `osirisjson lexicon check --help` for its paths, flags and exit statuses.
 
@@ -417,3 +420,56 @@ Record the profile, any schema hint, `report.engineVersion`,
 `report.schema.sha256` and `report.registry.sha256` with the results.
 [Pin the CLI version](OSIRIS-SDK-MIGRATION.md#9-pinning-a-release)
 to reproduce a run later.
+
+# 10 OSIRIS JSON Producer logs
+
+`osirisjson log validate` checks the operational log that an OSIRIS JSON
+Producer writes in JSON mode: JSON Lines, one record per line. The rules
+come from the draft log contract of the OSIRIS JSON Lexicon, embedded in
+the binary. The result says nothing about the documents the Producer
+wrote. Go programs run the same checks with the package
+`go.osirisjson.org/sdk/logvalidation`.
+
+```bash
+osirisjson log validate run.jsonl
+osirisjson log validate --format json ./logs/ > logs.json
+```
+
+Inputs, `--format`, `--color`, `--verbose`, streams and exit statuses
+work as for `validate`, except that a directory contributes its `*.jsonl`
+files. There are no profiles and no schema flags.
+
+| Codes | What they report |
+|---|---|
+| `L-LIN-*` | A line that is blank, is not one JSON value or repeats a member name, or a last line without a newline |
+| `L-REC-*` | A record that is not an object, declares another contract version, or has missing, unregistered or invalid attributes |
+| `L-EVT-*` | An unregistered event, or attributes, a message, a severity or a scope that do not fit the event |
+
+```text
+run.jsonl: invalid, 1 error, 42 records
+  note: log contract 1.1.0-draft.1 (draft)
+  error L-EVT-004 Message differs from the registered event message
+    run.jsonl:7:96 /message in target_collected: value must be "target collected"
+```
+
+- A record that declares another well-formed `log_contract_version` gets
+  `L-REC-002` and no further checks. Well-formed means a Semantic
+  Versioning 2.0.0 version; any other value is `L-REC-005`.
+- Records are checked one at a time. Missing or misplaced lifecycle
+  events are not reported, because a log can be filtered by severity.
+- For the same reason a log without records conforms. A pipeline that
+  expects records checks `records` in the JSON output.
+- One mistake can repeat on every line, so at most 50 findings of a code
+  and 500 in total are listed. The counts cover all of them, and
+  `truncated` is `true` when some are not listed.
+- A line longer than 1 MiB is not validated and exits with `2`,
+  operational error `line_too_long`.
+- With `--verbose` the output contains excerpts of the log.
+
+Each JSON envelope has `command` set to `log validate`, and `file`,
+`status`, `valid`, `counts`, `truncated`, `codes` and `operationalError`
+as in [8.1](#81-result-envelope). It adds `lines` and `records`, and has
+`findings` in place of `diagnostics`: each has `code`, `title`,
+`severity`, `line`, `column`, `pointer`, `message` and, where they apply,
+`event`, `keyword` and `schemaPointer`. `report` names the log contract
+version, the log record schema and the registry of `L-*` codes.

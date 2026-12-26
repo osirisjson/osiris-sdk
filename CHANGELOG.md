@@ -140,6 +140,24 @@ documents (excluding links, code examples and tables), we adhere to:
   The report is JSON by default; `--format text` prints it as text.
   `connections.json` and `groups.json` are not generated, because the
   sources define no connection or group types.
+- `osirisjson log validate [input ...]` checks the operational logs that
+  OSIRIS JSON Producers write in JSON mode against the draft log
+  contract `1.1.0-draft.1` of the OSIRIS JSON Lexicon. An input is a
+  file, a directory with `*.jsonl` files or standard input. Each finding
+  has an `L-*` code, line, column, JSON Pointer and event: `L-LIN-*` for
+  JSON Lines rules, `L-REC-*` for rules every record shares and
+  `L-EVT-*` for rules of its event. `--format`, `--color`, `--verbose`
+  and the exit statuses work as for `validate`. A record of another
+  contract version gets `L-REC-002` only. The order of events is not
+  checked, and a log without records conforms.
+- The Go package `go.osirisjson.org/sdk/logvalidation` runs the same
+  checks on an `io.Reader`. Messages never quote values of the log. At
+  most 50 findings of one code and 500 in total are listed, while
+  `Report.Counts` covers all of them. A line longer than 1 MiB ends the
+  validation without a verdict. The limits can be changed.
+- The `L-*` registry, `validate/log-records.json` of the OSIRIS JSON
+  Lexicon, is embedded unchanged with the other Lexicon files, all from
+  the same commit.
 - Two files generated from the draft OSIRIS JSON v1.1 Lexicon are
   embedded: its catalog, `registry.json`, with 48 network resource
   types, and the log record schema, `osiris.log.schema.json`. For these

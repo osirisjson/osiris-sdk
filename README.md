@@ -14,8 +14,8 @@
 
 The **OSIRIS JSON SDK** is the reference validation engine for
 [OSIRIS JSON](https://github.com/osirisjson/osiris) documents.
-It ships as a Go package, `go.osirisjson.org/sdk/validation`, and as a
-command, `osirisjson`, that share the same rules, codes and results.
+It ships as Go packages and as a command, `osirisjson`, that share the
+same rules, codes and results. See [Go packages](#go-packages).
 
 | Principle | Description |
 |---|---|
@@ -157,6 +157,28 @@ When [version routing](docs/guidelines/v1.0/OSIRIS-SDK-VALIDATION-ENGINE.md#5-ve
 selects a newer minor of a supported major, the SDK uses the newest
 bundled schema of that major and reports `V-DOC-005`. An unsupported
 declared major stops validation with `V-DOC-004`.
+
+## Go packages
+
+| Package | Checks | Input | Codes |
+|---|---|---|---|
+| `go.osirisjson.org/sdk/validation` | An OSIRIS JSON document | The whole document in memory | `V-*` |
+| `go.osirisjson.org/sdk/logvalidation` | The operational log of an OSIRIS JSON Producer | A stream, read line by line | `L-*` |
+
+The packages are separate because a log is not an OSIRIS JSON document:
+a conforming log says nothing about the documents the OSIRI JSON
+Producer wrote.
+`logvalidation` has no profiles or validation levels, and has its own
+`Options` and `Report`. Packages under `internal/` are implementation
+details that other Go modules cannot import.
+
+## OSIRIS JSON Producer logs
+
+`osirisjson log validate run.jsonl` checks the operational log that an
+OSIRIS JSON Producer writes in JSON mode, one JSON record per line. Go
+programs use the package `go.osirisjson.org/sdk/logvalidation`. Findings
+carry `L-*` codes and say nothing about the validity of a document. The
+log contract is a draft for OSIRIS JSON v1.1. See [OSIRIS JSON Producer logs](docs/guidelines/v1.0/OSIRIS-SDK-CLI.md#10-producer-logs).
 
 ## Guidelines
 
