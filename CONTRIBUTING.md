@@ -1,13 +1,50 @@
-# Contributing to the OSIRIS JSON SDK
+# Contributing to the OSIRIS JSON SDK<!-- omit in toc -->
 
 The OSIRIS JSON SDK is developed in public and welcomes contributions
 of any size: bug reports, conformance documents, documentation fixes,
 reviews and code.
 
-The SDK in it's initial release is the reference validator for
-OSIRIS JSON, so its results are relied on by producers before they
-publish a document and by consumers before they import one. Correctness,
-stable codes and reproducible results matter more here than new features.
+The OSIRIS JSON SDK is the reference validator for OSIRIS JSON. It is
+designed for producers to check a document before they publish it, and
+for consumers to check one before they import it. Correctness, stable
+codes and reproducible results matter more here than new features.
+
+New to OSIRIS JSON? [Where the OSIRIS JSON SDK fits](README.md#where-the-sdk-fits)
+explains the specification, producers and consumers.
+
+# Table of contents<!-- omit in toc -->
+- [Find the right repository](#find-the-right-repository)
+- [Quick principles](#quick-principles)
+- [What you can contribute](#what-you-can-contribute)
+  - [Documentation (recommended starting point)](#documentation-recommended-starting-point)
+  - [Conformance documents](#conformance-documents)
+  - [Bug reports and validation differences](#bug-reports-and-validation-differences)
+  - [Code](#code)
+  - [OSIRIS JSON Specification, schema and Lexicon](#osiris-json-specification-schema-and-lexicon)
+- [Rules specific to this repository](#rules-specific-to-this-repository)
+  - [Package layout](#package-layout)
+  - [Diagnostic codes](#diagnostic-codes)
+  - [Embedded schema](#embedded-schema)
+  - [Embedded Lexicon files](#embedded-lexicon-files)
+  - [Behavior changes](#behavior-changes)
+  - [Dependencies](#dependencies)
+  - [Test data](#test-data)
+  - [Code style](#code-style)
+- [Getting started](#getting-started)
+- [Commit messages](#commit-messages)
+- [AI-assisted contributions](#ai-assisted-contributions)
+- [Code of Conduct](#code-of-conduct)
+- [Licensing](#licensing)
+
+## Find the right repository
+
+| You want to change | Where |
+|---|---|
+| Validation, the `osirisjson` command, the Go packages or a `V-*` code | This repository |
+| The specification or the JSON Schema | [osiris](https://github.com/osirisjson/osiris) |
+| A resource type, a property name, the log vocabulary, or a `T-*` or `L-*` code | The Lexicon in [osiris](https://github.com/osirisjson/osiris), see the [Lexicon guidelines](docs/guidelines/v1.0/OSIRIS-JSON-SDK-LEXICON.md) |
+| How data is collected from a vendor | [osiris-producers](https://github.com/osirisjson/osiris-producers) |
+| Generated documentation or diagrams | [osiris-consumers](https://github.com/osirisjson/osiris-consumers) |
 
 ## Quick principles
 
@@ -25,7 +62,10 @@ stable codes and reproducible results matter more here than new features.
 
 - Fix typos, broken links and unclear wording.
 - Improve examples of the `osirisjson` command and the Go package.
-- Clarify a diagnostic code's title or description.
+
+To improve the title or description of a `V-*` code, also update the
+registry digest, see [Diagnostic codes](#diagnostic-codes). The text of
+`T-*` and `L-*` codes is changed in the Lexicon.
 
 ### Conformance documents
 
@@ -47,11 +87,12 @@ Fixes to the engine, the command and the tests. For a new capability,
 open a feature request first so the design can be agreed before you
 write code.
 
-### Specification and schema
+### OSIRIS JSON Specification, schema and Lexicon
 
-The OSIRIS JSON specification and JSON Schema are maintained in
+The OSIRIS JSON specification, JSON Schema and Lexicon are maintained in
 [osirisjson/osiris](https://github.com/osirisjson/osiris). Propose
-changes to them there, not here.
+changes to them there, not here. The OSIRIS JSON SDK embeds copies of
+them.
 
 ## Rules specific to this repository
 
@@ -80,7 +121,8 @@ changes to them there, not here.
 
 The diagnostic code registry,
 `internal/bundle/assets/diagnostics/v1.0/codes.json`, is maintained in
-this SDK and is the authoritative list of OSIRIS JSON `V-*` codes.
+this OSIRIS JSON SDK and is the authoritative list of OSIRIS JSON `V-*`
+codes.
 
 - Never change the meaning of a released code and never reuse one.
 - To retire a code, mark it deprecated and name its replacement.
@@ -127,6 +169,9 @@ the files:
    the `status` of the sources, the digest and the same source URL,
    `https://github.com/osirisjson/osiris/tree/<commit>/lexicon/v1.1`,
    with the full commit hash.
+4. If `T-*` codes changed, update the
+   [T-* reference](docs/guidelines/v1.0/OSIRIS-JSON-SDK-LEXICON.md#5-t--reference).
+   A test compares it with the embedded registry.
 
 ### Behavior changes
 
@@ -174,9 +219,24 @@ code, tests or documentation. Use the RFC documentation ranges:
 
 ## Getting started
 
-1. Fork the repository and clone.
-2. Create a branch from `dev`: `feature/<short-topic>` or
-   `fix/<short-topic>`.
+You need:
+
+- Git and Go 1.25 or later;
+- Bash and [jq](https://jqlang.org/) for `scripts/integration-test.sh`.
+  On Windows, use Git Bash or WSL.
+
+1. Fork the repository and clone your fork. GitHub copies only `main`
+   unless you clear **Copy the `main` branch only**.
+2. Create a branch from `dev`, named `feature/<short-topic>` or
+   `fix/<short-topic>`. These commands work whether or not your fork
+   has `dev`:
+
+   ```bash
+   git remote add upstream https://github.com/osirisjson/osiris-sdk.git
+   git fetch upstream
+   git switch --no-track -c fix/my-topic upstream/dev
+   ```
+
 3. Make your changes in small, focused commits.
 4. Run the checks below.
 5. Open a pull request against `dev`. Open it as a draft early if you
@@ -189,6 +249,9 @@ go build ./...
 go test -count=1 ./...
 ./scripts/integration-test.sh
 ```
+
+`gofmt -l .` and `go vet ./...` print nothing when all is well. The
+integration script ends with `all integration checks passed`.
 
 Each test binary stops itself with exit status 2 and a
 `testguard: memory use ...` message, followed by the goroutine stacks,
