@@ -177,6 +177,12 @@ documents (excluding links, code examples and tables), we adhere to:
   undeclared properties get no finding. The catalog is a draft for
   OSIRIS JSON v1.1, covers `network` resource types and is applied to
   every 1.x document.
+- [Lexicon guidelines](docs/guidelines/v1.0/OSIRIS-JSON-SDK-LEXICON.md) for
+  contributors and maintainers of the OSIRIS JSON Lexicon: how to check
+  a change, add a property, a type or a category, generate the derived
+  files and detect drift, an example GitHub Actions job and a reference
+  of every `T-*` code with the action to take. The migration guide
+  describes how to roll back to v0.2.0.
 - Every test binary of the module stops itself with exit status 2 and
   the stacks of its goroutines once the memory it holds passes 1 GiB,
   and caps the goroutine stack at 256 MiB. The limit applies to each
@@ -226,7 +232,7 @@ This release changes results for some documents. `--profile strict`
 now exits `0` for a document without errors, and several findings are
 reported under more specific `V-*` codes. Programs that compare exit
 statuses or diagnostic codes with SDK v0.1.0 should review the
-Changed section below. The [migration guide](docs/guidelines/v1.0/OSIRIS-SDK-MIGRATION.md)
+Changed section below. The [migration guide](docs/guidelines/v1.0/OSIRIS-JSON-SDK-MIGRATION.md)
 lists the differences from `@osirisjson/cli` 0.1.0 and how to pin and
 roll back a release.
 
