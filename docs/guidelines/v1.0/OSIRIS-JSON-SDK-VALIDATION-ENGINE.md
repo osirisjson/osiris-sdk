@@ -7,12 +7,12 @@
 | Last revision date | 26 December 2026 |
 | Status    | Draft |
 | Document ID | OSIRIS-ADG-SDK-VE-1.0 |
-| Document URI | [OSIRIS-ADG-SDK-VE-1.0](https://github.com/osirisjson/osiris-sdk/tree/main/docs/guidelines/v1.0/OSIRIS-SDK-VALIDATION-ENGINE.md) |
+| Document URI | [OSIRIS-ADG-SDK-VE-1.0](https://github.com/osirisjson/osiris-sdk/tree/main/docs/guidelines/v1.0/OSIRIS-JSON-SDK-VALIDATION-ENGINE.md) |
 | Document Name | OSIRIS JSON SDK Validation Engine Guidelines |
-| Specification ID | OSIRIS-1.0 |
-| Specification URI | [OSIRIS-1.0](https://github.com/osirisjson/osiris/tree/main/specification/v1.0/OSIRIS-JSON-v1.0.md) |
-| Schema URI | [OSIRIS-1.0](https://osirisjson.org/schema/v1.0/osiris.schema.json) |
-| SDK release | `go.osirisjson.org/sdk` v0.2.0 |
+| OSIRIS JSON Specification ID | OSIRIS-1.0 |
+| OSIRIS JSON Specification URI | [OSIRIS-1.0](https://github.com/osirisjson/osiris/tree/main/specification/v1.0/OSIRIS-JSON-v1.0.md) |
+| OSIRIS JSON Schema URI | [OSIRIS-1.0](https://osirisjson.org/schema/v1.0/osiris.schema.json) |
+| OSIRIS JSON SDK release | `go.osirisjson.org/sdk` v0.3.0 |
 | License   | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Repository | [github.com/osirisjson/osiris-sdk](https://github.com/osirisjson/osiris-sdk) |
 
@@ -25,16 +25,16 @@ an OSIRIS JSON Consumer, an editor integration or a CI tool, and for
 contributors who change the engine.
 
 The OSIRIS JSON Specification and core Schema define what a valid
-document is. This guideline defines how the SDK reports on it.
-The [package reference](https://pkg.go.dev/go.osirisjson.org/sdk/validation)
+document is. This guideline defines how the OSIRIS JSON SDK reports on
+it. The [package reference](https://pkg.go.dev/go.osirisjson.org/sdk/validation)
 documents every exported identifier. The `osirisjson` command is
-described in [OSIRIS-ADG-SDK-CLI-1.0](OSIRIS-SDK-CLI.md).
+described in [OSIRIS-ADG-SDK-CLI-1.0](OSIRIS-JSON-SDK-CLI.md).
 
 The operational logs of OSIRIS JSON Producers are not OSIRIS JSON
 documents. A separate package, `go.osirisjson.org/sdk/logvalidation`,
 validates them, with its own report and `L-*` codes. This guideline does
-not cover it; see
-[Producer logs](OSIRIS-SDK-CLI.md#10-producer-logs) in the CLI guideline.
+not cover it; see [OSIRIS JSON Producer logs](OSIRIS-JSON-SDK-CLI.md#10-osiris-json-producer-logs)
+in the CLI guideline.
 
 # Table of contents<!-- omit in toc -->
 - [1 Principles](#1-principles)
@@ -117,11 +117,11 @@ dialect. It rejects other dialects and unsupported keywords.
 
 ## 2.3 Engine version
 
-`validation.EngineVersion` names the SDK release in every report.
-Release builds of `osirisjson` set it at link time. Any other build
-takes the `go.osirisjson.org/sdk` module version from the Go build
-information, without the leading `v`: `0.2.0` for a program that
-requires `v0.2.0`, a pseudo-version for a build from a git checkout,
+`validation.EngineVersion` names the OSIRIS JSON SDK release in every
+report. Release builds of `osirisjson` set it at link time. Any other
+build takes the `go.osirisjson.org/sdk` module version from the Go build
+information, without the leading `v`: `0.3.0` for a program that
+requires `v0.3.0`, a pseudo-version for a build from a git checkout,
 and `(devel)` when no version is recorded.
 
 # 3 Validating a document
@@ -220,11 +220,11 @@ flowchart TD
 ```
 
 Each level assumes the guarantees of the levels before it. Level 1
-errors stop validation: Levels 2 and 3 do not run, because a structurally
-invalid document cannot be checked reliably and more levels cannot
-clear an error. Level 2 errors do not stop Level 3, whose rules do not
-use ids or references. Level 1 warnings, such as V-DOC-005, do not stop
-validation.
+errors stop validation: Levels 2 and 3 do not run, because a
+structurally invalid document cannot be checked reliably and more levels
+cannot clear an error. Level 2 errors do not stop Level 3, whose rules
+do not use ids or references. Level 1 warnings, such as V-DOC-005, do
+not stop validation.
 
 ## 4.1 Level 1 structural
 
@@ -340,14 +340,14 @@ fetches anything.
 
 A V-DOC-005 report can conform, but it asserts only what the bundled
 schema checks. Callers that MUST check every field of a newer MINOR
-need an SDK release that bundles that schema.
+need an OSIRIS JSON SDK release that bundles that schema.
 
 # 6 The report
 
 | Field | Meaning |
 |---|---|
 | `ContractVersion` | Shape and semantics of `Report`, see [10](#10-compatibility-and-versioning). `0.3` in this release. |
-| `EngineVersion` | SDK release that produced the report. |
+| `EngineVersion` | OSIRIS JSON SDK release that produced the report. |
 | `InputSHA256` | Lowercase hex SHA-256 of the exact input bytes. |
 | `DeclaredVersion` | The document's `version` when it is a string, otherwise empty. |
 | `Schema`, `Registry` | Identities of the artifacts used, see [6.2](#62-artifact-identities). |
@@ -382,8 +382,8 @@ a verdict.
 `Report.Schema` and `Report.Registry` record the `Kind`, `Version`,
 `SHA256` and `Source` of the artifacts the engine used. The embedded
 schema's `Source` is its published URL; the diagnostic registry is
-maintained in this SDK and has no `Source`. `Local` is true for a
-schema supplied through `Config.LocalSchema`.
+maintained in this OSIRIS JSON SDK and has no `Source`. `Local` is true
+for a schema supplied through `Config.LocalSchema`.
 
 `Report.Lexicon` has the same members. Its `Status` is the publication
 status of the catalog, such as `draft`, and its `Source` is the source
@@ -444,11 +444,11 @@ not listed.
 
 # 8 Diagnostic code registry
 
-For OSIRIS JSON v1.0, SDK `v0.2.0` uses the
+For OSIRIS JSON v1.0, OSIRIS JSON SDK `v0.3.0` uses the
 [bundled diagnostic registry](../../../internal/bundle/assets/diagnostics/v1.0/codes.json)
 as the authoritative list of codes it can emit. We maintain this
-version of the registry in the SDK. The engine embeds it in the module
-and identifies it by version and SHA-256 digest.
+version of the registry in the OSIRIS JSON SDK. The engine embeds it in
+the module and identifies it by version and SHA-256 digest.
 
 ## 8.1 Registry entries
 
@@ -542,8 +542,8 @@ meta-schema. The `osirisjson` command reports, for a `--schema` file,
 how many assertions failed and the first one. The `regex` format, and
 so the meta-schema check of `pattern`, uses Go RE2 syntax instead of
 ECMA-262; a pattern RE2 cannot compile is reported as unsupported
-before the meta-schema check runs. A `$vocabulary` that requires a vocabulary
-outside Draft 2020-12 is rejected.
+before the meta-schema check runs. A `$vocabulary` that requires a
+vocabulary outside Draft 2020-12 is rejected.
 
 The evaluator is tested against a vendored subset of the official JSON
 Schema Test Suite.
@@ -552,17 +552,17 @@ Schema Test Suite.
 
 | Identifier | Where | Changes when |
 |---|---|---|
-| SDK release | git tag, `Report.EngineVersion` | Every release. During `v0.x` a minor release MAY change results, the API or the command line; a patch release only fixes defects. |
+| OSIRIS JSON SDK release | git tag, `Report.EngineVersion` | Every release. During `v0.x` a minor release MAY change results, the API or the command line; a patch release only fixes defects. |
 | `ContractVersion` | `Report.ContractVersion` | The shape or meaning of `Report` changes. `0.2` added `LevelsUnavailable` and `ArtifactIdentity.Local`; `0.3` added `Lexicon` and `ArtifactIdentity.Status`. |
 | Schema identity | `Report.Schema` | A new OSIRIS JSON schema is bundled. |
 | Registry identity | `Report.Registry` | Any registry entry changes. |
 | Lexicon identity | `Report.Lexicon` | A new OSIRIS JSON Lexicon catalog is bundled. Level 3 findings MAY change; the verdict does not. |
 
 The OSIRIS JSON specification version that documents declare is
-independent of the SDK version: SDK `v0.2.0` validates OSIRIS JSON
-`1.x` documents.
+independent of the OSIRIS JSON SDK version: OSIRIS JSON SDK `v0.3.0`
+validates OSIRIS JSON `1.x` documents.
 
-Every change in behavior is listed in the SDK `CHANGELOG.md`. Before
-upgrading, read the entries between the two releases and compare
-results on your own documents; the [migration guide](OSIRIS-SDK-MIGRATION.md)
+Every change in behavior is listed in the OSIRIS JSON SDK `CHANGELOG.md`.
+Before upgrading, read the entries between the two releases and compare
+results on your own documents; the [migration guide](OSIRIS-JSON-SDK-MIGRATION.md)
 describes a side-by-side procedure and how to roll back.
