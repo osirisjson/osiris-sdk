@@ -48,12 +48,12 @@ not available yet.
 From the directory of your Go module:
 
 ```bash
-go get go.osirisjson.org/sdk@v0.2.0
+go get go.osirisjson.org/sdk@v0.3.0
 ```
 
 Then import `go.osirisjson.org/sdk/validation`. The
 [README](README.md#getting-started) has a complete example.
-The commands in this guide target SDK `v0.2.0`. If you are installing
+The commands in this guide target OSIRIS JSON SDK `v0.3.0`. If you are installing
 another release, use its version throughout.
 
 The module uses the Go standard library only, so `go get` adds no
@@ -79,7 +79,7 @@ architecture:
 | Windows | ARM64 | `osirisjson_<version>_windows_arm64.zip` |
 
 `<version>` is the release version without the leading `v`, for
-example `0.2.0`. Check your architecture with `uname -m` on Linux and
+example `0.3.0`. Check your architecture with `uname -m` on Linux and
 macOS (`x86_64` means `amd64`, `aarch64` or `arm64` means `arm64`).
 On Windows, open **Settings -> System -> About -> System type**.
 
@@ -100,14 +100,14 @@ on their own prove who published it.
 **Linux**
 
 ```bash
-VERSION=0.2.0
+VERSION=0.3.0
 sha256sum --check --ignore-missing "osirisjson_${VERSION}_checksums.txt"
 ```
 
 **macOS** (`shasum` is included with macOS)
 
 ```bash
-VERSION=0.2.0
+VERSION=0.3.0
 shasum -a 256 --check --ignore-missing "osirisjson_${VERSION}_checksums.txt"
 ```
 
@@ -115,7 +115,7 @@ shasum -a 256 --check --ignore-missing "osirisjson_${VERSION}_checksums.txt"
 matching line of the checksums file
 
 ```powershell
-$Version = '0.2.0'
+$Version = '0.3.0'
 (Get-FileHash ".\osirisjson_${Version}_windows_amd64.zip" -Algorithm SHA256).Hash.ToLower()
 Select-String "windows_amd64.zip" ".\osirisjson_${Version}_checksums.txt"
 ```
@@ -175,7 +175,7 @@ Open a new terminal for the permanent PATH change to take effect.
 With **Go 1.25 or later**
 
 ```bash
-go install go.osirisjson.org/sdk/cmd/osirisjson@v0.2.0
+go install go.osirisjson.org/sdk/cmd/osirisjson@v0.3.0
 ```
 
 The binary is placed in `GOBIN`, or in `$(go env GOPATH)/bin` if
@@ -189,16 +189,16 @@ osirisjson --version
 osirisjson --help
 ```
 
-The first command prints the installed SDK version, for example
-`osirisjson 0.2.0`. The second prints the command usage.
+The first command prints the installed OSIRIS JSON SDK version, for example
+`osirisjson 0.3.0`. The second prints the command usage.
 
 > [!NOTE]
-> **SDK version vs. OSIRIS JSON specification version:** the SDK
+> **OSIRIS JSON SDK version vs. OSIRIS JSON specification version:** the OSIRIS JSON SDK
 > version is not the version of the OSIRIS JSON documents it accepts.
 > Documents follow the
 > [OSIRIS JSON v1.0 specification](https://github.com/osirisjson/osiris/blob/main/specification/v1.0/OSIRIS-JSON-v1.0.md)
 > and [schema](https://osirisjson.org/schema/v1.0/osiris.schema.json),
-> which this SDK embeds. Every validation result records the engine
+> which this OSIRIS JSON SDK embeds. Every validation result records the engine
 > version and the schema it used.
 
 ## 6. How to use it
@@ -228,8 +228,12 @@ Rules
     OSIRIS-1.0.0 chapter 9.3.2, https://osirisjson.org/en/specification#9-validation
 ```
 
-For the complete [flag reference](docs/guidelines/v1.0/OSIRIS-SDK-CLI.md#4-flags)
-and [CI examples](docs/guidelines/v1.0/OSIRIS-SDK-CLI.md#9-ci-usage),
+The command also checks [OSIRIS JSON Producer logs](docs/guidelines/v1.0/OSIRIS-JSON-SDK-CLI.md#10-osiris-json-producer-logs)
+with `osirisjson log validate` and [OSIRIS JSON Lexicon sources](docs/guidelines/v1.0/OSIRIS-JSON-SDK-LEXICON.md)
+with `osirisjson lexicon check`.
+
+For the complete [flag reference](docs/guidelines/v1.0/OSIRIS-JSON-SDK-CLI.md#4-flags)
+and [CI examples](docs/guidelines/v1.0/OSIRIS-JSON-SDK-CLI.md#9-ci-usage),
 see the command line guide.
 
 | Flag | Values | Default | Meaning |
