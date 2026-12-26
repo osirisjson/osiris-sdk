@@ -72,7 +72,7 @@ in the CLI guideline.
 | Offline | The schema, the diagnostic registry and the OSIRIS JSON Lexicon catalog are embedded in the module and verified by SHA-256 digest when an engine is built. Validation makes no network request and never fetches a schema named by a document. |
 | Exact | The engine reads the exact input bytes. It never rounds numbers through floating point, never drops unknown members and never modifies or rewrites the input. |
 | Fail closed | Input that cannot be validated returns an error, never a conforming report. A report is a positive assertion only when it is complete and conforming. |
-| Explainable | Every finding carries a registered `V-*` code, an RFC 6901 JSON Pointer and, through the registry, a link to the specification section it enforces. |
+| Explainable | Every finding carries a registered `V-*` code, an RFC 6901 JSON Pointer and, through the registry, a link to the OSIRIS JSON Specification section it enforces. |
 | Diagnostic messages | Messages omit document values. Pointers can include input property names, and the report records the declared version when it is a string. |
 | Standard library only | The module has no third-party dependencies. |
 
@@ -112,8 +112,9 @@ dialect. It rejects other dialects and unsupported keywords.
 > [!NOTE]
 > Reports produced with a local schema set `Report.Schema.Local` and
 > record the caller's `Source` and the schema digest. Such a report is
-> not a canonical OSIRIS JSON verdict. A producer publication gate or a
-> consumer import policy MUST NOT accept it as one.
+> not a canonical OSIRIS JSON verdict. An OSIRIS JSON Producer
+> publication gate or an OSIRIS JSON Consumer import policy MUST NOT
+> accept it as one.
 
 ## 2.3 Engine version
 
@@ -170,7 +171,7 @@ nor rejected by the decoder.
 
 | Profile | Levels required | Use it for |
 |---|---|---|
-| `basic` | 1 | Fast structural checks, for example while a producer is being written. |
+| `basic` | 1 | Fast structural checks, for example while an OSIRIS JSON Producer is being written. |
 | `default` | 1, 2 | Publication and import gates. A document that passes is structurally valid and referentially sound. |
 | `strict` | 1, 2, 3 | Reviews that also want Level 3 advice. Its findings are warnings and info, so `strict` reaches the same verdict as `default`. |
 
@@ -405,8 +406,8 @@ the report because the report does not include them.
 | `Level` | Validation level that produced it. |
 | `Severity` | `error`, `warning` or `info`. |
 | `Pointer` | RFC 6901 JSON Pointer of the offending value. The document root is the empty pointer `""`, never `/`, which names the member whose name is empty. |
-| `Keyword`, `SchemaPointer` | For schema findings, the failing keyword and its location in the schema. For V-DOM-004 the location is in the Lexicon catalog. |
-| `Message` | A fixed template filled only with text of the schema or the Lexicon catalog, never with document values. |
+| `Keyword`, `SchemaPointer` | For schema findings, the failing keyword and its location in the schema. For V-DOM-004 the location is in the OSIRIS JSON Lexicon catalog. |
+| `Message` | A fixed template filled only with text of the schema or the OSIRIS JSON Lexicon catalog, never with document values. |
 | `Related` | Other locations involved: the first occurrence of a duplicate id, or the groups on a cycle in path order. |
 
 A missing property is reported at the containing object; the message
@@ -458,7 +459,7 @@ the module and identifies it by version and SHA-256 digest.
 | `stage` | Validation level that emits the code: 1, 2 or 3. |
 | `defaultSeverity` | `error`, `warning` or `info`. |
 | `title`, `description` | Short name and full explanation. |
-| `specRef`, `specUrl` | The specification section the code enforces, when it enforces one. |
+| `specRef`, `specUrl` | The OSIRIS JSON Specification section the code enforces, when it enforces one. |
 | `tags` | Free classification. |
 | `deprecated`, `replacedBy` | A deprecated code is no longer emitted and names its replacement. |
 
@@ -466,7 +467,7 @@ The registry also reserves codes no engine emits yet, such as
 `V-DOM-002` for connection types. Read entries through
 `Engine.LookupCode(code)` and `Engine.Codes()`. The JSON output of
 `osirisjson` includes the title of each diagnostic and the description
-and specification reference of each code present.
+and OSIRIS JSON Specification reference of each code present.
 
 ## 8.2 Stability rules
 
@@ -556,7 +557,7 @@ Schema Test Suite.
 | `ContractVersion` | `Report.ContractVersion` | The shape or meaning of `Report` changes. `0.2` added `LevelsUnavailable` and `ArtifactIdentity.Local`; `0.3` added `Lexicon` and `ArtifactIdentity.Status`. |
 | Schema identity | `Report.Schema` | A new OSIRIS JSON schema is bundled. |
 | Registry identity | `Report.Registry` | Any registry entry changes. |
-| Lexicon identity | `Report.Lexicon` | A new OSIRIS JSON Lexicon catalog is bundled. Level 3 findings MAY change; the verdict does not. |
+| OSIRIS JSON Lexicon identity | `Report.Lexicon` | A new OSIRIS JSON Lexicon catalog is bundled. Level 3 findings MAY change; the verdict does not. |
 
 The OSIRIS JSON specification version that documents declare is
 independent of the OSIRIS JSON SDK version: OSIRIS JSON SDK `v0.3.0`

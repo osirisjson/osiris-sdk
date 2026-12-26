@@ -26,12 +26,12 @@ them with `osirisjson lexicon generate`, and what to do about each
 |---|---|
 | Changing a type, a property or an example | [2 Contributor guide](#2-contributor-guide) |
 | Looking up a `T-*` code | [5 T-* reference](#5-t--reference) |
-| Reviewing or releasing Lexicon changes | [3 Maintainer guide](#3-maintainer-guide) |
+| Reviewing or releasing OSIRIS JSON Lexicon changes | [3 Maintainer guide](#3-maintainer-guide) |
 | Setting up the checks on pull requests | [4 CI job](#4-ci-job) |
 
 > [!NOTE]
-> A `T-*` finding is about a Lexicon source file. It never decides
-> whether an OSIRIS JSON document is valid: that is the job of
+> A `T-*` finding is about an OSIRIS JSON Lexicon source file. It never
+> decides whether an OSIRIS JSON document is valid: that is the job of
 > `osirisjson validate` and its `V-*` codes. A check that passes does
 > not approve a type or a property either; that is decided in review.
 
@@ -52,10 +52,18 @@ them with `osirisjson lexicon generate`, and what to do about each
   - [3.2 Detect drift](#32-detect-drift)
   - [3.3 JSON output](#33-json-output)
   - [3.4 Change a T-\* code](#34-change-a-t--code)
-  - [3.5 Import the Lexicon into the OSIRIS JSON SDK](#35-import-the-lexicon-into-the-osiris-json-sdk)
+  - [3.5 Import the OSIRIS JSON Lexicon into the OSIRIS JSON SDK](#35-import-the-osiris-json-lexicon-into-the-osiris-json-sdk)
 - [4 CI job](#4-ci-job)
   - [4.1 Annotate pull requests](#41-annotate-pull-requests)
 - [5 T-\* reference](#5-t--reference)
+  - [5.1 T-SRC source files](#51-t-src-source-files)
+  - [5.2 T-SCH schemas](#52-t-sch-schemas)
+  - [5.3 T-META metadata](#53-t-meta-metadata)
+  - [5.4 T-MOD resource modules](#54-t-mod-resource-modules)
+  - [5.5 T-CAT type definitions](#55-t-cat-type-definitions)
+  - [5.6 T-NAM property names](#56-t-nam-property-names)
+  - [5.7 T-EXM examples](#57-t-exm-examples)
+  - [5.8 T-LOG log contract](#58-t-log-log-contract)
 
 # 1 What is checked
 
@@ -99,15 +107,15 @@ a JSON Schema for the `properties` object of a resource of that type.
 Each example resource is also checked against the OSIRIS JSON v1.1 core
 schema. That schema is not published yet, so this release does not
 embed it. The command reads `schema/v1.1/osiris.schema.json` two levels
-above the Lexicon root, where the specification repository keeps it, and
-exits with `2` if it is missing. The output names the file and its
-digest.
+above the OSIRIS JSON Lexicon root, where the OSIRIS JSON Specification
+repository keeps it, and exits with `2` if it is missing. The output
+names the file and its digest.
 
 # 2 Contributor guide
 
 You need the `osirisjson` command, see [INSTALL.md](../../../INSTALL.md),
-and a clone of the specification repository. Run the commands from the
-root of that clone.
+and a clone of the OSIRIS JSON Specification repository. Run the
+commands from the root of that clone.
 
 > [!IMPORTANT]
 > The OSIRIS JSON v1.1 Lexicon is a draft and is not on the `main`
@@ -312,7 +320,8 @@ osirisjson lexicon generate --format json lexicon/v1.1
 ```
 
 This checks the sources in documented mode, then writes six files at the
-Lexicon root. With an error in the sources, it writes nothing.
+OSIRIS JSON Lexicon root. With an error in the sources, it writes
+nothing.
 
 | File | Content |
 |---|---|
@@ -369,7 +378,7 @@ prints JSON by default and adds `check` and `files`.
 | Member | Meaning |
 |---|---|
 | `command` | `lexicon check` or `lexicon generate` |
-| `root`, `paths`, `mode` | The Lexicon root, the paths given and the naming mode |
+| `root`, `paths`, `mode` | The OSIRIS JSON Lexicon root, the paths given and the naming mode |
 | `status` | `success`, `validation_error` or `operational_error`, for exit status `0`, `1` and `2` |
 | `passed` | `true` only for `success` |
 | `counts` | Number of errors, warnings and infos |
@@ -381,7 +390,7 @@ prints JSON by default and adds `check` and `files`.
 
 | `operationalError.kind` | Cause |
 |---|---|
-| `no_lexicon_root` | The path is not inside a Lexicon tree |
+| `no_lexicon_root` | The path is not inside an OSIRIS JSON Lexicon tree |
 | `not_a_source` | The path is not one the command reads, or, for `lexicon generate`, not the root |
 | `core_schema_error` | The core schema is missing or does not compile |
 | `write_error` | A generated file could not be written |
@@ -392,33 +401,34 @@ change.
 
 ## 3.4 Change a T-* code
 
-The Lexicon owns the `T-*` codes, in `validate/authoring.json`. The
-OSIRIS JSON SDK embeds a copy and does not start with a copy that lacks
-a code it reports.
+The OSIRIS JSON Lexicon owns the `T-*` codes, in
+`validate/authoring.json`. The OSIRIS JSON SDK embeds a copy and does
+not start with a copy that lacks a code it reports.
 
-1. Add or edit the code in the Lexicon and merge it there. Never change
-   the meaning of a released code, and never reuse one.
-2. Import the file into the OSIRIS JSON SDK, see [3.5](#35-import-the-lexicon-into-the-sdk),
+1. Add or edit the code in the OSIRIS JSON Lexicon and merge it there.
+   Never change the meaning of a released code, and never reuse one.
+2. Import the file into the OSIRIS JSON SDK, see [3.5](#35-import-the-osiris-json-lexicon-into-the-osiris-json-sdk),
    together with the check that reports the code and its tests.
 3. Update [chapter 5](#5-t--reference). A test fails when its codes,
    severities or titles differ from the embedded registry.
 
-A new code in the Lexicon has no effect until an OSIRIS JSON SDK release
-reports it.
+A new code in the OSIRIS JSON Lexicon has no effect until an OSIRIS JSON
+SDK release reports it.
 
-## 3.5 Import the Lexicon into the OSIRIS JSON SDK
+## 3.5 Import the OSIRIS JSON Lexicon into the OSIRIS JSON SDK
 
 The OSIRIS JSON SDK embeds the catalog behind Level 3 advice, the log
 record schema and the `T-*` and `L-*` registries. All four files MUST
-come from the same pushed commit of the specification repository. The
-steps are in [CONTRIBUTING.md](../../../CONTRIBUTING.md#embedded-lexicon-files).
+come from the same pushed commit of the OSIRIS JSON Specification
+repository. The steps are in
+[CONTRIBUTING.md](../../../CONTRIBUTING.md#embedded-osiris-json-lexicon-files).
 
 # 4 CI job
 
-This GitHub Actions workflow is for the specification repository. It
-checks the sources in both modes, then confirms that the derived files
-can be generated. It needs a branch that holds `lexicon/v1.1`. Save it
-as `.github/workflows/lexicon.yml`.
+This GitHub Actions workflow is for the OSIRIS JSON Specification
+repository. It checks the sources in both modes, then confirms that the
+derived files can be generated. It needs a branch that holds
+`lexicon/v1.1`. Save it as `.github/workflows/lexicon.yml`.
 
 ```yaml
 name: OSIRIS JSON Lexicon
@@ -511,3 +521,92 @@ workflow commands.
 Every code this release reports, with its severity. For the full
 description of the codes found in your sources, read the `Rules` section
 at the end of the `osirisjson lexicon check` output.
+
+## 5.1 T-SRC source files
+
+| Code | Severity | Title | What to do |
+|---|---|---|---|
+| `T-SRC-001` | error | Source file is not valid JSON | Fix the syntax. Look for a trailing comma, a missing quote or a comment, which JSON does not allow. Save as UTF-8 without a byte order mark. |
+| `T-SRC-002` | error | Duplicate object member name | The same name appears twice in one object. Merge the two and keep one. |
+| `T-SRC-003` | error | Required source file is missing | Restore the file. An OSIRIS JSON Lexicon needs `naming/properties.json`, `naming/resources.json`, `log/log.json` and at least one module. |
+
+## 5.2 T-SCH schemas
+
+These codes cover the naming schemas and the property profiles.
+
+| Code | Severity | Title | What to do |
+|---|---|---|---|
+| `T-SCH-001` | error | Invalid schema | Fix the keyword at the location shown, for example `"type": "text"`, which is not a JSON type. |
+| `T-SCH-002` | error | Unsupported schema feature | Use only the [supported keywords and formats](OSIRIS-JSON-SDK-VALIDATION-ENGINE.md#9-schema-evaluator). Check for a misspelled keyword first. |
+| `T-SCH-003` | error | Unresolved schema reference | A `$ref` points to nothing. Check the file name and the path after `#`. References are never downloaded. |
+| `T-SCH-004` | error | Schema reference cycle | A `$ref` leads back to itself without going into a property or an item. Remove one step of the loop. |
+| `T-SCH-005` | error | Schema does not conform to the Draft 2020-12 meta-schema | Fix the location shown, for example a `title` that is not text or a `required` list with a repeated name. |
+| `T-SCH-006` | error | Schema does not declare its dialect | Add `"$schema": "https://json-schema.org/draft/2020-12/schema"` at the root of the schema or of `properties_schema`. |
+
+## 5.3 T-META metadata
+
+These codes cover the `metadata` object of the resource modules and of
+`log/log.json`, except `T-META-002`, which is for modules only.
+
+| Code | Severity | Title | What to do |
+|---|---|---|---|
+| `T-META-001` | error | Source metadata field missing or invalid | Add the field named in the message, as text. |
+| `T-META-002` | error | Module metadata differs from the other resource modules | Copy the value from the module named in the message. For a version change, update every module together. |
+| `T-META-003` | error | Metadata schema dialect is not Draft 2020-12 | Set `schema_dialect` to `https://json-schema.org/draft/2020-12/schema`. |
+| `T-META-004` | error | Metadata schema file does not name the generated schema | Set `schema_file` to the path from this file to the schema: `../../osiris.lexicon.schema.json` in a module, `../osiris.log.schema.json` in `log/log.json`. |
+
+## 5.4 T-MOD resource modules
+
+| Code | Severity | Title | What to do |
+|---|---|---|---|
+| `T-MOD-001` | error | Resource module structure is invalid | Give the module `metadata`, `family`, `category` and a `resources` array with at least one entry. |
+| `T-MOD-002` | error | Module family member does not match its directory | Set `family` to the directory name, or move the module to the right directory. |
+
+## 5.5 T-CAT type definitions
+
+| Code | Severity | Title | What to do |
+|---|---|---|---|
+| `T-CAT-001` | error | Lexicon entry field missing or invalid | Compare the entry with the [example](#25-add-a-resource-type). Remove `category`, `module` and `source` if present. |
+| `T-CAT-002` | error | Duplicate Lexicon entry | The message names the first definition. Merge the two and keep one. |
+| `T-CAT-003` | error | Entry kind does not match its source directory | Set `kind` to `resource`. |
+| `T-CAT-004` | error | Entry type fails the type naming schema | Use lowercase segments separated by dots, as `naming/resources.json` requires. |
+| `T-CAT-005` | error | Entry type is outside the resource category of its module | Start the type with the category, or move the entry to a module of the right category. |
+| `T-CAT-006` | error | Unknown domain | Use only `it`, `ot` and `iot`, in lowercase. |
+| `T-CAT-007` | warning | Related type is not defined | Check the spelling. Keep it if the type is planned, and say so in the pull request. |
+
+## 5.6 T-NAM property names
+
+| Code | Severity | Title | What to do |
+|---|---|---|---|
+| `T-NAM-001` | error | Profile property has no naming definition | Use an existing name, or [propose the new one](#24-add-a-property). |
+| `T-NAM-002` | warning | Value or declaration matches only a proposed naming definition | Expected while a proposal is under review. If you did not mean to use the proposal, change the value to the documented type. |
+| `T-NAM-003` | error | Value fails the naming schema | Correct the example, or propose the new value type. The `schema:` line names the rule. |
+| `T-NAM-004` | error | Profile declaration is incompatible with the naming definition | Give the profile and the naming definition the same JSON type. The message shows both. |
+| `T-NAM-005` | error | Profile unit differs from the naming definition | Convert the values to the unit of the naming definition and record it as `x_osiris_unit`. |
+| `T-NAM-006` | warning | Naming definition is repeated | Keep one definition. If two categories use it, move it to `naming/properties.json`. |
+| `T-NAM-007` | error | Naming definitions of one property conflict | No value can satisfy both definitions. Keep the shared one, or use another name if the meaning differs. |
+
+## 5.7 T-EXM examples
+
+| Code | Severity | Title | What to do |
+|---|---|---|---|
+| `T-EXM-001` | error | Example resource fails the core resource schema | Make the example a complete OSIRIS JSON resource. A missing `provider` is a common cause. |
+| `T-EXM-002` | error | Example resource type differs from the entry type | Set the example's `type` to the type of the entry. |
+| `T-EXM-003` | error | Example resource properties fail the entry profile | Correct the example, or the profile if the example is right. |
+| `T-EXM-004` | error | Property example fails its own definition | Correct the value in `examples`. For an array property each example is a whole array: `[["bgp", "ospf"]]`. |
+
+## 5.8 T-LOG log contract
+
+These codes are about the vocabulary in `log/log.json`. Problems in a
+log that an OSIRIS JSON Producer wrote are `L-*` codes, see
+[OSIRIS JSON Producer logs](OSIRIS-JSON-SDK-CLI.md#10-osiris-json-producer-logs).
+
+| Code | Severity | Title | What to do |
+|---|---|---|---|
+| `T-LOG-001` | error | Log contract section or field missing or invalid | Add the section or field named in the message. Compare with an existing event or attribute. |
+| `T-LOG-002` | error | Log contract reference does not resolve | Correct the name, or define it. For example, the `family` of an event must exist in `families`. |
+| `T-LOG-003` | error | Log contract schema does not compile | Fix the attribute schema, condition or constraint shown. The `T-SCH-*` advice applies. |
+| `T-LOG-004` | error | Example log record fails the log record schema | Correct the record in `examples`, or the event if the record is right. |
+
+`T-LOG-003` and `T-LOG-004` are checked only when `log/log.json` has no
+other finding.

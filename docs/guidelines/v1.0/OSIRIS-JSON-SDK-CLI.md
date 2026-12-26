@@ -318,7 +318,7 @@ order.
 | `counts` | Errors, warnings and infos over every finding, including findings not listed. |
 | `truncated` | Some findings are not listed. |
 | `diagnostics` | Present when validation ran, possibly empty. |
-| `codes` | Description and specification reference of each code present. |
+| `codes` | Description and OSIRIS JSON Specification reference of each code present. |
 | `report` | Contract and engine versions, input digest, declared `version`, and the schema and registry identities. A local schema adds `"local": true` and its `source` is the path given. With `--profile strict`, `lexicon` names the embedded OSIRIS JSON Lexicon catalog and its `status`. |
 | `operationalError` | Present only for `operational_error`. |
 
@@ -343,9 +343,9 @@ Diagnostics are listed in the engine's deterministic order and capped as
 the engine describes: at most 50 per code, followed by one suppression
 notice, and at most 500 in total, followed by a V-DIAG-001 notice.
 
-Each envelope stands alone: titles, descriptions and specification
-references come from the registry embedded in the same binary, so an
-envelope can be read without the OSIRIS JSON SDK at hand.
+Each envelope stands alone: titles, descriptions and OSIRIS JSON
+Specification references come from the registry embedded in the same
+binary, so an envelope can be read without the OSIRIS JSON SDK at hand.
 
 ## 8.3 Operational errors
 
@@ -419,11 +419,11 @@ to reproduce a run later.
 # 10 OSIRIS JSON Producer logs
 
 `osirisjson log validate` checks the operational log that an OSIRIS JSON
-Producer writes in JSON mode: JSON Lines, one record per line. The rules
-come from the draft log contract of the OSIRIS JSON Lexicon, embedded in
-the binary. The result says nothing about the documents the Producer
-wrote. Go programs run the same checks with the package
-`go.osirisjson.org/sdk/logvalidation`.
+OSIRIS JSON Producer writes in JSON mode: JSON Lines, one record per
+line. The rules come from the draft log contract of the OSIRIS JSON
+Lexicon, embedded in the binary. The result says nothing about the
+documents the OSIRIS JSON Producer wrote. Go programs run the same
+checks with the package `go.osirisjson.org/sdk/logvalidation`.
 
 ```bash
 osirisjson log validate run.jsonl
