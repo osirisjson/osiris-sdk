@@ -25,7 +25,7 @@ your documents and how to pin a release or roll back.
 
 `@osirisjson/cli` remains installable during the migration. It is
 planned for deprecation after OSIRIS JSON SDK `v0.3.0`, which adds Level
-3 Lexicon advice.
+3 OSIRIS JSON Lexicon advice.
 
 # Table of contents<!-- omit in toc -->
 - [1 What stays the same](#1-what-stays-the-same)
@@ -105,7 +105,7 @@ before a CI gate switches tools.
 
 | Input | `@osirisjson/cli` 0.1.0 | OSIRIS JSON SDK `osirisjson` | Why |
 |---|---|---|---|
-| Root is not an object (`[]`, `null`, `"x"`, `1`) | `2`, `operational_error` | `1`, V-DOC-001 at `""` | The input is well-formed JSON that fails the specification: a conformance failure, not an operational one. |
+| Root is not an object (`[]`, `null`, `"x"`, `1`) | `2`, `operational_error` | `1`, V-DOC-001 at `""` | The input is well-formed JSON that fails the OSIRIS JSON Specification: a conformance failure, not an operational one. |
 | An otherwise valid document has `"$schema": "https://example.org/unrelated.schema.json"` | `0` | `1`, V-DOC-006 | The OSIRIS JSON SDK checks the OSIRIS schema identifier before using it for version routing. |
 | `--schema` names a file that does not exist | `1`, a V-DOC-004 diagnostic | `2`, `--schema: file not found` on standard error | A missing schema means no validation took place. |
 | A directory without `.json` files | `0`, no result | `2`, `operationalError.kind` `no_inputs` | An empty export MUST NOT pass a gate silently. |
@@ -125,7 +125,7 @@ except for the renamed diagnostic members below.
 | `envelopeVersion` | absent | `"1.0"` |
 | `complete`, `levelsRun`, `levelsUnavailable`, `truncated` | absent | present |
 | `diagnostics[].title`, `keyword`, `schemaPointer`, `related` | absent | present when applicable |
-| `codes` | absent | description and specification reference of each code present |
+| `codes` | absent | description and OSIRIS JSON Specification reference of each code present |
 | `report` | absent | contract and engine versions, input digest, declared version, schema and registry identities |
 | `status: "incomplete"` | absent | reserved; not produced in this release |
 | `operationalError.kind` | 3 kinds | adds `no_inputs`, `budget_exceeded`, `cancelled` and `internal_error` |

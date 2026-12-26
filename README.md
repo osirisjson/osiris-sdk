@@ -22,20 +22,21 @@ same rules, codes and results. See [Go packages](#go-packages).
 OSIRIS JSON is an Open Specification that describe infrastructures at a
 point in time generating a vendor-neutral JSON document: its resources,
 how they connect and how they are grouped. The OSIRIS JSON SDK is the
-part that checks documents against the rules of the Specification format.
+part that checks documents against the rules of the OSIRIS JSON
+Specification.
 
 ```mermaid
 flowchart LR
-  SPEC["Specification and schema"] -- "define the rules" --> OSIRIS JSON SDK["OSIRIS JSON SDK"]
-  PROD["Producer"] -- "writes" --> DOC["OSIRIS JSON document"]
-  DOC -- "is read by" --> CONS["Consumer"]
-  OSIRIS JSON SDK -- "validates" --> DOC
+  SPEC["OSIRIS JSON Specification and schema"] -- "define the rules" --> SDK["OSIRIS JSON SDK"]
+  PROD["OSIRIS JSON Producer"] -- "writes" --> DOC["OSIRIS JSON document"]
+  DOC -- "is read by" --> CONS["OSIRIS JSON Consumer"]
+  SDK -- "validates" --> DOC
 ```
 
 | Part | What it does | Repository |
 |---|---|---|
-| OSIRIS JSON Specification | Defines the vendor-neutral format, its JSON Schema and the Lexicon of types and property names | [osiris](https://github.com/osirisjson/osiris) |
-| OSIRIS JSON SDK | Validates documents, producer logs and Lexicon sources | This repository |
+| OSIRIS JSON Specification | Defines the vendor-neutral format, its JSON Schema and the OSIRIS JSON Lexicon of types and property names | [osiris](https://github.com/osirisjson/osiris) |
+| OSIRIS JSON SDK | Validates documents, OSIRIS JSON Producer logs and OSIRIS JSON Lexicon sources | This repository |
 | OSIRIS JSON Producers | Read infrastructure from a vendor and write OSIRIS JSON documents | [osiris-producers](https://github.com/osirisjson/osiris-producers) |
 | OSIRIS JSON Consumers | Read OSIRIS JSON documents and turn them into documentation and diagrams | [osiris-consumers](https://github.com/osirisjson/osiris-consumers) |
 
@@ -177,8 +178,8 @@ Levels 2 and 3 run only when Level 1 found no errors.
 > [!IMPORTANT]
 > Level 3 findings are warnings and info, so `strict` reaches the same
 > verdict as `default`. They come from the draft OSIRIS JSON v1.1
-> Lexicon, which so far covers `network` resource types. Types of other
-> categories are not checked. See
+> OSIRIS JSON Lexicon, which so far covers `network` resource types.
+> Types of other categories are not checked. See
 > [Level 3 domain advice](docs/guidelines/v1.0/OSIRIS-JSON-SDK-VALIDATION-ENGINE.md#43-level-3-domain-advice).
 
 When [version routing](docs/guidelines/v1.0/OSIRIS-JSON-SDK-VALIDATION-ENGINE.md#5-version-routing)
@@ -214,17 +215,18 @@ log contract is a draft for OSIRIS JSON v1.1. See [OSIRIS JSON Producer logs](do
 [OSIRIS JSON Lexicon](https://github.com/osirisjson/osiris) before you
 open a pull request there, and `osirisjson lexicon generate` builds the
 files derived from them. Findings carry `T-*` codes. The
-[Lexicon guidelines](docs/guidelines/v1.0/OSIRIS-JSON-SDK-LEXICON.md) explain
-how to add a property or a type, what to do about each code and how to
-run the checks in CI. The v1.1 Lexicon is a draft on a
-[feature branch](https://github.com/osirisjson/osiris/tree/feature/osiris-1-1-spec-and-taxonomy/lexicon/v1.1)
-of the specification repository and is not on its `main` branch yet.
+[OSIRIS JSON Lexicon guidelines](docs/guidelines/v1.0/OSIRIS-JSON-SDK-LEXICON.md)
+explain how to add a property or a type, what to do about each code and
+how to run the checks in CI. The v1.1 OSIRIS JSON Lexicon is a draft on
+a [feature branch](https://github.com/osirisjson/osiris/tree/feature/osiris-1-1-spec-and-taxonomy/lexicon/v1.1)
+of the OSIRIS JSON Specification repository and is not on its `main`
+branch yet.
 
 ## Guidelines
 
 The [OSIRIS JSON SDK guidelines](docs/guidelines/v1.0/README.md)
-describe the validation engine, the `osirisjson` command, the Lexicon
-checks and how to migrate, pin a release and roll back.
+describe the validation engine, the `osirisjson` command, the OSIRIS
+JSON Lexicon checks and how to migrate, pin a release and roll back.
 
 ## Opening issues
 

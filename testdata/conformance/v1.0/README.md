@@ -24,7 +24,7 @@ that a correct validator MUST accept unchanged.
 
 | File | Covers |
 |---|---|
-| `mixed-provider.json` | Several providers, plus resource and connection types the Lexicon does not define. |
+| `mixed-provider.json` | Several providers, plus resource and connection types the OSIRIS JSON Lexicon does not define. |
 | `lexicon-advice.json` | Level 3 advice under `strict`: V-DOM-001 for an unknown `network` type and V-DOM-004 for a string `mtu`. An undeclared property, a custom type, a `compute` type and a connection type get none. |
 | `no-provider.json` | A document whose provider is not a well-known one. |
 | `unknown-fields.json` | Declares version `1.4.0` and adds unknown members at every level. Its `$schema` names v1.0, which takes precedence in version routing, so no fallback warning is reported. |

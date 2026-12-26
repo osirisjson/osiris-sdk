@@ -20,13 +20,12 @@ documents (excluding links, code examples and tables), we adhere to:
 ### Added
 
 - The schema evaluator supports the keywords introduced in the draft
-  OSIRIS JSON v1.1 core and Lexicon schemas use: `anyOf`, `oneOf`,
-  `not`, `minimum` and `maximum` (exact decimal comparison), the `ipv4`
-  and `ipv6` formats, and the `x_osiris_unit`,
+  OSIRIS JSON v1.1 core and OSIRIS JSON Lexicon schemas use: `anyOf`,
+  `oneOf`, `not`, `minimum` and `maximum` (exact decimal comparison),
+  the `ipv4` and `ipv6` formats, and the `x_osiris_unit`,
   `x_osiris_suggested_values` and `x_osiris_replacement` annotations,
-  which never affect validity.
-  A failing `anyOf`, `oneOf` or `not` is reported once; `oneOf`
-  tells no match from more than one.
+  which never affect validity. A failing `anyOf`, `oneOf` or `not` is
+  reported once; `oneOf` tells no match from more than one.
 - Schemas made of several files: references between registered
   resources resolve against each file's URI, offline, and a schema
   can be compiled from an entry such as `#/$defs/proposals`.
@@ -48,12 +47,12 @@ documents (excluding links, code examples and tables), we adhere to:
   ECMA-262.
 - Release archives include the license of the embedded meta-schemas
   in `third_party/json-schema-meta-schemas/LICENSE`.
-- A Lexicon authoring diagnostic registry of `T-*` codes is embedded
-  and verified by digest alongside the `V-*` registry. `T-*` codes
-  report problems in OSIRIS JSON Lexicon sources; `V-*` codes remain
-  reserved for OSIRIS JSON documents. The OSIRIS JSON Lexicon defines
-  the `T-*` codes in `validate/authoring.json`, which the SDK embeds
-  unchanged.
+- An OSIRIS JSON Lexicon authoring diagnostic registry of `T-*` codes is
+  embedded and verified by digest alongside the `V-*` registry. `T-*`
+  codes report problems in OSIRIS JSON Lexicon sources; `V-*` codes
+  remain reserved for OSIRIS JSON documents. The OSIRIS JSON Lexicon
+  defines the `T-*` codes in `validate/authoring.json`, which the SDK
+  embeds unchanged.
 - An internal checker for the OSIRIS JSON v1.1 Lexicon sources in
   `log/`, `naming/` and `resources/<category>/`, with resource
   categories discovered by convention. It reports invalid JSON and
@@ -69,40 +68,39 @@ documents (excluding links, code examples and tables), we adhere to:
   Documented mode is the default; draft mode checks values and
   declarations against the category proposals together with the shared
   proposals of `naming/properties.json`.
-- The Lexicon checker compares the naming definitions with each
-  other, so a repeated or conflicting definition is reported on the
+- The OSIRIS JSON Lexicon checker compares the naming definitions with
+  each other, so a repeated or conflicting definition is reported on the
   naming schema when it is written, even before a module uses the
   property. `T-NAM-006` (warning) reports a property a category naming
   schema defines again although `naming/properties.json` or the same
   file already defines it, a proposal identical to the definition it
   would change, and a definition repeated identically in two categories,
-  which belongs in `naming/properties.json`. `T-NAM-007` (error)
-  reports two definitions that apply together and that no value can
-  satisfy, because their types do not overlap or their
-  `x_osiris_unit` values differ. A proposal that changes a documented
-  definition and different definitions of one name in two categories
-  are not reported.
+  which belongs in `naming/properties.json`. `T-NAM-007` (error) reports
+  two definitions that apply together and that no value can satisfy,
+  because their types do not overlap or their `x_osiris_unit` values
+  differ. A proposal that changes a documented definition and different
+  definitions of one name in two categories are not reported.
 - `osirisjson lexicon check [path ...]` checks OSIRIS JSON Lexicon
-  sources offline and read-only. A path is the Lexicon root, such as
-  `lexicon/v1.1`, a category directory under `resources/`, `naming/`,
-  `log/` or one source file; with no path the working directory is
-  used. The whole root is always checked and only findings in the
-  given paths are reported; a category also covers its naming schema.
-  A path the checker never reads, such as a module directly under
-  `resources/`, a README, a directory below a category or a category
-  without modules, exits with `2` instead of passing unchecked.
-  Example resources are checked against the OSIRIS JSON v1.1 core
-  schema embedded in the SDK. The schema is not published yet, so this
-  release embeds none and reads `schema/v1.1/osiris.schema.json` two
-  levels above the root; the command exits with `2` when it is missing.
-  `--mode documented|draft` selects the naming checks, `--format
-  text|json`, `--color` and `--verbose` work as for `validate`. Each
-  finding shows its `T-*` code, file, JSON Pointer and, for a schema
-  evaluation, the schema and keyword location; text output closes with
-  the description of every code shown, and json output adds the line
-  and column of each finding and the digests of the core schema and the
-  registry. The exit status is `0` without error findings, `1` with
-  error findings and `2` when the sources could not be checked.
+  sources offline and read-only. A path is the OSIRIS JSON Lexicon root,
+  such as `lexicon/v1.1`, a category directory under `resources/`,
+  `naming/`, `log/` or one source file; with no path the working
+  directory is used. The whole root is always checked and only findings
+  in the given paths are reported; a category also covers its naming
+  schema. A path the checker never reads, such as a module directly
+  under `resources/`, a README, a directory below a category or a
+  category without modules, exits with `2` instead of passing unchecked.
+  Example resources are checked against the OSIRIS JSON v1.1 core schema
+  embedded in the SDK. The schema is not published yet, so this release
+  embeds none and reads `schema/v1.1/osiris.schema.json` two levels
+  above the root; the command exits with `2` when it is missing.
+  `--mode documented|draft` selects the naming checks,
+  `--format text|json`, `--color` and `--verbose` work as for
+  `validate`. Each finding shows its `T-*` code, file, JSON Pointer and,
+  for a schema evaluation, the schema and keyword location; text output
+  closes with the description of every code shown, and json output adds
+  the line and column of each finding and the digests of the core schema
+  and the registry. The exit status is `0` without error findings, `1`
+  with error findings and `2` when the sources could not be checked.
 - The schema of one operational log record is derived from
   `log/log.json`: closed record, scope and generator objects, value
   registries as enumerations, and for each event its attributes,
@@ -117,14 +115,14 @@ documents (excluding links, code examples and tables), we adhere to:
   that differs from the contract version. `T-CAT-001` rejects an entry
   member named `category`, `module` or `source`, which the registry
   sets.
-- The Lexicon checker bounds the schema walks of its declaration and
-  example checks: at most 1000 nesting levels, and in total the step
-  budget of `Limits.MaxSteps`. A walk past either bound, or a canceled
-  context, stops the check at once with an error that wraps the
-  evaluation budget error and no findings, wherever the budget runs
-  out, so a large or recursive profile cannot exhaust memory.
+- The OSIRIS JSON Lexicon checker bounds the schema walks of its
+  declaration and example checks: at most 1000 nesting levels, and in
+  total the step budget of `Limits.MaxSteps`. A walk past either bound,
+  or a canceled context, stops the check at once with an error that
+  wraps the evaluation budget error and no findings, wherever the budget
+  runs out, so a large or recursive profile cannot exhaust memory.
 - `osirisjson lexicon generate [root]` writes the files at the
-  Lexicon root from the sources: `registry.json` (every type
+  OSIRIS JSON Lexicon root from the sources: `registry.json` (every type
   definition with its property profile, category, module and source
   location), `resources.json` (index of the resource types),
   `properties.json` (naming definitions and profile declarations of
@@ -156,8 +154,8 @@ documents (excluding links, code examples and tables), we adhere to:
   `Report.Counts` covers all of them. A line longer than 1 MiB ends the
   validation without a verdict. The limits can be changed.
 - The `L-*` registry, `validate/log-records.json` of the OSIRIS JSON
-  Lexicon, is embedded unchanged with the other Lexicon files, all from
-  the same commit.
+  OSIRIS JSON Lexicon, is embedded unchanged with the other OSIRIS JSON
+  Lexicon files, all from the same commit.
 - Two files generated from the draft OSIRIS JSON v1.1 Lexicon are
   embedded: its catalog, `registry.json`, with 48 network resource
   types, and the log record schema, `osiris.log.schema.json`. For these
@@ -166,23 +164,23 @@ documents (excluding links, code examples and tables), we adhere to:
   file that does not match its entry, or files from different sources,
   fail the engine construction.
 - `Report.Lexicon`, and `report.lexicon` in the json envelope, name the
-  embedded Lexicon catalog when the profile is `strict`.
+  embedded OSIRIS JSON Lexicon catalog when the profile is `strict`.
   `ArtifactIdentity.Status`, json `status`, is its publication status.
 - Level 3 domain advice for `--profile strict` and `ProfileStrict`,
-  from the embedded Lexicon catalog. V-DOM-001 (warning) reports a
-  resource type the catalog does not define in a category it covers, and
-  V-DOM-004 (info) a property value that fails the profile of its
-  resource type. Neither fails a document. Types of categories without
-  catalog entries, custom types, connection and group types and
+  from the embedded OSIRIS JSON Lexicon catalog. V-DOM-001 (warning)
+  reports a resource type the catalog does not define in a category it
+  covers, and V-DOM-004 (info) a property value that fails the profile
+  of its resource type. Neither fails a document. Types of categories
+  without catalog entries, custom types, connection and group types and
   undeclared properties get no finding. The catalog is a draft for
   OSIRIS JSON v1.1, covers `network` resource types and is applied to
   every 1.x document.
-- [Lexicon guidelines](docs/guidelines/v1.0/OSIRIS-JSON-SDK-LEXICON.md) for
-  contributors and maintainers of the OSIRIS JSON Lexicon: how to check
-  a change, add a property, a type or a category, generate the derived
-  files and detect drift, an example GitHub Actions job and a reference
-  of every `T-*` code with the action to take. The migration guide
-  describes how to roll back to v0.2.0.
+- [OSIRIS JSON Lexicon guidelines](docs/guidelines/v1.0/OSIRIS-JSON-SDK-LEXICON.md)
+  for contributors and maintainers of the OSIRIS JSON Lexicon: how to
+  check a change, add a property, a type or a category, generate the
+  derived files and detect drift, an example GitHub Actions job and a
+  reference of every `T-*` code with the action to take. The migration
+  guide describes how to roll back to v0.2.0.
 - Every test binary of the module stops itself with exit status 2 and
   the stacks of its goroutines once the memory it holds passes 1 GiB,
   and caps the goroutine stack at 256 MiB. The limit applies to each
@@ -198,8 +196,8 @@ documents (excluding links, code examples and tables), we adhere to:
 - A `strict` report lists Level 3 in `LevelsRun` instead of
   `LevelsUnavailable`, and can hold warnings and info that `default`
   does not. Verdicts and exit statuses are unchanged. Text output names
-  the Lexicon version and status in a `note:` line instead of saying
-  that Level 3 ran no checks.
+  the OSIRIS JSON Lexicon version and status in a `note:` line instead
+  of saying that Level 3 ran no checks.
 - `Limits.MaxSchemaSteps` also bounds each Level 3 property profile.
 - Colored text output shows the outcome of `validate`, `lexicon check`
   and `lexicon generate` as a badge, capital letters on a colored
@@ -348,14 +346,14 @@ roll back a release.
 - Diagnostic code registry v1.0, embedded and digest-verified. This
   SDK is its authoritative home. It defines 73 V-* codes, including
   V-DOC-005 (newer minor version validated with a fallback schema).
-  Every code for a specification rule links to its section of the
-  OSIRIS JSON specification.
+  Every code for an OSIRIS JSON Specification rule links to its section
+  of the OSIRIS JSON specification.
 - Every `Diagnostic` carries a registered V-* `Code`; its level and
   severity come from the registry. `Report.Registry` identifies the
   registry used and `Engine.LookupCode` and `Engine.Codes` expose
-  each code's title, description, specification reference and
-  specification link. `New` fails if the engine could emit a code
-  that is missing or deprecated in the registry.
+  each code's title, description, OSIRIS JSON Specification reference
+  and OSIRIS JSON Specification link. `New` fails if the engine could
+  emit a code that is missing or deprecated in the registry.
 - Level 1 document guards (V-DOC-001 to V-DOC-003) and version
   routing from `Options.SchemaHint`, then a `$schema` URI, then
   `version`. An unsupported major version stops validation with
@@ -398,9 +396,9 @@ roll back a release.
   newline-delimited JSON for several. An envelope carries the status,
   verdict, completeness, levels run, counts, diagnostics with their
   code titles, a `codes` object with each present code's description
-  and specification reference, and the engine, input digest, schema
-  and registry identities. Inputs that could not be validated carry an
-  `operationalError` with a `kind` and message instead.
+  and OSIRIS JSON Specification reference, and the engine, input digest,
+  schema and registry identities. Inputs that could not be validated
+  carry an `operationalError` with a `kind` and message instead.
 - Text output lists each input's outcome and diagnostics, then a
   `Rules` section that explains every code shown once.
 - Exit status: 0 when every input conforms (warnings allowed), 1 when
