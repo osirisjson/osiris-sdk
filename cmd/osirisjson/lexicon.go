@@ -1,15 +1,16 @@
 // OSIRIS JSON SDK - osirisjson lexicon check command.
 //
 // runLexicon dispatches the lexicon subcommands. runLexiconCheck
-// parses the check flags, finds the Lexicon root above the given
-// paths, checks every source under it with the Lexicon checker of
-// this SDK and hands the findings in scope to the text or json
-// formatter.
+// parses the check flags, finds the OSIRIS JSON Lexicon root above the
+// given paths, checks every source under it with the OSIRIS JSON
+// Lexicon checker of this SDK and hands the findings in scope to the
+// text or json formatter.
 //
-// The Lexicon root is the nearest directory at or above a path that
-// holds a resources/ directory and a naming/ or log/ directory. The
-// cross-file checks need the whole tree, so the root is always checked
-// in full and the paths only select which findings are reported:
+// The OSIRIS JSON Lexicon root is the nearest directory at or above a
+// path that holds a resources/ directory and a naming/ or log/
+// directory. The cross-file checks need the whole tree, so the root is
+// always checked in full and the paths only select which findings are
+// reported:
 //
 //	<root>                       every finding
 //	<root>/resources             findings in every category
@@ -60,7 +61,7 @@ them, offline.
 
 Commands:
   check     check the naming schemas, resource modules and log contract
-  generate  write the indexes, registry and schemas at the Lexicon root,
+  generate  write the indexes, registry and schemas at the OSIRIS JSON Lexicon root,
             or detect drift with --check
 
 Run "osirisjson lexicon <command> --help" for the flags of a command.
@@ -71,7 +72,7 @@ const lexiconCheckUsage = `Usage: osirisjson lexicon check [flags] [path ...]
 Check OSIRIS JSON Lexicon sources offline, read-only.
 
 Paths:
-  <root>                       the Lexicon root, such as lexicon/v1.1
+  <root>                       the OSIRIS JSON Lexicon root, such as lexicon/v1.1
   <root>/resources/<category>  a resource category, such as network: its
                                modules and its naming schema
   <root>/naming                the naming schemas
@@ -82,9 +83,9 @@ Paths:
 With no path, the current directory is checked. Any other path, such
 as a module directly under resources/, is not checked and exits 2.
 
-The Lexicon root is the nearest directory at or above each path that
-holds resources/ and naming/ or log/. Every source under the root is
-checked; only findings in the given paths are reported. Example
+The OSIRIS JSON Lexicon root is the nearest directory at or above each
+path that holds resources/ and naming/ or log/. Every source under the
+root is checked; only findings in the given paths are reported. Example
 resources are checked against the embedded OSIRIS JSON v1.1 core schema
 or, in a release that embeds none, schema/v1.1/osiris.schema.json two
 levels above the root. The output names the schema used.
@@ -108,22 +109,22 @@ Examples:
   osirisjson lexicon check --format json lexicon/v1.1/log
 `
 
-// Lexicon check modes.
+// OSIRIS JSON Lexicon check modes.
 const (
 	modeDocumented = "documented"
 	modeDraft      = "draft"
 )
 
-// lexiconRegistryVersion is the embedded Lexicon authoring registry
-// the check reports codes from.
+// lexiconRegistryVersion is the embedded OSIRIS JSON Lexicon authoring
+// registry the check reports codes from.
 const lexiconRegistryVersion = "1.1"
 
 // coreSchemaVersion is the OSIRIS JSON core schema the example
 // resources are checked against.
 const coreSchemaVersion = "1.1"
 
-// coreSchemaPath is the location of that schema relative to the Lexicon
-// root, read when the SDK does not embed it.
+// coreSchemaPath is the location of that schema relative to the OSIRIS
+// JSON Lexicon root, read when the SDK does not embed it.
 var coreSchemaPath = filepath.Join("..", "..", "schema", "v1.1", "osiris.schema.json")
 
 // Operational error kinds of the lexicon check, in addition to the
@@ -147,7 +148,7 @@ type lexiconConfig struct {
 // is set, or the check completed and findings holds the findings in
 // scope.
 type lexiconResult struct {
-	root     string // display path of the Lexicon root, or empty
+	root     string // display path of the OSIRIS JSON Lexicon root, or empty
 	paths    []string
 	mode     string
 	findings []lexicon.Finding
@@ -359,9 +360,9 @@ func newLexiconChecker(root string, res *lexiconResult) (*lexicon.Checker, *opEr
 	return newBundleChecker(b, root, res)
 }
 
-// newBundleChecker builds the checker from the Lexicon authoring
-// registry of b and the core schema for root, and records both
-// identities in res.
+// newBundleChecker builds the checker from the OSIRIS JSON Lexicon
+// authoring registry of b and the core schema for root, and records
+// both identities in res.
 func newBundleChecker(b *bundle.Bundle, root string, res *lexiconResult) (*lexicon.Checker, *opError) {
 	data, id, err := b.LexiconDiagnostics(lexiconRegistryVersion)
 	if err != nil {
@@ -406,7 +407,7 @@ func loadCoreSchema(b *bundle.Bundle, root string) ([]byte, jsonArtifact, *opErr
 		if errors.Is(err, os.ErrNotExist) {
 			msg = "core schema not found; it is read from " +
 				"schema/v1.1/osiris.schema.json two levels above the " +
-				"Lexicon root"
+				"OSIRIS JSON Lexicon root"
 		}
 		return nil, jsonArtifact{}, &opError{Kind: kindCoreSchema,
 			Message: display + ": " + msg}
@@ -456,16 +457,17 @@ func (s *scope) contains(file string) bool {
 	return false
 }
 
-// Top-level directories of a Lexicon root that hold sources.
+// Top-level directories of an OSIRIS JSON Lexicon root that hold
+// sources.
 var sourceDirs = []string{"resources", "naming", "log"}
 
 // notASource is the explanation of a path the check never reads.
-const notASource = "not a Lexicon source; the check reads naming/*.json, " +
+const notASource = "not an OSIRIS JSON Lexicon source; the check reads naming/*.json, " +
 	"resources/<category>/*.json and log/log.json"
 
-// resolveScope finds the Lexicon root shared by paths and the scope
-// they select. The root is returned as given on the command line,
-// relative or absolute like the first path.
+// resolveScope finds the OSIRIS JSON Lexicon root shared by paths and
+// the scope they select. The root is returned as given on the command
+// line, relative or absolute like the first path.
 func resolveScope(paths []string) (root string, sc *scope, opErr *opError) {
 	sc = &scope{files: make(map[string]bool), sources: make(map[string]bool)}
 	var rootAbs string
@@ -499,7 +501,7 @@ func resolveScope(paths []string) (root string, sc *scope, opErr *opError) {
 			}
 		} else if r != rootAbs {
 			return "", nil, &opError{Kind: kindNotASource, Message: display +
-				": belongs to another Lexicon root than " +
+				": belongs to another OSIRIS JSON Lexicon root than " +
 				filepath.ToSlash(root)}
 		}
 		rel, err := filepath.Rel(r, abs)
@@ -528,7 +530,7 @@ func (s *scope) add(rel string, dir bool) *opError {
 	case !dir && s.sources[rel]:
 		s.files[rel] = true
 	case !dir && len(parts) == 2 && parts[0] == "resources":
-		return &opError{Kind: kindNotASource, Message: "not a Lexicon " +
+		return &opError{Kind: kindNotASource, Message: "not an OSIRIS JSON Lexicon " +
 			"source; a resource module belongs in a category directory, " +
 			"resources/<category>/"}
 	case !dir:

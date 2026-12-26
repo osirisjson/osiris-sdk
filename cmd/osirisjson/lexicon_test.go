@@ -1,11 +1,12 @@
 // OSIRIS JSON SDK - tests for the osirisjson lexicon check command.
 //
-// Lexicon trees come from testdata/lexicon: valid/ passes every
-// check, invalid/ carries errors in a category and in the log contract
-// and warnings in one module. Each tree is laid out like the OSIRIS
-// JSON specification repository, with the core schema at
-// schema/v1.1/osiris.schema.json two levels above the Lexicon root
-// lexicon/v1.1. Expected outputs live in testdata/cli/lexicon-*.txt.
+// OSIRIS JSON Lexicon trees come from testdata/lexicon: valid/ passes
+// every check, invalid/ carries errors in a category and in the log
+// contract and warnings in one module. Each tree is laid out like the
+// OSIRIS JSON Specification repository, with the core schema at
+// schema/v1.1/osiris.schema.json two levels above the OSIRIS JSON
+// Lexicon root lexicon/v1.1. Expected outputs live in
+// testdata/cli/lexicon-*.txt.
 
 package main
 
@@ -25,7 +26,7 @@ import (
 	"go.osirisjson.org/sdk/internal/lexicon"
 )
 
-// Lexicon roots relative to the module root.
+// OSIRIS JSON Lexicon roots relative to the module root.
 const (
 	taxValid   = "testdata/lexicon/valid/lexicon/v1.1"
 	taxInvalid = "testdata/lexicon/invalid/lexicon/v1.1"
@@ -130,8 +131,8 @@ func TestLexiconDefaultPath(t *testing.T) {
 	}
 }
 
-// TestLexiconMissingCoreSchema checks that a Lexicon tree without
-// the core schema beside it is not checked.
+// TestLexiconMissingCoreSchema checks that an OSIRIS JSON Lexicon tree
+// without the core schema beside it is not checked.
 func TestLexiconMissingCoreSchema(t *testing.T) {
 	dir := t.TempDir()
 	root := filepath.Join(dir, "lexicon", "v1.1")
@@ -150,7 +151,7 @@ func TestLexiconMissingCoreSchema(t *testing.T) {
 
 // TestLexiconEmbeddedCoreSchema checks that a core schema held by the
 // bundle is used, and named by its published URL, even without one
-// beside the Lexicon root.
+// beside the OSIRIS JSON Lexicon root.
 func TestLexiconEmbeddedCoreSchema(t *testing.T) {
 	const (
 		url  = "https://example.org/schema/v1.1/osiris.schema.json"

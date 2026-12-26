@@ -1,11 +1,11 @@
 // OSIRIS JSON SDK - resource module, metadata and catalog checks.
 //
 // checkModules checks every resources/<category>/*.json module: its
-// structure, its metadata against the shared resource Lexicon
-// contract, and each entry it defines. The first module in path order
-// that has metadata is the reference every other module must match.
-// Entries are collected for the profile checks, and (kind, type) pairs
-// must be unique across all modules.
+// structure, its metadata against the shared resource OSIRIS JSON
+// Lexicon contract, and each entry it defines. The first module in path
+// order that has metadata is the reference every other module must
+// match. Entries are collected for the profile checks, and (kind, type)
+// pairs must be unique across all modules.
 
 package lexicon
 
@@ -14,7 +14,7 @@ import (
 	"path"
 )
 
-// Draft 2020-12 is the only dialect of Lexicon schemas.
+// Draft 2020-12 is the only dialect of OSIRIS JSON Lexicon schemas.
 const dialect = "https://json-schema.org/draft/2020-12/schema"
 
 // Generated schemas that metadata.schema_file names.
@@ -150,7 +150,7 @@ func (r *run) checkMetadata(file string, meta map[string]any, module bool) {
 		if !ok || path.Join(path.Dir(file), s) != want {
 			r.report("T-META-004", file, "/metadata/schema_file",
 				"metadata.schema_file must resolve to "+want+
-					" at the Lexicon root")
+					" at the OSIRIS JSON Lexicon root")
 		}
 	}
 }

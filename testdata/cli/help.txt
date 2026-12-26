@@ -10,7 +10,7 @@ Commands:
   validate          validate OSIRIS JSON documents
   log validate      validate operational logs of OSIRIS JSON Producers
   lexicon check     check OSIRIS JSON Lexicon sources
-  lexicon generate  generate the files at the Lexicon root
+  lexicon generate  generate the files at the OSIRIS JSON Lexicon root
 
 Run "osirisjson <command> --help" for the flags of a command.
 
