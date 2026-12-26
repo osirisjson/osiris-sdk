@@ -24,7 +24,8 @@ type manifest struct {
 
 // manifestEntry describes one embedded artifact. Source is nil for an
 // artifact maintained in this repository. Status is set only for a
-// Lexicon file and repeats the status of its sources, such as "draft".
+// OSIRIS JSON Lexicon file and repeats the status of its sources, such
+// as "draft".
 type manifestEntry struct {
 	Kind    string          `json:"kind"`
 	Version string          `json:"version"`
@@ -36,7 +37,8 @@ type manifestEntry struct {
 
 // manifestSource records the public location the artifact was
 // imported from. For a schema, URL must equal the schema's "$id". For a
-// Lexicon file it is the Lexicon root at a full commit hash, such as
+// OSIRIS JSON Lexicon file it is the OSIRIS JSON Lexicon root at a full
+// commit hash, such as
 // https://github.com/osirisjson/osiris/tree/<commit>/lexicon/v1.1.
 type manifestSource struct {
 	URL string `json:"url"`

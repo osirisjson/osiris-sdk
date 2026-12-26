@@ -2,15 +2,15 @@
 // registry.json, for Level 3 domain validation.
 //
 // A [Catalog] answers two questions about a resource type: whether the
-// Lexicon defines it, with its property profile, and whether the
-// Lexicon covers its category at all. The second matters because a
-// catalog may hold only some categories: a type of a category it does
-// not cover is undecided, not unknown.
+// OSIRIS JSON Lexicon defines it, with its property profile, and
+// whether the OSIRIS JSON Lexicon covers its category at all. The
+// second matters because a catalog may hold only some categories: a
+// type of a category it does not cover is undecided, not unknown.
 //
 // [Parse] compiles every property profile, so a catalog that cannot be
 // used is rejected as a whole. It does not check the authoring rules of
-// the Lexicon sources; package lexicon does that before the catalog is
-// generated.
+// the OSIRIS JSON Lexicon sources; package lexicon does that before the
+// catalog is generated.
 package catalog
 
 import (
@@ -24,8 +24,8 @@ import (
 // kindResource is the only kind of type the catalog may define.
 const kindResource = "resource"
 
-// A Catalog holds the resource types of the Lexicon. It is immutable
-// and safe for concurrent use.
+// A Catalog holds the resource types of the OSIRIS JSON Lexicon. It is
+// immutable and safe for concurrent use.
 type Catalog struct {
 	types      map[string]Type
 	categories map[string]bool

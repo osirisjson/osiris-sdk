@@ -46,7 +46,7 @@ type Diagnostic struct {
 	// produced by schema evaluation.
 	Keyword string
 	// SchemaPointer locates the failing keyword in the schema or, at
-	// Level 3, in the Lexicon catalog.
+	// Level 3, in the OSIRIS JSON Lexicon catalog.
 	SchemaPointer string
 	Message       string
 	// Related lists other locations involved in the finding, such

@@ -1,12 +1,12 @@
-// OSIRIS JSON SDK - Lexicon source discovery and loading.
+// OSIRIS JSON SDK - OSIRIS JSON Lexicon source discovery and loading.
 //
-// load reads the source files a check needs from the Lexicon root:
-// every naming/*.json schema, every resources/<category>/*.json module
-// and log/log.json. Files directly under the root are generated and
-// never read; other files, such as README.md, are ignored. Each file is
-// decoded with the schema package parsing contract and scanned for
-// duplicate member names, which that contract would otherwise resolve
-// silently to the last value.
+// load reads the source files a check needs from the OSIRIS JSON
+// Lexicon root: every naming/*.json schema, every
+// resources/<category>/*.json module and log/log.json. Files directly
+// under the root are generated and never read; other files, such as
+// README.md, are ignored. Each file is decoded with the schema package
+// parsing contract and scanned for duplicate member names, which that
+// contract would otherwise resolve silently to the last value.
 
 package lexicon
 
@@ -48,15 +48,15 @@ type category struct {
 	modules []*file
 }
 
-// A source is the decoded Lexicon root.
+// A source is the decoded OSIRIS JSON Lexicon root.
 type source struct {
 	naming     map[string]*file // by path, every naming/*.json
 	categories []*category      // sorted by name
 	log        *file            // nil if missing
 }
 
-// A layout lists the source files of a Lexicon root, as load reads
-// them.
+// A layout lists the source files of an OSIRIS JSON Lexicon root, as
+// load reads them.
 type layout struct {
 	naming     []string         // every naming/*.json, sorted
 	categories []categoryLayout // categories with at least one module, by name
@@ -102,11 +102,11 @@ func discover(fsys fs.FS) (*layout, error) {
 }
 
 // Sources returns the sorted slash-separated paths of the source files
-// [Checker.Check] reads from the Lexicon root fsys: every naming/*.json
-// schema, every resources/<category>/*.json module and log/log.json.
-// Any other file, such as a module directly under resources/ or a
-// README, is never read, so it can have no finding. The error is
-// non-nil only when a directory cannot be read.
+// [Checker.Check] reads from the OSIRIS JSON Lexicon root fsys: every
+// naming/*.json schema, every resources/<category>/*.json module and
+// log/log.json. Any other file, such as a module directly under
+// resources/ or a README, is never read, so it can have no finding. The
+// error is non-nil only when a directory cannot be read.
 func Sources(fsys fs.FS) ([]string, error) {
 	lay, err := discover(fsys)
 	if err != nil {
@@ -123,7 +123,8 @@ func Sources(fsys fs.FS) ([]string, error) {
 	return out, nil
 }
 
-// load reads the Lexicon sources from fsys and reports T-SRC findings.
+// load reads the OSIRIS JSON Lexicon sources from fsys and reports
+// T-SRC findings.
 func (r *run) load(fsys fs.FS) (*source, error) {
 	lay, err := discover(fsys)
 	if err != nil {

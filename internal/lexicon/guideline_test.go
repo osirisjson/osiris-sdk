@@ -1,9 +1,9 @@
 // OSIRIS JSON SDK - test of the published T-* reference.
 //
-// The Lexicon guideline lists every T-* code with its severity and
-// title. This test compares that list with the codes the checker emits
-// and the embedded registry, so the guideline cannot fall behind when a
-// registry is imported or a check is added.
+// The OSIRIS JSON Lexicon guideline lists every T-* code with its
+// severity and title. This test compares that list with the codes the
+// checker emits and the embedded registry, so the guideline cannot fall
+// behind when a registry is imported or a check is added.
 
 package lexicon
 

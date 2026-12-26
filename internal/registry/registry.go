@@ -2,19 +2,21 @@
 //
 // The document registry is the single owner of every OSIRIS V-* code:
 // its validation, stage, default severity, title, description,
-// specification reference and specification link. Deprecated codes name
-// the code that replaces them. The validation engine looks up every
-// diagnostic it emits here, so a code cannot be emitted unless it is
-// registered.
+// OSIRIS JSON Specification reference and OSIRIS JSON Specification
+// link. Deprecated codes name the code that replaces them. The
+// validation engine looks up every diagnostic it emits here, so a code
+// cannot be emitted unless it is registered.
 //
-// The Lexicon authoring registry owns the T-* codes reported when
-// checking OSIRIS JSON Lexicon sources. It is authored in the Lexicon
-// itself, as validate/authoring.json, and has the format used there: a
-// metadata object and entries keyed by code, without a stage.
+// The OSIRIS JSON Lexicon authoring registry owns the T-* codes
+// reported when checking OSIRIS JSON Lexicon sources. It is authored in
+// the OSIRIS JSON Lexicon itself, as validate/authoring.json, and has
+// the format used there: a metadata object and entries keyed by code,
+// without a stage.
 //
 // The log record registry owns the L-* codes reported when checking the
 // operational log of an OSIRIS JSON Producer. It is authored in the
-// Lexicon too, as validate/log-records.json, in the same format.
+// OSIRIS JSON Lexicon too, as validate/log-records.json, in the same
+// format.
 //
 // The parse functions reject a registry with unknown fields, duplicate
 // or malformed codes, unknown severities or stages, or a replacement
@@ -46,8 +48,9 @@ type Entry struct {
 // A Registry is a decoded diagnostic registry. It is immutable and
 // safe for concurrent use.
 type Registry struct {
-	// SpecVersion is the specification version as the registry writes
-	// it: "1.0" for documents, "1.1.0" for the Lexicon registries.
+	// SpecVersion is the OSIRIS JSON Specification version as the
+	// registry writes it: "1.0" for documents, "1.1.0" for the OSIRIS
+	// JSON Lexicon registries.
 	SpecVersion string
 	entries     map[string]Entry
 	order       []string
@@ -83,9 +86,9 @@ func Parse(data []byte) (*Registry, error) {
 	return build(f, documentCodes)
 }
 
-// lexiconList decodes the codes object of a Lexicon registry. It keeps
-// the order of the members and any repeated code, which a map would
-// lose, so the registry can reject the repetition.
+// lexiconList decodes the codes object of an OSIRIS JSON Lexicon
+// registry. It keeps the order of the members and any repeated code,
+// which a map would lose, so the registry can reject the repetition.
 type lexiconList []Entry
 
 // UnmarshalJSON implements [json.Unmarshaler].
@@ -121,8 +124,8 @@ func (l *lexiconList) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// ParseAuthoring decodes and checks a Lexicon authoring registry of
-// T-* codes. Its entries have no stage.
+// ParseAuthoring decodes and checks an OSIRIS JSON Lexicon authoring
+// registry of T-* codes. Its entries have no stage.
 func ParseAuthoring(data []byte) (*Registry, error) {
 	return parseLexicon(data, authoringCodes)
 }
@@ -133,10 +136,10 @@ func ParseLogRecords(data []byte) (*Registry, error) {
 	return parseLexicon(data, logCodes)
 }
 
-// parseLexicon decodes a registry authored in the Lexicon, whose codes
-// must belong to fam. The metadata object is checked when the bundle is
-// loaded, so members unknown here are accepted in it and rejected
-// everywhere else.
+// parseLexicon decodes a registry authored in the OSIRIS JSON Lexicon,
+// whose codes must belong to fam. The metadata object is checked when
+// the bundle is loaded, so members unknown here are accepted in it and
+// rejected everywhere else.
 func parseLexicon(data []byte, fam family) (*Registry, error) {
 	var raw struct {
 		Metadata   json.RawMessage `json:"metadata"`

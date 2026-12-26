@@ -1,4 +1,5 @@
-// OSIRIS JSON SDK - tests for the Lexicon catalog named by a report.
+// OSIRIS JSON SDK - tests for the OSIRIS JSON Lexicon catalog named by
+// a report.
 //
 // The bundles are built here from the embedded schema and diagnostic
 // registry, with and without a synthetic catalog, so the tests do not

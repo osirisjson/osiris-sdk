@@ -6,10 +6,10 @@
 //
 // Artifacts are embedded at build time and described by a manifest
 // that records each artifact's version and SHA-256 digest. A schema
-// also records the public URL it was imported from. A Lexicon file
-// records its publication status and the source tree it comes from, at
-// one commit. The diagnostic registry is maintained in this repository
-// and has no source.
+// also records the public URL it was imported from. An OSIRIS JSON
+// Lexicon file records its publication status and the source tree it
+// comes from, at one commit. The diagnostic registry is maintained in
+// this repository and has no source.
 //
 // [LoadEmbedded] verifies every digest, and that each artifact agrees
 // with its manifest entry, before any artifact is handed out, so a
@@ -53,13 +53,13 @@ type ArtifactIdentity struct {
 	// "log-diagnostics", "lexicon" or "log-schema".
 	Kind    string
 	Version string // artifact version, e.g. "1.0"
-	// Status is the publication status of a Lexicon file, such as
-	// "draft", and empty for other artifacts.
+	// Status is the publication status of an OSIRIS JSON Lexicon file,
+	// such as "draft", and empty for other artifacts.
 	Status string
 	SHA256 string // lowercase hex digest of the artifact bytes
 	// Source is the public URL the artifact was imported from, or
 	// empty for an artifact maintained in this repository. For a
-	// Lexicon file it is the source tree at one commit.
+	// OSIRIS JSON Lexicon file it is the source tree at one commit.
 	Source string
 }
 
@@ -170,21 +170,22 @@ func checkSchemaSource(e manifestEntry, data []byte) error {
 	return nil
 }
 
-// lexiconSource matches the source URL of a Lexicon file: a tree of a
-// repository at a full commit hash, so the source cannot change.
+// lexiconSource matches the source URL of an OSIRIS JSON Lexicon file:
+// a tree of a repository at a full commit hash, so the source cannot
+// change.
 var lexiconSource = regexp.MustCompile(`/tree/[0-9a-f]{40}/`)
 
-// lexiconContracts maps each kind of Lexicon file that has a metadata
-// object to the contract the object must name.
+// lexiconContracts maps each kind of OSIRIS JSON Lexicon file that has
+// a metadata object to the contract the object must name.
 var lexiconContracts = map[string]string{
 	kindLexicon:            "osirisjson-resource-lexicon",
 	kindLexiconDiagnostics: "osirisjson-lexicon-authoring-codes",
 	kindLogDiagnostics:     "osirisjson-log-record-codes",
 }
 
-// checkLexiconFile checks that the entry of a Lexicon file names its
-// status and its source tree at one commit, and that the file is the
-// kind of file the entry says it is.
+// checkLexiconFile checks that the entry of an OSIRIS JSON Lexicon file
+// names its status and its source tree at one commit, and that the file
+// is the kind of file the entry says it is.
 func checkLexiconFile(e manifestEntry, data []byte) error {
 	name := e.Kind + " " + e.Version
 	if e.Status == "" {
@@ -224,8 +225,9 @@ func checkLexiconFile(e manifestEntry, data []byte) error {
 	return nil
 }
 
-// checkLexiconSources checks that the Lexicon files of one version come
-// from the same source, so one is not refreshed without the others.
+// checkLexiconSources checks that the OSIRIS JSON Lexicon files of one
+// version come from the same source, so one is not refreshed without
+// the others.
 func (b *Bundle) checkLexiconSources() error {
 	kinds := []string{kindLexiconDiagnostics, kindLogDiagnostics,
 		kindLexicon, kindLogSchema}
@@ -257,9 +259,9 @@ func (b *Bundle) Diagnostics(version string) ([]byte, ArtifactIdentity, error) {
 	return b.get(kindDiagnostics, version)
 }
 
-// LexiconDiagnostics returns the bytes and identity of the Lexicon
-// authoring diagnostic registry with the given version. The returned
-// slice must not be modified.
+// LexiconDiagnostics returns the bytes and identity of the OSIRIS JSON
+// Lexicon authoring diagnostic registry with the given version. The
+// returned slice must not be modified.
 func (b *Bundle) LexiconDiagnostics(version string) ([]byte, ArtifactIdentity, error) {
 	return b.get(kindLexiconDiagnostics, version)
 }
@@ -271,16 +273,16 @@ func (b *Bundle) LogDiagnostics(version string) ([]byte, ArtifactIdentity, error
 	return b.get(kindLogDiagnostics, version)
 }
 
-// Lexicon returns the bytes and identity of the Lexicon catalog, the
-// generated registry.json, for the given specification version. The
-// returned slice must not be modified.
+// Lexicon returns the bytes and identity of the OSIRIS JSON Lexicon
+// catalog, the generated registry.json, for the given OSIRIS JSON
+// Specification version. The returned slice must not be modified.
 func (b *Bundle) Lexicon(version string) ([]byte, ArtifactIdentity, error) {
 	return b.get(kindLexicon, version)
 }
 
 // LogSchema returns the bytes and identity of the generated schema of
-// one operational log record for the given specification version. The
-// returned slice must not be modified.
+// one operational log record for the given OSIRIS JSON Specification
+// version. The returned slice must not be modified.
 func (b *Bundle) LogSchema(version string) ([]byte, ArtifactIdentity, error) {
 	return b.get(kindLogSchema, version)
 }

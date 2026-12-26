@@ -69,8 +69,8 @@ import (
 // [ArtifactIdentity.Status].
 const ContractVersion = "0.3"
 
-// lexiconVersion is the specification version of the Lexicon catalog
-// the engine reads.
+// lexiconVersion is the OSIRIS JSON Specification version of the OSIRIS
+// JSON Lexicon catalog the engine reads.
 const lexiconVersion = "1.1"
 
 // EngineVersion is the SDK engine version recorded in every report
@@ -123,8 +123,8 @@ type Engine struct {
 }
 
 // New verifies the embedded artifacts, compiles the schema and the
-// property profiles of the Lexicon catalog, and checks that every code
-// the engine can emit is registered and current.
+// property profiles of the OSIRIS JSON Lexicon catalog, and checks that
+// every code the engine can emit is registered and current.
 func New(cfg Config) (*Engine, error) {
 	b, err := bundle.LoadEmbedded()
 	if err != nil {

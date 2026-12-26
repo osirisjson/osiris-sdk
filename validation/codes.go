@@ -2,10 +2,10 @@
 //
 // Each constant names one OSIRIS JSON V-* code from the embedded
 // diagnostic registry, which owns its meaning, stage, severity, title
-// and specification reference. The engine refers to codes only through
-// these constants, and [New] checks that every code listed in
-// level1Codes, level2Codes and level3Codes is registered, current and
-// assigned to the level that emits it.
+// and OSIRIS JSON Specification reference. The engine refers to codes
+// only through these constants, and [New] checks that every code listed
+// in level1Codes, level2Codes and level3Codes is registered, current
+// and assigned to the level that emits it.
 
 package validation
 

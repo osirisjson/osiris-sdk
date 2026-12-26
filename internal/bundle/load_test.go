@@ -218,7 +218,7 @@ func TestLoadAcceptsMatchingDigest(t *testing.T) {
 	}
 }
 
-// Synthetic Lexicon files and their source tree.
+// Synthetic OSIRIS JSON Lexicon files and their source tree.
 const (
 	testTree    = "https://example.org/r/tree/0123456789abcdef0123456789abcdef01234567/lexicon/v1.1"
 	testCatalog = `{"metadata":{"contract":"osirisjson-resource-lexicon",` +
