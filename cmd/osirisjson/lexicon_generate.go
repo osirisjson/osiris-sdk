@@ -1,9 +1,9 @@
 // OSIRIS JSON SDK - osirisjson lexicon generate command.
 //
-// runLexiconGenerate checks a whole Lexicon root and builds the files
-// derived from its sources (see [lexicon.Checker.Generate]). Without
-// --check it writes the files that are missing or differ; with --check
-// it writes nothing and reports them, so CI can detect drift.
+// runLexiconGenerate checks a whole OSIRIS JSON Lexicon root and builds
+// the files derived from its sources (see [lexicon.Checker.Generate]).
+// Without --check it writes the files that are missing or differ; with
+// --check it writes nothing and reports them, so CI can detect drift.
 //
 // The root is reserved for generated JSON files. A JSON file there that
 // the command does not generate is reported as unexpected and fails
@@ -83,7 +83,7 @@ Examples:
 // that could not be written.
 const kindWriteError = "write_error"
 
-// States of a file at the Lexicon root.
+// States of a file at the OSIRIS JSON Lexicon root.
 const (
 	stateWritten    = "written"    // written by this run
 	stateUnchanged  = "unchanged"  // already up to date
@@ -92,7 +92,8 @@ const (
 	stateUnexpected = "unexpected" // JSON file that is not generated
 )
 
-// A generatedFile is the state of one file at the Lexicon root.
+// A generatedFile is the state of one file at the OSIRIS JSON Lexicon
+// root.
 type generatedFile struct {
 	name   string
 	state  string
@@ -196,10 +197,10 @@ func parseGenerateFlags(args []string) (cfg generateConfig, act early, err error
 	cfg.root = "."
 	switch {
 	case len(paths) > 1:
-		return cfg, earlyNone, errors.New("lexicon generate takes one Lexicon root")
+		return cfg, earlyNone, errors.New("lexicon generate takes one OSIRIS JSON Lexicon root")
 	case len(paths) == 1 && paths[0] == "-":
 		return cfg, earlyNone, errors.New(
-			"lexicon generate reads a Lexicon root, not standard input")
+			"lexicon generate reads an OSIRIS JSON Lexicon root, not standard input")
 	case len(paths) == 1:
 		cfg.root = paths[0]
 	}
@@ -214,7 +215,7 @@ func generateLexicon(ctx context.Context, cfg generateConfig) *generateResult {
 	root, sc, opErr := resolveScope([]string{cfg.root})
 	if opErr == nil && !sc.all {
 		opErr = &opError{Kind: kindNotASource, Message: res.paths[0] +
-			": not a Lexicon root; the files are generated from the whole " +
+			": not an OSIRIS JSON Lexicon root; the files are generated from the whole " +
 			"tree at " + filepath.ToSlash(root)}
 	}
 	if opErr != nil {

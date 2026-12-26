@@ -20,9 +20,9 @@
 //	       13 |       "name": "LAB-SW01"
 //
 // A report checked against a local schema carries a note naming it.
-// A trailing "Rules" section prints the description and specification
-// reference of every code shown, once per code. When several inputs
-// are validated a summary line closes the output.
+// A trailing "Rules" section prints the description and OSIRIS JSON
+// Specification reference of every code shown, once per code. When
+// several inputs are validated a summary line closes the output.
 //
 // With color, the outcome of each header is a badge, capital letters on
 // a colored background, and the severity of each diagnostic is bold
@@ -179,7 +179,8 @@ func (f textFormat) writeDiagnostic(b *strings.Builder, eng *validation.Engine, 
 }
 
 // writeRules writes the "Rules" section: the description and
-// specification reference of every code in seen, once per code.
+// OSIRIS JSON Specification reference of every code in seen, once per
+// code.
 func writeRules(b *strings.Builder, eng *validation.Engine, seen map[string]bool) {
 	if len(seen) == 0 {
 		return

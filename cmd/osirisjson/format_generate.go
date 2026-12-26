@@ -81,7 +81,7 @@ func writeGenerateText(stdout, stderr io.Writer, f textFormat, res *generateResu
 	}
 	if res.count(stateUnexpected) > 0 {
 		b.WriteString("Remove or move the unexpected files; JSON files at " +
-			"the Lexicon root are generated.\n")
+			"the OSIRIS JSON Lexicon root are generated.\n")
 	}
 	_, err := io.WriteString(stdout, b.String())
 	return err

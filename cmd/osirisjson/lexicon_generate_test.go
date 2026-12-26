@@ -43,8 +43,8 @@ func TestGenerateExpectedOutput(t *testing.T) {
 	}
 }
 
-// copyTree copies testdata/lexicon/<name> and returns the Lexicon root
-// of the copy.
+// copyTree copies testdata/lexicon/<name> and returns the OSIRIS JSON
+// Lexicon root of the copy.
 func copyTree(t *testing.T, name string) string {
 	t.Helper()
 	dir := t.TempDir()

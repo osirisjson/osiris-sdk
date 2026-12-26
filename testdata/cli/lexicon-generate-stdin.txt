@@ -1,5 +1,5 @@
 exit 2
 -- stdout --
 -- stderr --
-osirisjson: lexicon generate reads a Lexicon root, not standard input
+osirisjson: lexicon generate reads an OSIRIS JSON Lexicon root, not standard input
 run "osirisjson lexicon generate --help" for usage

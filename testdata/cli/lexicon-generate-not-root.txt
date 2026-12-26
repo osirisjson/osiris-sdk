@@ -1,4 +1,4 @@
 exit 2
 -- stdout --
 -- stderr --
-osirisjson: not generated: testdata/lexicon/valid/lexicon/v1.1/naming: not a Lexicon root; the files are generated from the whole tree at testdata/lexicon/valid/lexicon/v1.1
+osirisjson: not generated: testdata/lexicon/valid/lexicon/v1.1/naming: not an OSIRIS JSON Lexicon root; the files are generated from the whole tree at testdata/lexicon/valid/lexicon/v1.1

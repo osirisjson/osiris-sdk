@@ -1,4 +1,4 @@
 exit 2
 -- stdout --
 -- stderr --
-osirisjson: not checked: testdata/lexicon/invalid/lexicon/v1.1/resources/routers.json: not a Lexicon source; a resource module belongs in a category directory, resources/<category>/
+osirisjson: not checked: testdata/lexicon/invalid/lexicon/v1.1/resources/routers.json: not an OSIRIS JSON Lexicon source; a resource module belongs in a category directory, resources/<category>/

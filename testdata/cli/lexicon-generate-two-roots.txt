@@ -1,5 +1,5 @@
 exit 2
 -- stdout --
 -- stderr --
-osirisjson: lexicon generate takes one Lexicon root
+osirisjson: lexicon generate takes one OSIRIS JSON Lexicon root
 run "osirisjson lexicon generate --help" for usage

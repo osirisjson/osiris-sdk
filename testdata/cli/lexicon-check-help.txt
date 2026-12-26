@@ -5,7 +5,7 @@ Usage: osirisjson lexicon check [flags] [path ...]
 Check OSIRIS JSON Lexicon sources offline, read-only.
 
 Paths:
-  <root>                       the Lexicon root, such as lexicon/v1.1
+  <root>                       the OSIRIS JSON Lexicon root, such as lexicon/v1.1
   <root>/resources/<category>  a resource category, such as network: its
                                modules and its naming schema
   <root>/naming                the naming schemas
@@ -16,9 +16,9 @@ Paths:
 With no path, the current directory is checked. Any other path, such
 as a module directly under resources/, is not checked and exits 2.
 
-The Lexicon root is the nearest directory at or above each path that
-holds resources/ and naming/ or log/. Every source under the root is
-checked; only findings in the given paths are reported. Example
+The OSIRIS JSON Lexicon root is the nearest directory at or above each
+path that holds resources/ and naming/ or log/. Every source under the
+root is checked; only findings in the given paths are reported. Example
 resources are checked against the embedded OSIRIS JSON v1.1 core schema
 or, in a release that embeds none, schema/v1.1/osiris.schema.json two
 levels above the root. The output names the schema used.

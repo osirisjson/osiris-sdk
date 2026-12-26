@@ -8,7 +8,7 @@ them, offline.
 
 Commands:
   check     check the naming schemas, resource modules and log contract
-  generate  write the indexes, registry and schemas at the Lexicon root,
+  generate  write the indexes, registry and schemas at the OSIRIS JSON Lexicon root,
             or detect drift with --check
 
 Run "osirisjson lexicon <command> --help" for the flags of a command.

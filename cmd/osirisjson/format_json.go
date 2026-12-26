@@ -7,8 +7,8 @@
 //
 // Each envelope stands alone: diagnostics carry the code title next to
 // the finding, and the "codes" member holds the description and
-// specification reference of every code present, once per code.
-// Registry text is looked up at render time and never copied into
+// OSIRIS JSON Specification reference of every code present, once per
+// code. Registry text is looked up at render time and never copied into
 // engine diagnostics.
 //
 // Members are added, never removed or redefined, within one

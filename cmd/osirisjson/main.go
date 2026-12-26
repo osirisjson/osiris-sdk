@@ -68,29 +68,29 @@
 //	   command line is invalid
 //
 // The log validate command checks the operational logs that OSIRIS JSON
-// Producers write in JSON mode, JSON Lines with one record per line,
-// against the log contract of the OSIRIS JSON Lexicon. Each finding
-// carries an L-* code. An input is a file, a directory, which contributes
-// the files directly inside it whose names end in ".jsonl", or "-" for
-// standard input. The order of events is not checked, and a log without
-// records conforms.
+// OSIRIS JSON Producers write in JSON mode, JSON Lines with one record
+// per line, against the log contract of the OSIRIS JSON Lexicon. Each
+// finding carries an L-* code. An input is a file, a directory, which
+// contributes the files directly inside it whose names end in ".jsonl",
+// or "-" for standard input. The order of events is not checked, and a
+// log without records conforms.
 //
 // Its flags are --format, --color and --verbose, as for validate, and
-// its exit status is 0 when every log conforms, 1 when at least one has a
-// finding of severity error, and 2 when a log could not be checked or the
-// command line is invalid.
+// its exit status is 0 when every log conforms, 1 when at least one has
+// a finding of severity error, and 2 when a log could not be checked or
+// the command line is invalid.
 //
 // The lexicon check command checks the naming schemas, resource
 // modules and operational log contract of an OSIRIS JSON Lexicon
 // tree, such as lexicon/v1.1 of the OSIRIS JSON specification
 // repository, before a contributor opens a pull request. It is
-// read-only and offline. A path is the Lexicon root, a category
-// directory under resources/, naming/, log/ or one source file; the
-// whole root is checked and the findings in the given paths are
-// reported. A path the check never reads, such as a module directly
-// under resources/, is not checked and exits with status 2.
-// Example resources are checked against schema/v1.1/osiris.schema.json
-// two levels above the root.
+// read-only and offline. A path is the OSIRIS JSON Lexicon root, a
+// category directory under resources/, naming/, log/ or one source
+// file; the whole root is checked and the findings in the given paths
+// are reported. A path the check never reads, such as a module directly
+// under resources/, is not checked and exits with status 2. Example
+// resources are checked against schema/v1.1/osiris.schema.json two
+// levels above the root.
 //
 // Its flags are:
 //
@@ -112,8 +112,8 @@
 // command line is invalid.
 //
 // The lexicon generate command writes the files at the root of a
-// Lexicon tree that are derived from its sources: registry.json,
-// resources.json, properties.json and the schemas
+// OSIRIS JSON Lexicon tree that are derived from its sources:
+// registry.json, resources.json, properties.json and the schemas
 // osiris.lexicon.schema.json, osiris.properties.schema.json and
 // osiris.log.schema.json. It checks the sources first, in documented
 // mode, and generates nothing when the check has an error finding. The
@@ -181,7 +181,7 @@ Commands:
   validate          validate OSIRIS JSON documents
   log validate      validate operational logs of OSIRIS JSON Producers
   lexicon check     check OSIRIS JSON Lexicon sources
-  lexicon generate  generate the files at the Lexicon root
+  lexicon generate  generate the files at the OSIRIS JSON Lexicon root
 
 Run "osirisjson <command> --help" for the flags of a command.
 
